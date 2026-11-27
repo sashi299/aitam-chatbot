@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AITAM Virtual Assistant | Aditya Institute of Technology and Management, Tekkali</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind+Guntur:wght@400;600;700&family=Noto+Sans+Telugu:wght@400;600;700&display=swap">
+  <style>
+    :root {
+      --ink: #12263a;
+      --ink-soft: #2c4358;
+      --teal: #0b7a75;
+      --teal-d: #085f5b;
+      --amber: #f2b134;
+      --paper: #ffffff;
+      --wash: #eef2f6;
+      --line: #d8e0e8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Hind Guntur", "Noto Sans Telugu", system-ui, -apple-system, "Segoe UI", sans-serif;
+      background: var(--wash);
+      color: var(--ink);
+      line-height: 1.6;
+    }
+    a:focus-visible, button:focus-visible {
+      outline: 3px solid var(--amber);
+      outline-offset: 2px;
+    }
+    .topbar {
+      background: var(--ink);
+      color: #fff;
+      border-bottom: 4px solid var(--amber);
+      padding: 14px 20px;
+    }
+    .topbar-inner {
+      max-width: 1040px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand {
+      font-weight: 700;
+      font-size: 18px;
+      letter-spacing: 0.2px;
+    }
+    .brand small {
+      display: block;
+      font-weight: 400;
+      font-size: 13px;
+      opacity: 0.85;
+    }
+    nav ul {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+    nav a {
+      color: #fff;
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    nav a:hover { text-decoration: underline; }
+    main {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 28px 20px 96px;
+    }
+    .hero {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 28px;
+      margin-bottom: 24px;
+    }
+    .badge {
+      display: inline-block;
+      background: #e3f4f3;
+      color: var(--teal-d);
+      border: 1px solid #b5dedc;
+      border-radius: 999px;
+      padding: 3px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 10px;
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: clamp(24px, 4vw, 32px);
+      line-height: 1.25;
+    }
+    .hero p {
+      margin: 0 0 18px;
+      color: var(--ink-soft);
+      max-width: 72ch;
+    }
+    .cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+    .btn-primary {
+      border: 0;
+      background: var(--teal);
+      color: #fff;
+      padding: 12px 20px;
+      border-radius: 10px;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-primary:hover { background: var(--teal-d); }
+    .btn-secondary {
+      display: inline-block;
+      border: 1px solid var(--line);
+      background: var(--paper);
+      color: var(--ink);
+      padding: 11px 16px;
+      border-radius: 10px;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 14px;
+    }
+    .btn-secondary:hover { border-color: var(--teal); color: var(--teal-d); }
+    .quick-title {
+      font-size: 14px;
+      font-weight: 700;
+      margin: 0 0 8px;
+      color: var(--ink);
+    }
+    .quick-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .q-btn {
+      border: 1px solid var(--teal);
+      background: var(--paper);
+      color: var(--teal-d);
+      border-radius: 999px;
+      padding: 7px 14px;
+      font: inherit;
+      font-size: 13.5px;
+      cursor: pointer;
+    }
+    .q-btn:hover {
+      background: var(--teal);
+      color: #fff;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 16px;
+    }
+    .card {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 18px 20px;
+    }
+    .card h2 {
+      margin: 0 0 8px;
+      font-size: 17px;
+      color: var(--ink);
+    }
+    .card ul {
+      margin: 0;
+      padding-left: 18px;
+      color: var(--ink-soft);
+      font-size: 14px;
+    }
+    .card li + li { margin-top: 4px; }
+    .card a { color: var(--teal-d); font-weight: 600; }
+    footer {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 0 20px 36px;
+      color: var(--ink-soft);
+      font-size: 13.5px;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        AITAM Tekkali
+        <small>Aditya Institute of Technology &amp; Management (Autonomous)</small>
+      </div>
+      <nav aria-label="Official AITAM links">
+        <ul>
+          <li><a href="https://adityatekkali.edu.in/" target="_blank" rel="noopener noreferrer">Official Website</a></li>
+          <li><a href="https://adityatekkali.edu.in/admissions.php" target="_blank" rel="noopener noreferrer">Admissions</a></li>
+          <li><a href="https://exams.adityatekkali.edu.in/circulars.php" target="_blank" rel="noopener noreferrer">Exam Circulars</a></li>
+          <li><a href="https://adityatekkali.edu.in/contact.php" target="_blank" rel="noopener noreferrer">Contacts</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero" aria-labelledby="hero-heading">
+      <span class="badge">EAPCET Code: ADIT &bull; <span lang="te">తెలుగు</span> / English / Tanglish</span>
+      <h1 id="hero-heading">AITAM Student &amp; Parent Assistant</h1>
+      <p>
+        Get instant answers grounded in official AITAM website pages, circulars, and placement reports —
+        ask in English, <span lang="te">తెలుగు</span>, or Tanglish about admissions, courses, tuition fees,
+        placements, hostels, college buses, and exam notifications.
+      </p>
+      <div class="cta-row">
+        <button type="button" class="btn-primary" id="open-assistant-btn">Open AITAM Assistant</button>
+        <a class="btn-secondary" href="https://adityatekkali.edu.in/collegefee.php" target="_blank" rel="noopener noreferrer">Fee Structure</a>
+        <a class="btn-secondary" href="https://exams.adityatekkali.edu.in/" target="_blank" rel="noopener noreferrer">Exam Portal</a>
+      </div>
+      <p class="quick-title">Popular questions (tap to ask):</p>
+      <div class="quick-list" id="quick-questions">
+        <button type="button" class="q-btn" data-q="What are the B.Tech branches and intake offered at AITAM?">B.Tech branches &amp; intake</button>
+        <button type="button" class="q-btn" data-q="AITAM లో బీటెక్ కన్వీనర్ కోటా ఫీజు ఎంత?" lang="te">బీటెక్ ఫీజు ఎంత?</button>
+        <button type="button" class="q-btn" data-q="How many students were placed in 2026 and who are top recruiters?">2026 Placements</button>
+        <button type="button" class="q-btn" data-q="Hostel facilities ela unnayi? Boys and girls ki separate hostels unnaya?">Hostel facilities</button>
+        <button type="button" class="q-btn" data-q="Which towns are covered by AITAM college buses?">Bus routes</button>
+        <button type="button" class="q-btn" data-q="What are the latest exam timetables and circulars?">Latest exam circulars</button>
+      </div>
+    </section>
+
+    <section class="grid" aria-label="AITAM key campus information">
+      <article class="card">
+        <h2>Programs &amp; Intake</h2>
+        <ul>
+          <li><strong>B.Tech:</strong> CSE (360), ECE (300), CSM (240), EEE (120), ME (120), IT (120), CSD (120), CIV (60), CSC (60)</li>
+          <li><strong>PG &amp; Degree:</strong> M.Tech, MBA, MCA, BBA, BCA</li>
+          <li><strong>Diploma:</strong> Civil, ECE, EEE, Mechanical, Computer Engg.</li>
+        </ul>
+      </article>
+      <article class="card">
+        <h2>Tuition Fees (A-Category)</h2>
+        <ul>
+          <li><strong>B.Tech (4 yrs):</strong> INR 79,600 / yr</li>
+          <li><strong>MBA (2 yrs):</strong> INR 41,600 / yr</li>
+          <li><strong>MCA (2 yrs):</strong> INR 35,000 / yr</li>
+          <li><strong>BBA / BCA:</strong> INR 18,600 / yr &bull; <strong>Polytechnic:</strong> INR 25,000 / yr</li>
+        </ul>
+      </article>
+      <article class="card">
+        <h2>Placements &amp; Facilities</h2>
+        <ul>
+          <li><strong>2026 Placements:</strong> 800+ offers (ServiceNow, Infosys, TCS, Deloitte, Wipro, Cognizant)</li>
+          <li><strong>Hostels:</strong> Separate boys &amp; girls hostels with 24/7 Wi-Fi &amp; mess</li>
+          <li><strong>Campus:</strong> Central &amp; Digital Library, e-Clinic, ATM, Post Office, College Buses</li>
+        </ul>
+      </article>
+      <article class="card">
+        <h2>Admissions &amp; Contacts</h2>
+        <ul>
+          <li><strong>Admissions:</strong> 92466 57908 / 92466 57913</li>
+          <li><strong>Director / Principal:</strong> 9440195534 / 9440121465</li>
+          <li><strong>Email:</strong> <a href="mailto:info@adityatekkali.edu.in">info@adityatekkali.edu.in</a></li>
+          <li><strong>Campus:</strong> K. Kotturu, Tekkali, Srikakulam – 532201, AP</li>
+        </ul>
+      </article>
+    </section>
+  </main>
+
+  <footer>
+    Aditya Institute of Technology and Management (AITAM), Tekkali &bull; Official information sourced from
+    <a href="https://adityatekkali.edu.in/" target="_blank" rel="noopener noreferrer">adityatekkali.edu.in</a>.
+  </footer>
+
+  <script src="/widget.js" defer></script>
+  <script src="/app.js" defer></script>
+</body>
+</html>

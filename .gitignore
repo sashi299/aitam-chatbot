@@ -1,0 +1,6 @@
+.env
+node_modules
+.netlify
+__pycache__/
+*.pyc
+tests/eval_*.json

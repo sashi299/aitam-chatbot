@@ -1,0 +1,41 @@
+name: Sync AITAM Website Data
+
+on:
+  schedule:
+    - cron: "0 */2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install scraper dependencies
+        run: pip install requests beautifulsoup4 pypdf
+
+      - name: Run AITAM scraper
+        run: python scraper/scrape.py
+
+      - name: Commit and push updated knowledge base if changed
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git diff --quiet -- data/college_data.json && [ -z "$(git ls-files --others --exclude-standard -- data/college_data.json)" ]; then
+            echo "No changes in data/college_data.json"
+          else
+            git add data/college_data.json
+            git commit -m "chore(data): sync AITAM website data"
+            git push
+          fi

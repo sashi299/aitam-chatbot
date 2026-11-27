@@ -1,0 +1,11 @@
+{
+  "name": "aitam-chatbot",
+  "version": "1.0.0",
+  "private": true,
+  "description": "RAG chatbot for the AITAM college website (Netlify Function + Gemini)",
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "dev": "netlify dev",
+    "scrape": "python scraper/scrape.py"
+  }
+}
