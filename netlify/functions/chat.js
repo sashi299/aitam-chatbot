@@ -17,18 +17,19 @@ const API_KEYS = [
   ),
 ];
 const KEY_COOLDOWN_UNTIL = new Map();
+const MODEL_COOLDOWN_UNTIL = new Map();
 let KEY_CURSOR = 0;
 
-const MODEL = process.env.GEMINI_MODEL || "gemini-3.6-flash";
+const MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
 const FALLBACK_MODELS = [
   ...new Set([
     MODEL,
+    "gemini-3.5-flash-lite",
+    "gemini-flash-lite-latest",
     "gemini-3.6-flash",
     "gemini-3.5-flash",
-    "gemini-3.5-flash-lite",
     "gemini-3.8-flash",
     "gemini-3.1-flash-lite",
-    "gemini-flash-lite-latest",
   ]),
 ];
 const GEMINI_URL = (m) =>
@@ -148,6 +149,11 @@ function normalizeTextForTokens(s) {
     .replace(/\bm\.?\s*tech\b/g, "mtech m tech")
     .replace(/\bcat[-\s]*b\b/g, "catb cat b")
     .replace(/\bjntu[-\s]*gv\b/g, "jntugv jntu gv")
+    .replace(/\bcse\s*[\(\[-]*\s*ds\s*[\)\]]*/g, "csd cse ds data science")
+    .replace(/\bdata\s+science\b/g, "csd data science")
+    .replace(/\bcse\s*[\(\[-]*\s*(?:ai\s*&?\s*ml|aiml)\s*[\)\]]*/g, "csm cse aiml")
+    .replace(/\bcse\s*[\(\[-]*\s*(?:cs|cyber\s*security)\s*[\)\]]*/g, "csc cse cyber security")
+    .replace(/\bcyber\s+security\b/g, "csc cyber security")
     .replace(/\bar[-\s_]*(\d{2})\b/g, "ar$1 ar $1")
     .replace(/\b1st\b/g, "1st first")
     .replace(/\b2nd\b/g, "2nd second")
@@ -186,6 +192,7 @@ function loadData() {
     ["https://adityatekkali.edu.in/circulars/2026/5/30052601.pdf", "Hostel Fee Circular Structure 2026-27 Normal AC Room B.Tech Diploma"],
     ["https://adityatekkali.edu.in/circulars/2026/5/29052602.pdf", "Circular Transport Bus Fee Structure 2026-27"],
     ["https://adityatekkali.edu.in/Files/admissions/CAT-B.pdf", "Admissions Category B Management Quota Notification"],
+    ["https://adityatekkali.edu.in/Files/Autonomous/AR-25_CSC.pdf", "B.Tech CSE Cyber Security (CSC) AR-25 Course Structure Syllabus"],
   ]);
 
   for (const pg of pages) {
@@ -207,6 +214,7 @@ function loadData() {
         if (!pdfCatalogMap.has(u)) pdfCatalogMap.set(u, lbl);
       }
     }
+    let chunkIdx = 0;
     for (let i = 0; i < words.length; i += CHUNK_STEP) {
       const text = words.slice(i, i + CHUNK_WORDS).join(" ");
       if (!text) continue;
@@ -221,12 +229,14 @@ function loadData() {
         title,
         slug: slug.toLowerCase(),
         slugTokens,
+        chunkIdx,
         hasCourseStructure,
         text,
         lastUpdated,
         tf,
         len: tokens.length,
       };
+      chunkIdx++;
       chunks.push(chunk);
       totalChars += text.length;
       if (!contactChunk && /\/contact\.php$/i.test(pg.url || "")) {
@@ -247,21 +257,21 @@ function loadData() {
 }
 
 const FALLBACK_KW_MAP = [
-  [/ఫీజు|ఫీస్|fee|fees|feelu/i, "collegefee college fee tuition btech mtech mba mca hostel fee transport fee"],
-  [/హాస్టల్|హోస్టల్|hostel|boarding|mess/i, "hostels hostel fee circular boys girls boarding amenities"],
-  [/బస్సు|బస్|ట్రాన్స్‌పోర్ట్|transport|bus|route/i, "transport bus fee circular routes srikakulam tekkali"],
-  [/సిలబస్|పాఠ్యప్రణాళిక|syllabus|curriculum|regulation|regulations|ar25|ar23|ar26|ar22|ar20|subjects|units/i, "autonomous syllabus curriculum course structure semester"],
-  [/అడ్మిషన్|ప్రవేశం|admission|eamcet|eapcet|seat|rank/i, "admissions procedure eapcet cat-b intake"],
-  [/కోర్సు|కోర్సులు|బ్రాంచ్|branch|branches|specialization|specializations|course|courses|intake/i, "btech mtech diploma mba mca bba bca program branch intake"],
-  [/డిప్లొమా|పాలిటెక్నిక్|diploma|polytechnic/i, "diploma polytechnic collegefee branches intake fee"],
+  [/ఫీజు|ఫీస్|\b(fee|fees|feelu|tuition)\b/i, "collegefee college fee tuition btech mtech mba mca hostel fee transport fee"],
+  [/హాస్టల్|హోస్టల్|\b(hostel|hostels|boarding|mess)\b/i, "hostels hostel fee circular boys girls boarding amenities"],
+  [/బస్సు|బస్|ట్రాన్స్‌పోర్ట్|\b(transport|bus|buses|route|routes)\b/i, "transport bus fee circular routes srikakulam tekkali"],
+  [/సిలబస్|పాఠ్యప్రణాళిక|\b(syllabus|curriculum|regulation|regulations|ar25|ar23|ar26|ar22|ar20|subjects|units)\b/i, "autonomous syllabus curriculum course structure semester"],
+  [/అడ్మిషన్|ప్రవేశం|\b(admission|admissions|eamcet|eapcet|seat|seats|rank)\b/i, "admissions procedure eapcet cat-b intake"],
+  [/కోర్సు|కోర్సులు|బ్రాంచ్|\b(branch|branches|specialization|specializations|course|courses|intake)\b/i, "btech mtech diploma mba mca bba bca program branch intake"],
+  [/డిప్లొమా|పాలిటెక్నిక్|\b(diploma|polytechnic)\b/i, "diploma polytechnic collegefee branches intake fee"],
   [/\bm\.?\s*tech\b|ఎంటెక్/i, "mtech pg program specialization intake fee"],
   [/\bb\.?\s*tech\b|బీటెక్|బి\.టెక్/i, "btech ug program branch intake fee"],
-  [/ప్లేస్మెంట్|ఉద్యోగాలు|placement|placements|job|package|company|recruiter/i, "placements placementdetails training recruiters lpa placed students"],
-  [/పరీక్ష|టైమ్ టేబుల్|exam|exams|timetable|pariksha/i, "examinations circulars timetable mid semester"],
-  [/ఫలితాలు|రిజల్ట్|result|results|phalitalu/i, "examination results announcements"],
-  [/సంప్రదించ|ఫోన్|నెంబర్|contact|phone|address|location|email/i, "contact phone email principal director address tekkali"],
-  [/విభాగం|డిపార్ట్మెంట్|department|departments|faculty|hod/i, "departments faculty hod professor ratio"],
-  [/సదుపాయ|లైబ్రరీ|library|facility|facilities|clinic|canteen/i, "central library e-clinic campus facilities"],
+  [/ప్లేస్మెంట్|ఉద్యోగాలు|\b(placement|placements|job|jobs|package|company|companies|recruiter|recruiters)\b/i, "placements placementdetails training recruiters lpa placed students"],
+  [/పరీక్ష|టైమ్ టేబుల్|\b(exam|exams|timetable|pariksha)\b/i, "examinations circulars timetable mid semester"],
+  [/ఫలితాలు|రిజల్ట్|\b(result|results|phalitalu)\b/i, "examination results announcements"],
+  [/సంప్రదించ|ఫోన్|నెంబర్|\b(contact|phone|address|location|email)\b/i, "contact phone email principal director address tekkali"],
+  [/విభాగం|డిపార్ట్మెంట్|\b(department|departments|faculty|hod)\b/i, "departments faculty hod professor ratio"],
+  [/సదుపాయ|లైబ్రరీ|\b(library|facility|facilities|clinic|canteen)\b/i, "central library e-clinic campus facilities"],
 ];
 
 function staticFallbackKeywords(q) {
@@ -303,14 +313,17 @@ function search(query, k = TOP_K) {
     if (asksSyllabus && c.hasCourseStructure) {
       score *= 1.8;
     }
-    // When user specifies regulation/branch (e.g. AR-25 CSE), heavily favor matching syllabus PDFs over other regulations
+    // When user specifies regulation/branch (e.g. AR-25 CSE / CSD), heavily favor matching syllabus PDFs over other regulations/branches
     if (qRegs.length && c.slugTokens && c.slugTokens.some((t) => REG_TOKENS.includes(t))) {
       const regMatch = qRegs.some((r) => c.slugTokens.includes(r));
       score *= regMatch ? 2.5 : 0.25;
     }
     if (qBranches.length && c.slugTokens && c.slugTokens.some((t) => BRANCH_TOKENS.includes(t))) {
       const brMatch = qBranches.some((br) => c.slugTokens.includes(br));
-      score *= brMatch ? 2.0 : 0.35;
+      score *= brMatch ? 2.5 : 0.25;
+      if (brMatch && asksSyllabus && c.chunkIdx <= 5) {
+        score *= 1.5;
+      }
     }
     return { c, score };
   });
@@ -466,9 +479,27 @@ function isAllowedAitamPdf(url) {
   }
 }
 
+const GENERIC_PDF_TOKENS = new Set([
+  "https", "adityatekkali", "edu", "in", "pdf", "files", "downloads", "circulars",
+  "circular", "structure", "course", "full", "btech", "ar", "2025", "2026", "2027",
+]);
+
 function selectLivePdfCandidate(queryText, pickedChunks, liveBlock) {
-  const qTokens = [...new Set(tokenize(queryText))];
+  const qTokens = [...new Set(tokenize(queryText))].filter((t) => !GENERIC_PDF_TOKENS.has(t));
   if (!qTokens.length) return null;
+
+  const qBranches = qTokens.filter((t) => BRANCH_TOKENS.includes(t));
+  // If an extracted PDF for the requested branch is already in top context, don't attach another random PDF
+  if (
+    qBranches.length &&
+    pickedChunks.some((c) => {
+      if (!EXTRACTED_PDF_URLS.has(c.url)) return false;
+      const cTok = new Set(tokenize(`${c.title} ${c.url}`));
+      return qBranches.some((b) => cTok.has(b));
+    })
+  ) {
+    return null;
+  }
 
   const pickedUrls = new Set(pickedChunks.map((c) => c.url));
   const candidates = new Map();
@@ -502,7 +533,8 @@ function selectLivePdfCandidate(queryText, pickedChunks, liveBlock) {
   let best = null;
   let bestScore = 0;
   for (const cand of candidates.values()) {
-    const candTokens = new Set(tokenize(`${cand.label} ${decodeURIComponent(cand.url)}`));
+    const fileSlug = decodeURIComponent(cand.url.split("/").pop() || "").replace(/[-_]+/g, " ");
+    const candTokens = new Set(tokenize(`${cand.label} ${fileSlug}`).filter((t) => !GENERIC_PDF_TOKENS.has(t)));
     let hits = 0;
     for (const qt of qTokens) {
       if (candTokens.has(qt)) hits += 1;
@@ -549,7 +581,7 @@ function buildGenConfig(base, modelName) {
   const cfg = { ...base };
   if (modelName.includes("gemini-3.8")) {
     cfg.thinkingConfig = { thinkingLevel: "low" };
-  } else if (modelName.includes("gemini-3") || modelName.includes("flash-latest")) {
+  } else if (modelName.includes("gemini-3") || modelName.includes("latest")) {
     cfg.thinkingConfig = { thinkingLevel: "minimal" };
   } else if (modelName.includes("2.5")) {
     cfg.thinkingConfig = { thinkingBudget: 0 };
@@ -589,10 +621,17 @@ function orderedActiveKeys() {
   return ready.length ? ready : cooling;
 }
 
+function orderedModels(list) {
+  const now = Date.now();
+  const ready = list.filter((m) => (MODEL_COOLDOWN_UNTIL.get(m) || 0) <= now);
+  const cooling = list.filter((m) => (MODEL_COOLDOWN_UNTIL.get(m) || 0) > now);
+  return [...ready, ...cooling];
+}
+
 async function gemini(body, genBase, opts = {}) {
-  const models = opts.models || FALLBACK_MODELS;
+  const models = orderedModels(opts.models || FALLBACK_MODELS);
   const perAttemptMs = opts.timeoutMs || 4500;
-  const deadline = Date.now() + (opts.budgetMs || 8500);
+  const deadline = Date.now() + (opts.budgetMs || 9000);
   const keys = orderedActiveKeys();
   let lastErr;
   let lastStatus = 500;
@@ -623,9 +662,11 @@ async function gemini(body, genBase, opts = {}) {
           if (res.status === 429) {
             // Put exhausted key on cooldown and fail over immediately to next key
             KEY_COOLDOWN_UNTIL.set(key, Date.now() + 60 * 1000);
+            if (ki === keys.length - 1) MODEL_COOLDOWN_UNTIL.set(m, Date.now() + 60 * 1000);
             continue;
           }
           if (res.status === 503 || res.status === 404 || res.status === 400) {
+            MODEL_COOLDOWN_UNTIL.set(m, Date.now() + 60 * 1000);
             break; // try next model
           }
           throw lastErr;
@@ -637,7 +678,10 @@ async function gemini(body, genBase, opts = {}) {
         break;
       } catch (err) {
         lastErr = err;
-        if (err && err.name === "TimeoutError") break;
+        if (err && err.name === "TimeoutError") {
+          MODEL_COOLDOWN_UNTIL.set(m, Date.now() + 60 * 1000);
+          break;
+        }
       }
     }
   }
@@ -666,7 +710,7 @@ async function toSearchKeywords(question) {
         ],
       },
       { temperature: 0, maxOutputTokens: 80 },
-      { models: ["gemini-3.6-flash", "gemini-3.5-flash-lite"], timeoutMs: 1800, budgetMs: 2200 }
+      { models: ["gemini-3.5-flash-lite", "gemini-flash-lite-latest"], timeoutMs: 2000, budgetMs: 2400 }
     );
   } catch (_) {
     return "";
@@ -819,19 +863,26 @@ exports.handler = async (event) => {
         };
       });
 
+    const isSyllabusQuery = /\b(syllabus|curriculum|subject|subjects|course structure|ar25|ar23|ar26|ar22)\b/i.test(
+      `${last.content} ${fallbackKw}`
+    );
     const sysParts = [{ text: `${SYSTEM_PROMPT}\n${LANG_DIRECTIVE[lang]}\n\nCONTEXT:\n${context}` }];
+    const genOpts = { temperature: 0.2, maxOutputTokens: isSyllabusQuery ? 1400 : 850 };
+    const callOpts = { timeoutMs: isSyllabusQuery ? 6000 : 4500, budgetMs: 9000 };
     let reply;
     try {
       reply = await gemini(
         { systemInstruction: { parts: sysParts }, contents: buildContents(Boolean(pdfBase64)) },
-        { temperature: 0.2, maxOutputTokens: 800 }
+        genOpts,
+        callOpts
       );
     } catch (err) {
       if (pdfBase64) {
         // Fallback to text-only context if attached PDF fails upstream
         reply = await gemini(
           { systemInstruction: { parts: sysParts }, contents: buildContents(false) },
-          { temperature: 0.2, maxOutputTokens: 800 }
+          genOpts,
+          callOpts
         );
       } else {
         throw err;

@@ -23,7 +23,8 @@ from pypdf import PdfReader
 START = os.environ.get("START_URL", "https://adityatekkali.edu.in").rstrip("/")
 MAX_PAGES = int(os.environ.get("MAX_PAGES", 360))
 MAX_PDF_BYTES = int(os.environ.get("MAX_PDF_BYTES", 10 * 1024 * 1024))  # 10 MB
-MAX_PDF_CHARS = int(os.environ.get("MAX_PDF_CHARS", 75000))
+MAX_SYLLABUS_PDF_BYTES = int(os.environ.get("MAX_SYLLABUS_PDF_BYTES", 30 * 1024 * 1024))  # 30 MB for autonomous syllabus books
+MAX_PDF_CHARS = int(os.environ.get("MAX_PDF_CHARS", 100000))
 OUT = os.path.join(os.path.dirname(__file__), "..", "data", "college_data.json")
 
 ALLOWED_HOSTS = {"adityatekkali.edu.in", "exams.adityatekkali.edu.in"}
@@ -338,16 +339,21 @@ def main():
                 if not is_pdf and "text/html" not in ctype:
                     continue
 
+                pdf_cap = (
+                    MAX_SYLLABUS_PDF_BYTES
+                    if is_pdf and ("/files/autonomous/" in final_url.lower() or "/files/regulations/" in final_url.lower())
+                    else MAX_PDF_BYTES
+                )
                 cl = r.headers.get("Content-Length")
-                if is_pdf and cl and cl.isdigit() and int(cl) > MAX_PDF_BYTES:
+                if is_pdf and cl and cl.isdigit() and int(cl) > pdf_cap:
                     stats["skipped_large"] += 1
-                    print(f"skip >10MB ({int(cl)/1024/1024:.1f} MB): {final_url}", flush=True)
+                    print(f"skip >{pdf_cap/1024/1024:.0f}MB ({int(cl)/1024/1024:.1f} MB): {final_url}", flush=True)
                     continue
 
                 chunks = []
                 total_bytes = 0
                 too_big = False
-                max_bytes = MAX_PDF_BYTES if is_pdf else 5 * 1024 * 1024
+                max_bytes = pdf_cap if is_pdf else 5 * 1024 * 1024
                 for chunk in r.iter_content(chunk_size=65536):
                     if not chunk:
                         continue
