@@ -20,12 +20,12 @@ const KEY_COOLDOWN_UNTIL = new Map();
 const MODEL_COOLDOWN_UNTIL = new Map();
 let KEY_CURSOR = 0;
 
-const MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
+const MODEL = process.env.GEMINI_MODEL || "gemini-flash-lite-latest";
 const FALLBACK_MODELS = [
   ...new Set([
     MODEL,
-    "gemini-3.5-flash-lite",
     "gemini-flash-lite-latest",
+    "gemini-3.5-flash-lite",
     "gemini-3.6-flash",
     "gemini-3.5-flash",
     "gemini-3.8-flash",
@@ -222,7 +222,7 @@ function loadData() {
       const tokens = tokenize(`${title} ${title} ${slugWords} ${slugWords} ${slugWords} ${text}`);
       const tf = new Map();
       tokens.forEach((t) => tf.set(t, (tf.get(t) || 0) + 1));
-      const slugTokens = [...new Set(tokenize(slugWords))];
+      const slugTokens = [...new Set(tokenize(/^\d+$/.test(slug) ? title : slugWords))];
       const hasCourseStructure = isCourseStructureDoc && /course structure/i.test(text);
       const chunk = {
         url: pg.url,
@@ -611,14 +611,10 @@ function needsKeywordExpansion(q) {
 
 function orderedActiveKeys() {
   const now = Date.now();
-  const n = API_KEYS.length;
-  if (!n) return [];
-  const start = KEY_CURSOR % n;
-  KEY_CURSOR = (KEY_CURSOR + 1) % n;
-  const rotated = [...API_KEYS.slice(start), ...API_KEYS.slice(0, start)];
-  const ready = rotated.filter((k) => (KEY_COOLDOWN_UNTIL.get(k) || 0) <= now);
-  const cooling = rotated.filter((k) => (KEY_COOLDOWN_UNTIL.get(k) || 0) > now);
-  return ready.length ? ready : cooling;
+  if (!API_KEYS.length) return [];
+  const ready = API_KEYS.filter((k) => (KEY_COOLDOWN_UNTIL.get(k) || 0) <= now);
+  const cooling = API_KEYS.filter((k) => (KEY_COOLDOWN_UNTIL.get(k) || 0) > now);
+  return [...ready, ...cooling];
 }
 
 function orderedModels(list) {
@@ -630,17 +626,20 @@ function orderedModels(list) {
 
 async function gemini(body, genBase, opts = {}) {
   const models = orderedModels(opts.models || FALLBACK_MODELS);
-  const perAttemptMs = opts.timeoutMs || 4500;
-  const deadline = Date.now() + (opts.budgetMs || 9000);
+  const perAttemptMs = opts.timeoutMs || 7500;
+  const deadline = Date.now() + (opts.budgetMs || 18000);
   const keys = orderedActiveKeys();
   let lastErr;
   let lastStatus = 500;
 
   for (let mi = 0; mi < models.length; mi++) {
-    if (Date.now() > deadline) break;
+    const remainingForModel = deadline - Date.now();
+    if (remainingForModel <= 500) break;
     const m = models[mi];
     for (let ki = 0; ki < keys.length; ki++) {
-      if (Date.now() > deadline) break;
+      const remaining = deadline - Date.now();
+      if (remaining <= 500) break;
+      const attemptTimeout = Math.max(2500, Math.min(perAttemptMs, remaining));
       const key = keys[ki];
       try {
         const payload = genBase
@@ -653,7 +652,7 @@ async function gemini(body, genBase, opts = {}) {
             "x-goog-api-key": key,
           },
           body: JSON.stringify(payload),
-          signal: AbortSignal.timeout(perAttemptMs),
+          signal: AbortSignal.timeout(attemptTimeout),
         });
         if (!res.ok) {
           const t = await res.text();
@@ -662,11 +661,14 @@ async function gemini(body, genBase, opts = {}) {
           if (res.status === 429) {
             // Put exhausted key on cooldown and fail over immediately to next key
             KEY_COOLDOWN_UNTIL.set(key, Date.now() + 60 * 1000);
-            if (ki === keys.length - 1) MODEL_COOLDOWN_UNTIL.set(m, Date.now() + 60 * 1000);
+            if (!opts.noCooldown && ki === keys.length - 1) MODEL_COOLDOWN_UNTIL.set(m, Date.now() + 60 * 1000);
             continue;
           }
           if (res.status === 503 || res.status === 404 || res.status === 400) {
-            MODEL_COOLDOWN_UNTIL.set(m, Date.now() + 60 * 1000);
+            if (!opts.noCooldown) {
+              const ttl = res.status === 503 ? 15 * 1000 : 60 * 1000;
+              MODEL_COOLDOWN_UNTIL.set(m, Date.now() + ttl);
+            }
             break; // try next model
           }
           throw lastErr;
@@ -679,8 +681,7 @@ async function gemini(body, genBase, opts = {}) {
       } catch (err) {
         lastErr = err;
         if (err && err.name === "TimeoutError") {
-          MODEL_COOLDOWN_UNTIL.set(m, Date.now() + 60 * 1000);
-          break;
+          continue; // try backup key/model without poisoning warm state on a transient timeout
         }
       }
     }
@@ -710,7 +711,7 @@ async function toSearchKeywords(question) {
         ],
       },
       { temperature: 0, maxOutputTokens: 80 },
-      { models: ["gemini-3.5-flash-lite", "gemini-flash-lite-latest"], timeoutMs: 2000, budgetMs: 2400 }
+      { models: ["gemini-flash-lite-latest", "gemini-3.5-flash-lite"], timeoutMs: 2800, budgetMs: 4000, noCooldown: true }
     );
   } catch (_) {
     return "";
@@ -823,19 +824,6 @@ exports.handler = async (event) => {
       ? await fetchLiveNotices()
       : "";
 
-    const chunkContext = picked.length
-      ? picked
-          .map(
-            (c) =>
-              `Title: ${c.title}\nURL: ${c.url}` +
-              (c.lastUpdated ? `\nNotice/Document Date: ${c.lastUpdated}` : "") +
-              `\n${c.text}`
-          )
-          .join("\n\n---\n\n")
-      : "(no relevant stored content found)";
-
-    const context = liveBlock ? `${liveBlock}\n\n---\n\n${chunkContext}` : chunkContext;
-
     // ---- optional live PDF reader for scanned / unextracted AITAM PDFs ----
     const pdfCand = selectLivePdfCandidate(`${keywords} ${fallbackKw} ${last.content}`, picked, liveBlock);
     const pdfBase64 = pdfCand ? await fetchAitamPdfBase64(pdfCand.url) : null;
@@ -866,9 +854,29 @@ exports.handler = async (event) => {
     const isSyllabusQuery = /\b(syllabus|curriculum|subject|subjects|course structure|ar25|ar23|ar26|ar22)\b/i.test(
       `${last.content} ${fallbackKw}`
     );
-    const sysParts = [{ text: `${SYSTEM_PROMPT}\n${LANG_DIRECTIVE[lang]}\n\nCONTEXT:\n${context}` }];
-    const genOpts = { temperature: 0.2, maxOutputTokens: isSyllabusQuery ? 1400 : 850 };
-    const callOpts = { timeoutMs: isSyllabusQuery ? 6000 : 4500, budgetMs: 9000 };
+    const trimmedPicked =
+      TOTAL_CHARS > FULL_CONTEXT_LIMIT && picked.length > 7
+        ? [
+            ...picked.slice(0, 6),
+            ...(CONTACT_CHUNK && !picked.slice(0, 6).some((c) => c.url === CONTACT_CHUNK.url)
+              ? [CONTACT_CHUNK]
+              : picked.slice(6, 7)),
+          ]
+        : picked;
+    const trimmedContext = trimmedPicked.length
+      ? trimmedPicked
+          .map(
+            (c) =>
+              `Title: ${c.title}\nURL: ${c.url}` +
+              (c.lastUpdated ? `\nNotice/Document Date: ${c.lastUpdated}` : "") +
+              `\n${c.text}`
+          )
+          .join("\n\n---\n\n")
+      : "(no relevant stored content found)";
+    const finalContext = liveBlock ? `${liveBlock}\n\n---\n\n${trimmedContext}` : trimmedContext;
+    const sysParts = [{ text: `${SYSTEM_PROMPT}\n${LANG_DIRECTIVE[lang]}\n\nCONTEXT:\n${finalContext}` }];
+    const genOpts = { temperature: 0.2, maxOutputTokens: isSyllabusQuery ? 950 : 800 };
+    const callOpts = { timeoutMs: isSyllabusQuery ? 8500 : 7000, budgetMs: 18000 };
     let reply;
     try {
       reply = await gemini(
@@ -892,7 +900,7 @@ exports.handler = async (event) => {
     return json(200, { reply: reply || "Sorry, I couldn't generate an answer. Please try again." }, cors.headers);
   } catch (err) {
     console.error("Chat error:", err && err.message ? err.message.replace(/AQ\.[A-Za-z0-9_-]+/g, "[REDACTED]") : "unknown");
-    if (err && (err.upstreamStatus === 429 || err.upstreamStatus === 503)) {
+    if (err && (err.name === "TimeoutError" || err.upstreamStatus === 429 || err.upstreamStatus === 503)) {
       return json(
         503,
         {
