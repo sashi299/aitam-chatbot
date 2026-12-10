@@ -19,13 +19,14 @@ const API_KEYS = [
 const KEY_COOLDOWN_UNTIL = new Map();
 let KEY_CURSOR = 0;
 
-const MODEL = process.env.GEMINI_MODEL || "gemini-3.8-flash";
+const MODEL = process.env.GEMINI_MODEL || "gemini-3.6-flash";
 const FALLBACK_MODELS = [
   ...new Set([
     MODEL,
     "gemini-3.6-flash",
     "gemini-3.5-flash",
     "gemini-3.5-flash-lite",
+    "gemini-3.8-flash",
     "gemini-3.1-flash-lite",
     "gemini-flash-lite-latest",
   ]),
@@ -137,6 +138,8 @@ let DF = new Map();
 let AVGDL = 1;
 let TOTAL_CHARS = 0;
 let CONTACT_CHUNK = null;
+let EXTRACTED_PDF_URLS = new Set();
+let PDF_CATALOG = []; // [{ url, label }] from HTML link summaries & tables
 
 function normalizeTextForTokens(s) {
   return (s || "")
@@ -144,12 +147,18 @@ function normalizeTextForTokens(s) {
     .replace(/\bb\.?\s*tech\b/g, "btech b tech")
     .replace(/\bm\.?\s*tech\b/g, "mtech m tech")
     .replace(/\bcat[-\s]*b\b/g, "catb cat b")
-    .replace(/\bjntu[-\s]*gv\b/g, "jntugv jntu gv");
+    .replace(/\bjntu[-\s]*gv\b/g, "jntugv jntu gv")
+    .replace(/\bar[-\s_]*(\d{2})\b/g, "ar$1 ar $1")
+    .replace(/\b1st\b/g, "1st first")
+    .replace(/\b2nd\b/g, "2nd second")
+    .replace(/\b3rd\b/g, "3rd third")
+    .replace(/\b4th\b/g, "4th fourth")
+    .replace(/\bsem\b/g, "sem semester");
 }
 
 const tokenize = (s) =>
   normalizeTextForTokens(s)
-    .split(/[^\p{L}\p{N}\p{M}]+/u)
+    .split(/[^a-z0-9\u0c00-\u0c7f]+/i)
     .filter((t) => t.length > 1);
 
 function loadData() {
@@ -172,20 +181,52 @@ function loadData() {
   const df = new Map();
   let totalChars = 0;
   let contactChunk = null;
+  const extractedPdfUrls = new Set();
+  const pdfCatalogMap = new Map([
+    ["https://adityatekkali.edu.in/circulars/2026/5/30052601.pdf", "Hostel Fee Circular Structure 2026-27 Normal AC Room B.Tech Diploma"],
+    ["https://adityatekkali.edu.in/circulars/2026/5/29052602.pdf", "Circular Transport Bus Fee Structure 2026-27"],
+    ["https://adityatekkali.edu.in/Files/admissions/CAT-B.pdf", "Admissions Category B Management Quota Notification"],
+  ]);
 
   for (const pg of pages) {
     const words = String(pg.text || "").split(/\s+/).filter(Boolean);
     const title = pg.title || "";
     const lastUpdated = pg.lastUpdated || "";
     const slug = (pg.url || "").split("/").pop().replace(/\.(php|html|pdf)$/i, "");
+    const slugWords = decodeURIComponent(slug).replace(/[-_]+/g, " ");
+    const isCourseStructureDoc = pg.type === "pdf" && /course structure/i.test(pg.text || "");
+    if (pg.type === "pdf" && pg.url) {
+      extractedPdfUrls.add(pg.url);
+    } else if (pg.text) {
+      // Index linked PDFs mentioned inside HTML pages (circulars, fee PDFs, syllabus links)
+      const linkRe = /([^|()\n]{4,140}?)\s*\((https:\/\/(?:exams\.)?adityatekkali\.edu\.in\/[^()\s]+\.pdf(?:\?[^()\s]*)?)\)/gi;
+      let lm;
+      while ((lm = linkRe.exec(pg.text)) !== null) {
+        const u = lm[2].trim();
+        const lbl = lm[1].trim();
+        if (!pdfCatalogMap.has(u)) pdfCatalogMap.set(u, lbl);
+      }
+    }
     for (let i = 0; i < words.length; i += CHUNK_STEP) {
       const text = words.slice(i, i + CHUNK_WORDS).join(" ");
       if (!text) continue;
       // Repeat title and URL slug tokens for stronger relevance on dedicated topic pages
-      const tokens = tokenize(`${title} ${title} ${title} ${slug} ${slug} ${slug} ${text}`);
+      const tokens = tokenize(`${title} ${title} ${slugWords} ${slugWords} ${slugWords} ${text}`);
       const tf = new Map();
       tokens.forEach((t) => tf.set(t, (tf.get(t) || 0) + 1));
-      const chunk = { url: pg.url, title, slug: slug.toLowerCase(), text, lastUpdated, tf, len: tokens.length };
+      const slugTokens = [...new Set(tokenize(slugWords))];
+      const hasCourseStructure = isCourseStructureDoc && /course structure/i.test(text);
+      const chunk = {
+        url: pg.url,
+        title,
+        slug: slug.toLowerCase(),
+        slugTokens,
+        hasCourseStructure,
+        text,
+        lastUpdated,
+        tf,
+        len: tokens.length,
+      };
       chunks.push(chunk);
       totalChars += text.length;
       if (!contactChunk && /\/contact\.php$/i.test(pg.url || "")) {
@@ -200,13 +241,16 @@ function loadData() {
   TOTAL_CHARS = totalChars;
   AVGDL = chunks.reduce((a, c) => a + c.len, 0) / Math.max(chunks.length, 1);
   CONTACT_CHUNK = contactChunk;
+  EXTRACTED_PDF_URLS = extractedPdfUrls;
+  PDF_CATALOG = Array.from(pdfCatalogMap.entries()).map(([url, label]) => ({ url, label }));
   CHUNKS = chunks;
 }
 
 const FALLBACK_KW_MAP = [
-  [/ఫీజు|ఫీస్|fee|fees|feelu/i, "collegefee college fee tuition btech mtech mba mca hostel fee"],
-  [/హాస్టల్|హోస్టల్|hostel|boarding|mess/i, "hostels hostel boys girls boarding amenities fee"],
-  [/బస్సు|బస్|ట్రాన్స్‌పోర్ట్|transport|bus|route/i, "transport bus routes srikakulam tekkali fee"],
+  [/ఫీజు|ఫీస్|fee|fees|feelu/i, "collegefee college fee tuition btech mtech mba mca hostel fee transport fee"],
+  [/హాస్టల్|హోస్టల్|hostel|boarding|mess/i, "hostels hostel fee circular boys girls boarding amenities"],
+  [/బస్సు|బస్|ట్రాన్స్‌పోర్ట్|transport|bus|route/i, "transport bus fee circular routes srikakulam tekkali"],
+  [/సిలబస్|పాఠ్యప్రణాళిక|syllabus|curriculum|regulation|regulations|ar25|ar23|ar26|ar22|ar20|subjects|units/i, "autonomous syllabus curriculum course structure semester"],
   [/అడ్మిషన్|ప్రవేశం|admission|eamcet|eapcet|seat|rank/i, "admissions procedure eapcet cat-b intake"],
   [/కోర్సు|కోర్సులు|బ్రాంచ్|branch|branches|specialization|specializations|course|courses|intake/i, "btech mtech diploma mba mca bba bca program branch intake"],
   [/డిప్లొమా|పాలిటెక్నిక్|diploma|polytechnic/i, "diploma polytechnic collegefee branches intake fee"],
@@ -228,8 +272,14 @@ function staticFallbackKeywords(q) {
   return extra.join(" ");
 }
 
+const REG_TOKENS = ["ar25", "ar23", "ar26", "ar24", "ar22", "ar20"];
+const BRANCH_TOKENS = ["cse", "ece", "eee", "it", "mech", "me", "civil", "ce", "csm", "aiml", "csd", "csc", "mba", "mca", "bba", "bca"];
+
 function search(query, k = TOP_K) {
   const qTokens = [...new Set(tokenize(query))];
+  const asksSyllabus = /\b(syllabus|curriculum|subject|subjects|semester|course|regulation|ar25|ar23|ar26|ar24|ar22|ar20)\b/i.test(query);
+  const qRegs = REG_TOKENS.filter((r) => qTokens.includes(r));
+  const qBranches = BRANCH_TOKENS.filter((b) => qTokens.includes(b));
   const N = CHUNKS.length;
   const k1 = 1.4;
   const b = 0.75;
@@ -242,9 +292,25 @@ function search(query, k = TOP_K) {
       const idf = Math.log(1 + (N - df + 0.5) / (df + 0.5));
       score += (idf * (f * (k1 + 1))) / (f + k1 * (1 - b + (b * c.len) / AVGDL));
     }
-    // Strong boost when the URL slug directly matches a query term (e.g. btech.php, mtech.php, diploma.php, collegefee.php)
+    // Strong boost when URL slug tokens match query terms (e.g. btech.php, ar-25_cse.pdf)
     if (c.slug && qTokens.includes(c.slug)) {
       score *= 1.6;
+    } else if (c.slugTokens && c.slugTokens.length) {
+      const slugHits = c.slugTokens.filter((st) => qTokens.includes(st)).length;
+      if (slugHits >= 2) score *= 2.5;
+      else if (slugHits === 1) score *= 1.25;
+    }
+    if (asksSyllabus && c.hasCourseStructure) {
+      score *= 1.8;
+    }
+    // When user specifies regulation/branch (e.g. AR-25 CSE), heavily favor matching syllabus PDFs over other regulations
+    if (qRegs.length && c.slugTokens && c.slugTokens.some((t) => REG_TOKENS.includes(t))) {
+      const regMatch = qRegs.some((r) => c.slugTokens.includes(r));
+      score *= regMatch ? 2.5 : 0.25;
+    }
+    if (qBranches.length && c.slugTokens && c.slugTokens.some((t) => BRANCH_TOKENS.includes(t))) {
+      const brMatch = qBranches.some((br) => c.slugTokens.includes(br));
+      score *= brMatch ? 2.0 : 0.35;
     }
     return { c, score };
   });
@@ -381,11 +447,109 @@ async function fetchLiveNotices() {
   }
 }
 
+/* ---------------- Live on-demand PDF reader (scanned/new AITAM PDFs) ---------------- */
+
+const PDF_CACHE = new Map(); // url -> { ts, base64 }
+const PDF_CACHE_TTL_MS = 10 * 60 * 1000;
+const MAX_LIVE_PDF_BYTES = 3.5 * 1024 * 1024; // 3.5 MB cap for fast Lambda + Gemini base64
+
+function isAllowedAitamPdf(url) {
+  try {
+    const u = new URL(url);
+    return (
+      u.protocol === "https:" &&
+      (u.hostname === "adityatekkali.edu.in" || u.hostname === "exams.adityatekkali.edu.in") &&
+      u.pathname.toLowerCase().endsWith(".pdf")
+    );
+  } catch (_) {
+    return false;
+  }
+}
+
+function selectLivePdfCandidate(queryText, pickedChunks, liveBlock) {
+  const qTokens = [...new Set(tokenize(queryText))];
+  if (!qTokens.length) return null;
+
+  const pickedUrls = new Set(pickedChunks.map((c) => c.url));
+  const candidates = new Map();
+
+  const addCand = (url, label, bonus) => {
+    if (!isAllowedAitamPdf(url)) return;
+    // Skip PDFs already extracted in full text into the retrieved context chunks
+    if (pickedUrls.has(url) && EXTRACTED_PDF_URLS.has(url)) return;
+    const prev = candidates.get(url);
+    if (!prev) candidates.set(url, { url, label: label || path.basename(url), bonus });
+    else if (bonus > prev.bonus) prev.bonus = bonus;
+  };
+
+  // 1. Links inside LIVE notices
+  if (liveBlock) {
+    const re = /-\s*([^\n(]{4,140}?)\s*\((https:\/\/[^)\s]+\.pdf)\)/gi;
+    let m;
+    while ((m = re.exec(liveBlock)) !== null) addCand(m[2], m[1], 2);
+  }
+  // 2. Links inside retrieved chunks
+  for (const c of pickedChunks) {
+    const re = /([^|()\n]{4,140}?)\s*\((https:\/\/[^)\s]+\.pdf)\)/gi;
+    let m;
+    while ((m = re.exec(c.text || "")) !== null) addCand(m[2], m[1], 1);
+  }
+  // 3. Catalog of PDFs discovered across scraped HTML pages (unextracted / scanned PDFs)
+  for (const item of PDF_CATALOG) {
+    if (!EXTRACTED_PDF_URLS.has(item.url)) addCand(item.url, item.label, 0);
+  }
+
+  let best = null;
+  let bestScore = 0;
+  for (const cand of candidates.values()) {
+    const candTokens = new Set(tokenize(`${cand.label} ${decodeURIComponent(cand.url)}`));
+    let hits = 0;
+    for (const qt of qTokens) {
+      if (candTokens.has(qt)) hits += 1;
+    }
+    const score = hits * 2 + (hits > 0 ? cand.bonus : 0);
+    if (score > bestScore && hits >= 2) {
+      bestScore = score;
+      best = cand;
+    }
+  }
+  return best;
+}
+
+async function fetchAitamPdfBase64(url) {
+  if (!isAllowedAitamPdf(url)) return null;
+  const now = Date.now();
+  const cached = PDF_CACHE.get(url);
+  if (cached && now - cached.ts < PDF_CACHE_TTL_MS) return cached.base64;
+
+  try {
+    const res = await fetch(url, {
+      headers: { "User-Agent": "Mozilla/5.0 (AITAM-chatbot-pdf)" },
+      signal: AbortSignal.timeout(2500),
+    });
+    if (!res.ok) return null;
+    const cl = Number(res.headers.get("content-length") || 0);
+    if (cl > MAX_LIVE_PDF_BYTES) return null;
+    const ctype = (res.headers.get("content-type") || "").toLowerCase();
+    if (ctype && !ctype.includes("pdf") && !ctype.includes("octet-stream")) return null;
+    const buf = Buffer.from(await res.arrayBuffer());
+    if (!buf.length || buf.length > MAX_LIVE_PDF_BYTES) return null;
+    const base64 = buf.toString("base64");
+    if (PDF_CACHE.size > 20) PDF_CACHE.clear();
+    PDF_CACHE.set(url, { ts: now, base64 });
+    return base64;
+  } catch (_) {
+    return null;
+  }
+}
+
 /* ---------------- Gemini helpers ---------------- */
 
 function buildGenConfig(base, modelName) {
   const cfg = { ...base };
-  if (modelName.includes("gemini-3") || modelName.includes("flash-latest")) {
+  if (modelName.includes("gemini-3.8")) {
+    cfg.thinkingConfig = { thinkingLevel: "low" };
+  } else if (modelName.includes("gemini-3") || modelName.includes("flash-latest")) {
     cfg.thinkingConfig = { thinkingLevel: "minimal" };
   } else if (modelName.includes("2.5")) {
     cfg.thinkingConfig = { thinkingBudget: 0 };
@@ -461,7 +625,7 @@ async function gemini(body, genBase, opts = {}) {
             KEY_COOLDOWN_UNTIL.set(key, Date.now() + 60 * 1000);
             continue;
           }
-          if (res.status === 503 || res.status === 404) {
+          if (res.status === 503 || res.status === 404 || res.status === 400) {
             break; // try next model
           }
           throw lastErr;
@@ -502,7 +666,7 @@ async function toSearchKeywords(question) {
         ],
       },
       { temperature: 0, maxOutputTokens: 80 },
-      { models: [MODEL, "gemini-3.5-flash-lite"], timeoutMs: 2200, budgetMs: 3000 }
+      { models: ["gemini-3.6-flash", "gemini-3.5-flash-lite"], timeoutMs: 1800, budgetMs: 2200 }
     );
   } catch (_) {
     return "";
@@ -628,19 +792,51 @@ exports.handler = async (event) => {
 
     const context = liveBlock ? `${liveBlock}\n\n---\n\n${chunkContext}` : chunkContext;
 
+    // ---- optional live PDF reader for scanned / unextracted AITAM PDFs ----
+    const pdfCand = selectLivePdfCandidate(`${keywords} ${fallbackKw} ${last.content}`, picked, liveBlock);
+    const pdfBase64 = pdfCand ? await fetchAitamPdfBase64(pdfCand.url) : null;
+
     const lang = detectLanguage(last.content);
-    const reply = await gemini(
-      {
-        systemInstruction: {
-          parts: [{ text: `${SYSTEM_PROMPT}\n${LANG_DIRECTIVE[lang]}\n\nCONTEXT:\n${context}` }],
-        },
-        contents: messages.map((m) => ({
+    const buildContents = (withPdf) =>
+      messages.map((m, idx) => {
+        const isLastUser = idx === messages.length - 1 && m.role === "user";
+        if (withPdf && isLastUser && pdfBase64 && pdfCand) {
+          return {
+            role: "user",
+            parts: [
+              { inlineData: { mimeType: "application/pdf", data: pdfBase64 } },
+              {
+                text:
+                  `${m.content}\n\n[Attached official AITAM PDF: ${pdfCand.label} (${pdfCand.url}). ` +
+                  `Read the attached PDF directly and cite Source: ${pdfCand.url} if you use it.]`,
+              },
+            ],
+          };
+        }
+        return {
           role: m.role === "assistant" ? "model" : "user",
           parts: [{ text: m.content }],
-        })),
-      },
-      { temperature: 0.2, maxOutputTokens: 800 }
-    );
+        };
+      });
+
+    const sysParts = [{ text: `${SYSTEM_PROMPT}\n${LANG_DIRECTIVE[lang]}\n\nCONTEXT:\n${context}` }];
+    let reply;
+    try {
+      reply = await gemini(
+        { systemInstruction: { parts: sysParts }, contents: buildContents(Boolean(pdfBase64)) },
+        { temperature: 0.2, maxOutputTokens: 800 }
+      );
+    } catch (err) {
+      if (pdfBase64) {
+        // Fallback to text-only context if attached PDF fails upstream
+        reply = await gemini(
+          { systemInstruction: { parts: sysParts }, contents: buildContents(false) },
+          { temperature: 0.2, maxOutputTokens: 800 }
+        );
+      } else {
+        throw err;
+      }
+    }
 
     return json(200, { reply: reply || "Sorry, I couldn't generate an answer. Please try again." }, cors.headers);
   } catch (err) {

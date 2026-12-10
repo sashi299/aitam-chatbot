@@ -21,14 +21,17 @@ from bs4 import BeautifulSoup
 from pypdf import PdfReader
 
 START = os.environ.get("START_URL", "https://adityatekkali.edu.in").rstrip("/")
-MAX_PAGES = int(os.environ.get("MAX_PAGES", 300))
+MAX_PAGES = int(os.environ.get("MAX_PAGES", 360))
 MAX_PDF_BYTES = int(os.environ.get("MAX_PDF_BYTES", 10 * 1024 * 1024))  # 10 MB
+MAX_PDF_CHARS = int(os.environ.get("MAX_PDF_CHARS", 75000))
 OUT = os.path.join(os.path.dirname(__file__), "..", "data", "college_data.json")
 
 ALLOWED_HOSTS = {"adityatekkali.edu.in", "exams.adityatekkali.edu.in"}
 
 PRIORITY_SEEDS = [
     "https://adityatekkali.edu.in/",
+    "https://adityatekkali.edu.in/autonomous.php",
+    "https://adityatekkali.edu.in/curriculum_AR23.php",
     "https://exams.adityatekkali.edu.in/",
     "https://exams.adityatekkali.edu.in/circulars.php",
     "https://exams.adityatekkali.edu.in/results.php",
@@ -116,7 +119,11 @@ def is_junk_url(u):
         return True
     if any(part in low for part in JUNK_URL_PARTS):
         return True
-    # Avoid endless old exam archives or huge faculty individual PDFs crowding out core pages
+    # Skip archived pre-AR20 legacy syllabus PDFs to keep active curriculum prioritized
+    if low.endswith(".pdf") and any(
+        old in low for old in ("ar13", "ar-13", "ar16", "ar-16", "ar17", "ar-17", "ar18", "ar-18", "ar19", "ar-19", "r-17", "mtech_cse.pdf")
+    ):
+        return True
     return False
 
 
@@ -126,6 +133,8 @@ def is_priority_url(u):
         return True
     if low.endswith(".pdf") and ("faculty/profiles" in low or "/tpc/" in low):
         return False
+    if low.endswith(".pdf") and any(k in low for k in ("/files/autonomous/", "/files/regulations/", "ar25", "ar-25", "ar23", "ar-23", "ar26", "ar-26", "syllabus")):
+        return True
     return any(k in low for k in PRIORITY_KEYWORDS)
 
 
@@ -190,23 +199,25 @@ def extract_circular_links_summary(soup, base_url):
 
 
 def extract_table_rows_with_links(soup, base_url):
-    """Preserve tabular notice rows (e.g., exams.adityatekkali.edu.in/circulars.php) with PDF links."""
+    """Preserve tabular notice/syllabus rows with all linked PDF URLs."""
     rows_out = []
     for tr in soup.find_all("tr"):
         cells = []
-        pdf_url = ""
+        pdf_urls = []
         for td in tr.find_all(["td", "th"]):
             txt = " ".join(td.get_text(" ").split())
             if txt and txt.lower() != "download":
                 cells.append(txt)
-            a = td.find("a", href=True)
-            if a and ".pdf" in a["href"].lower():
-                pdf_url = canonical_url(urljoin(base_url, a["href"]))
-        if cells and pdf_url:
-            rows_out.append(f"{' - '.join(cells)} ({pdf_url})")
+            for a in td.find_all("a", href=True):
+                if ".pdf" in a["href"].lower():
+                    pu = canonical_url(urljoin(base_url, a["href"]))
+                    if pu and pu not in pdf_urls:
+                        pdf_urls.append(pu)
+        if cells and pdf_urls:
+            rows_out.append(f"{' - '.join(cells)} ({', '.join(pdf_urls)})")
     if not rows_out:
         return ""
-    return " Notice Table: " + " | ".join(rows_out[:60])
+    return " Notice/Document Table: " + " | ".join(rows_out[:80])
 
 
 def load_existing(path):
@@ -263,7 +274,10 @@ def main():
         queued.add(cu)
         if high or is_priority_url(cu):
             if cu.lower().endswith(".pdf"):
-                priority_pdf_q.append(cu)
+                if any(k in cu.lower() for k in ("/files/autonomous/", "/files/regulations/", "/files/admissions/", "/files/placements/", "ar25", "ar-25", "ar23", "ar-23", "ar26", "ar-26")):
+                    priority_pdf_q.appendleft(cu)
+                else:
+                    priority_pdf_q.append(cu)
             else:
                 priority_html_q.append(cu)
         else:
@@ -279,8 +293,8 @@ def main():
     removed_urls = set()
     pdf_saved = 0
     pdf_attempts = 0
-    max_pdfs = int(os.environ.get("MAX_PDFS", 60))
-    max_pdf_attempts = int(os.environ.get("MAX_PDF_ATTEMPTS", 140))
+    max_pdfs = int(os.environ.get("MAX_PDFS", 120))
+    max_pdf_attempts = int(os.environ.get("MAX_PDF_ATTEMPTS", 250))
     stats = {"new": 0, "changed": 0, "removed": 0, "unchanged": 0, "needs_ocr": 0, "skipped_large": 0}
 
     # Drop any previously stored junk URLs right away
@@ -376,8 +390,8 @@ def main():
                 pass
             filename = os.path.basename(urlparse(final_url).path).replace("%20", " ")
             title = clean_text(meta_title) if len(meta_title) > 3 else filename
-            if len(text) > 40000:
-                text = text[:40000]
+            if len(text) > MAX_PDF_CHARS:
+                text = text[:MAX_PDF_CHARS]
             item_type = "pdf"
         else:
             html_str = raw_bytes.decode("utf-8", errors="replace")
