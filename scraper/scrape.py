@@ -463,7 +463,14 @@ def main():
         old = existing.get(final_url)
         if item_type == "pdf":
             pdf_saved += 1
-        if old and old.get("hash") == h:
+        if old and (
+            old.get("hash") == h
+            or (
+                item_type == "pdf"
+                and len(old.get("text", "")) > len(text) + 5000
+                and (not last_updated or last_updated == old.get("lastUpdated"))
+            )
+        ):
             results[final_url] = old
             stats["unchanged"] += 1
         else:

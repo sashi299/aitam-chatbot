@@ -155,10 +155,20 @@ function normalizeTextForTokens(s) {
     .replace(/\bcse\s*[\(\[-]*\s*(?:cs|cyber\s*security)\s*[\)\]]*/g, "csc cse cyber security")
     .replace(/\bcyber\s+security\b/g, "csc cyber security")
     .replace(/\bar[-\s_]*(\d{2})\b/g, "ar$1 ar $1")
-    .replace(/\b1st\b/g, "1st first")
-    .replace(/\b2nd\b/g, "2nd second")
-    .replace(/\b3rd\b/g, "3rd third")
-    .replace(/\b4th\b/g, "4th fourth")
+    .replace(/\bii\s*(?:b\.?\s*tech|year)\b/g, "2nd second year ii")
+    .replace(/\biii\s*(?:b\.?\s*tech|year)\b/g, "3rd third year iii")
+    .replace(/\biv\s*(?:b\.?\s*tech|year)\b/g, "4th fourth year iv")
+    .replace(/\b1st\s*year\b/g, "1st first year")
+    .replace(/\b2nd\s*year\b/g, "2nd second year ii")
+    .replace(/\b3rd\s*year\b/g, "3rd third year iii")
+    .replace(/\b4th\s*year\b/g, "4th fourth year iv")
+    .replace(/\bii\s*sem(?:ester)?\b/g, "2nd second sem semester")
+    .replace(/\biii\s*sem(?:ester)?\b/g, "3rd third sem semester")
+    .replace(/\biv\s*sem(?:ester)?\b/g, "4th fourth sem semester")
+    .replace(/\b1st\b/g, "1st first ist")
+    .replace(/\b2nd\b/g, "2nd second iind")
+    .replace(/\b3rd\b/g, "3rd third iiird")
+    .replace(/\b4th\b/g, "4th fourth ivth")
     .replace(/\bsem\b/g, "sem semester");
 }
 
@@ -724,7 +734,7 @@ const SYSTEM_PROMPT = `You are the official virtual assistant for AITAM (Aditya 
 Rules:
 1. Answer ONLY using the CONTEXT below. Never invent fees, dates, names, phone numbers, recruiters, or policies.
 2. Follow the REPLY LANGUAGE FOR THIS MESSAGE instruction strictly.
-3. If the answer is not in the context, state briefly that it is not available in the college data and tell the user to contact the college office or admissions, including the exact phone number or email found in the context.
+3. If the answer is not in the context, state briefly that it is not available in the college data and tell the user to contact the college office or admissions, copying exact phone numbers, emails (e.g. @adityatekkali.edu.in — never alter domains), and URLs verbatim from the context. If a syllabus question omits the branch or regulation, share what is in the context and invite them to specify their branch and regulation (e.g., CSE, CSD, CSC, CSM, IT, ECE, EEE, ME, CE; AR25/AR23).
 4. Freshness: When a notice/document date is explicitly shown in the context (e.g., "Notice/Document Date: YYYY-MM-DD" or a date written in the notice/LIVE block), you may mention "as per notice dated <date>" (or equivalent in Telugu/Tanglish). Never invent or guess a date if none is present.
 5. Keep answers concise (use at most 5-8 short bullet points; summarize long tables or lists such as bus routes instead of listing every row) so the reply finishes cleanly with Source: <url>. Never include context bracket markers like [1] in your reply.
 6. When answering from the college context, end with "Source: <url>" using an exact URL from the context. For unrelated/out-of-scope refusals, politely decline without attaching an irrelevant source.
