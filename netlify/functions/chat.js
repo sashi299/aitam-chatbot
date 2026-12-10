@@ -525,7 +525,7 @@ async function fetchAitamPdfBase64(url) {
   try {
     const res = await fetch(url, {
       headers: { "User-Agent": "Mozilla/5.0 (AITAM-chatbot-pdf)" },
-      signal: AbortSignal.timeout(2500),
+      signal: AbortSignal.timeout(3800),
     });
     if (!res.ok) return null;
     const cl = Number(res.headers.get("content-length") || 0);
