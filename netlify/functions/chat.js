@@ -289,7 +289,9 @@ function search(query, k = TOP_K) {
   const qTokens = [...new Set(tokenize(query))];
   const asksSyllabus = /\b(syllabus|curriculum|subject|subjects|semester|course|regulation|ar25|ar23|ar26|ar24|ar22|ar20)\b/i.test(query);
   const qRegs = REG_TOKENS.filter((r) => qTokens.includes(r));
-  const qBranches = BRANCH_TOKENS.filter((b) => qTokens.includes(b));
+  const rawBranches = BRANCH_TOKENS.filter((b) => qTokens.includes(b));
+  const specBranches = rawBranches.filter((b) => ["csd", "csc", "csm", "aiml"].includes(b));
+  const qBranches = specBranches.length ? specBranches : rawBranches;
   const N = CHUNKS.length;
   const k1 = 1.4;
   const b = 0.75;
