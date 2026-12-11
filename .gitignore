@@ -2,5 +2,6 @@
 node_modules
 .netlify
 __pycache__/
+.pytest_cache/
 *.pyc
 tests/eval_*.json

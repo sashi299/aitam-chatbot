@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>AITAM Document Admin Console</title>
+  <style>
+    :root { --ink:#12263a; --teal:#0b7a75; --amber:#f2b134; --line:#d8e0e8; --wash:#eef2f6; --paper:#fff; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--wash); color: var(--ink); line-height: 1.5; }
+    header { background: var(--ink); color: #fff; padding: 14px 20px; border-bottom: 4px solid var(--amber); display: flex; justify-content: space-between; align-items: center; }
+    main { max-width: 1180px; margin: 0 auto; padding: 20px; }
+    .card { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 18px; margin-bottom: 18px; }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+    .stat { background: #f8fafc; border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
+    .stat strong { display: block; font-size: 22px; color: var(--teal); }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    input, select { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font: inherit; }
+    button { border: 0; background: var(--teal); color: #fff; border-radius: 8px; padding: 8px 14px; font: inherit; font-weight: 600; cursor: pointer; }
+    button.sec { background: #fff; color: var(--ink); border: 1px solid var(--line); }
+    button.danger { background: #b91c1c; }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    th, td { text-align: left; border-bottom: 1px solid var(--line); padding: 8px 6px; vertical-align: top; }
+    dialog { border: 1px solid var(--line); border-radius: 12px; width: min(640px, 94vw); padding: 18px; }
+    dialog:modal { overscroll-behavior: contain; }
+    dialog::backdrop { background: rgba(12, 22, 34, 0.65); overflow: hidden; overscroll-behavior: contain; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <div><strong>AITAM Chatbot Admin</strong> <small style="opacity:.8">Document &amp; Archive Operations</small></div>
+    <button type="button" id="logout-btn" class="sec hidden">Sign Out</button>
+  </header>
+
+  <main>
+    <section class="card" id="login-card">
+      <h1>Admin Authentication</h1>
+      <p>Enter your configured <code>ADMIN_SECRET</code> token to manage archives, OCR classifications, uploads, and audit logs.</p>
+      <form id="login-form" class="row">
+        <label for="admin-token">Admin Secret</label>
+        <input id="admin-token" type="password" autocomplete="current-password" required style="min-width:260px">
+        <button type="submit">Unlock Console</button>
+      </form>
+      <p id="login-err" style="color:#b91c1c;margin:8px 0 0"></p>
+    </section>
+
+    <div id="admin-app" class="hidden">
+      <section class="card">
+        <div class="row" style="justify-content:space-between">
+          <div>
+            <h1 style="margin:0">System Overview</h1>
+            <small id="last-sync-label">Last sync: —</small>
+          </div>
+          <div class="row">
+            <button type="button" id="refresh-btn" class="sec">Refresh</button>
+            <button type="button" id="sync-btn">Enqueue Full Site Sync</button>
+          </div>
+        </div>
+        <div class="stats" id="stats-grid" style="margin-top:12px"></div>
+      </section>
+
+      <section class="card">
+        <h2>Upload ZIP / RAR / PDF / Image to R2</h2>
+        <form id="upload-form" class="row">
+          <input type="file" id="upload-file" accept=".zip,.rar,.pdf,.jpg,.jpeg,.png,.webp" required>
+          <input type="text" id="upload-hint" placeholder="Optional branch/year hint">
+          <button type="submit">Upload &amp; Queue Processing</button>
+        </form>
+        <p id="upload-status" style="margin:8px 0 0"></p>
+      </section>
+
+      <section class="card">
+        <h2>Documents Search &amp; Classification</h2>
+        <form id="doc-search-form" class="row" style="margin-bottom:10px">
+          <input id="doc-q" type="text" placeholder="Filename, subject or code...">
+          <select id="doc-status">
+            <option value="">All statuses</option>
+            <option value="unclassified">Unclassified</option>
+            <option value="needs_review">Needs Review</option>
+            <option value="conflicting">Conflicting</option>
+            <option value="classified">Classified</option>
+          </select>
+          <button type="submit">Filter</button>
+        </form>
+        <div style="overflow-x:auto">
+          <table>
+            <thead>
+              <tr><th>ID</th><th>File / Subject</th><th>Metadata</th><th>Status</th><th>Actions</th></tr>
+            </thead>
+            <tbody id="docs-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Archive Inventory &amp; Jobs</h2>
+        <div style="overflow-x:auto">
+          <table>
+            <thead>
+              <tr><th>Archive</th><th>Status</th><th>Counts (Files/PDF/Img/Dup/Review)</th><th>Error</th></tr>
+            </thead>
+            <tbody id="archives-tbody"></tbody>
+          </table>
+        </div>
+        <h3 style="margin-top:18px">Recent Audit Logs</h3>
+        <ul id="audit-list" style="font-size:13px"></ul>
+      </section>
+    </div>
+  </main>
+
+  <dialog id="edit-dialog" closedby="any" aria-labelledby="edit-title">
+    <h2 id="edit-title">Edit Document Metadata</h2>
+    <form id="edit-form">
+      <input type="hidden" id="e-id">
+      <div class="grid-2">
+        <label>Programme <input id="e-prog"></label>
+        <label>Branch <input id="e-branch"></label>
+        <label>Academic Year <input id="e-ay"></label>
+        <label>Regulation <input id="e-reg"></label>
+        <label>Student Year <input id="e-yr"></label>
+        <label>Semester <input id="e-sem"></label>
+        <label>Exam Type <input id="e-exam"></label>
+        <label>Subject Code <input id="e-code"></label>
+        <label>Subject Name <input id="e-subj"></label>
+        <label>Status
+          <select id="e-status">
+            <option value="classified">classified</option>
+            <option value="needs_review">needs_review</option>
+            <option value="conflicting">conflicting</option>
+            <option value="unclassified">unclassified</option>
+          </select>
+        </label>
+      </div>
+      <div class="row" style="margin-top:14px;justify-content:flex-end">
+        <button type="button" class="sec" id="edit-cancel">Cancel</button>
+        <button type="submit">Save &amp; Record Revision</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="rev-dialog" closedby="any" aria-labelledby="rev-title">
+    <h2 id="rev-title">Document Version History</h2>
+    <pre id="rev-body" style="max-height:55vh;overflow:auto;font-size:12px;background:#f8fafc;padding:10px;border-radius:8px"></pre>
+    <div style="text-align:right;margin-top:10px">
+      <form method="dialog"><button type="submit">Close</button></form>
+    </div>
+  </dialog>
+
+  <script src="/admin.js" defer></script>
+</body>
+</html>

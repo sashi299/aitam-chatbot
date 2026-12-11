@@ -2,10 +2,18 @@
   "name": "aitam-chatbot",
   "version": "1.0.0",
   "private": true,
-  "description": "RAG chatbot for the AITAM college website (Netlify Function + Gemini)",
-  "engines": { "node": ">=18" },
+  "description": "RAG chatbot & question-paper assistant for AITAM (Netlify Functions + PostgreSQL + Cloudflare R2 + Gemini)",
+  "engines": {
+    "node": ">=18"
+  },
   "scripts": {
     "dev": "netlify dev",
-    "scrape": "python scraper/scrape.py"
+    "scrape": "python scraper/scrape.py",
+    "test": "node --test tests/node/*.test.js"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.700.0",
+    "@aws-sdk/s3-request-presigner": "^3.700.0",
+    "pg": "^8.13.1"
   }
 }
