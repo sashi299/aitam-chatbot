@@ -146,3 +146,20 @@ def test_multi_paper_pdf_split_and_slice(tmp_path: Path):
     sliced = slice_pdf_bytes(pdf, 1, 2)
     with fitz.open(stream=sliced, filetype="pdf") as d:
         assert len(d) == 2
+
+
+def test_worker_cli_subcommands():
+    from worker.worker import build_parser
+
+    parser = build_parser()
+    for argv in (
+        ["discover", "--no-probe"],
+        ["process-one", "--archive-id", "1"],
+        ["process-all", "--limit", "5", "--max-minutes", "10"],
+        ["retry-failed", "--include-dead-letter"],
+        ["reprocess", "--doc-id", "7", "--doc-id", "8"],
+        ["status"],
+        ["serve"],
+    ):
+        args = parser.parse_args(argv)
+        assert args.command == argv[0]

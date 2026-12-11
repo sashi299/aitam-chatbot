@@ -1,14 +1,19 @@
-"""Persistent Railway Docker Worker for AITAM document & archive processing.
+"""Standalone resumable, retryable, idempotent Windows/Linux Document Processing Worker.
 
-Uses PostgreSQL FOR UPDATE SKIP LOCKED job claiming, adaptive idle sleep backoff,
-private Cloudflare R2 object storage, ephemeral local scratch cleanup,
-and graceful SIGTERM/SIGINT shutdown + HTTP /health endpoint.
+CLI commands:
+  python -m worker discover [--no-probe]
+  python -m worker process-one [--archive-id ID | --url URL]
+  python -m worker process-all [--limit N] [--max-minutes M]
+  python -m worker retry-failed [--include-dead-letter] [--limit N]
+  python -m worker reprocess --doc-id ID [--doc-id ID2 ...]
+  python -m worker status
+  python -m worker serve
 """
 
+import argparse
 import json
 import logging
 import os
-import shutil
 import signal
 import sys
 import tempfile
@@ -17,7 +22,7 @@ import time
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional
 
 import psycopg
 import requests
@@ -38,9 +43,22 @@ log = logging.getLogger("aitam.worker")
 SHUTDOWN = threading.Event()
 
 
+def _load_dotenv() -> None:
+    """Load repo .env if present (never overwriting already-set env vars)."""
+    env_path = Path(__file__).resolve().parent.parent / ".env"
+    if not env_path.exists():
+        return
+    for raw in env_path.read_text(encoding="utf-8", errors="ignore").splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        k, v = line.split("=", 1)
+        os.environ.setdefault(k.strip(), v.strip())
+
+
 def _install_signal_handlers() -> None:
     def _handle(signum, _frame):
-        log.info("Received signal %s; initiating graceful shutdown...", signum)
+        log.info("Received signal %s; finishing current step cleanly...", signum)
         SHUTDOWN.set()
 
     signal.signal(signal.SIGTERM, _handle)
@@ -64,11 +82,13 @@ class _HealthHandler(BaseHTTPRequestHandler):
         return
 
 
-def start_health_server() -> None:
-    port = int(os.getenv("WORKER_HEALTH_PORT", os.getenv("PORT", "8080")))
+def _start_optional_health_server() -> None:
+    port_raw = os.getenv("WORKER_HEALTH_PORT", "").strip()
+    if not port_raw:
+        return
+    port = int(port_raw)
     server = HTTPServer(("0.0.0.0", port), _HealthHandler)
-    t = threading.Thread(target=server.serve_forever, daemon=True)
-    t.start()
+    threading.Thread(target=server.serve_forever, daemon=True).start()
     log.info("Health endpoint listening on :%d/health", port)
 
 
@@ -103,13 +123,12 @@ def _store_and_index_member(
     archive_member_path: Optional[str],
     source_hint: str,
     is_duplicate_in_archive: bool = False,
-) -> list[int]:
+) -> List[int]:
     ext = local_path.suffix.lower() or ".pdf"
     mime = guess_mime(ext)
     raw_bytes = local_path.read_bytes()
     file_sha = sha256_bytes(raw_bytes)
 
-    # Render page images + thumbnails + extract text / Vision OCR
     if ext == ".pdf":
         media = process_pdf_file(local_path)
         paper_ranges = split_pdf_paper_ranges(media.pages) or [(0, max(0, len(media.pages) - 1), False)]
@@ -117,12 +136,11 @@ def _store_and_index_member(
         media = process_image_file(local_path)
         paper_ranges = [(0, 0, False)]
 
-    # Always store raw parent file in R2 if multi-paper, otherwise store each individual sliced paper cleanly
     if len(paper_ranges) > 1 and ext == ".pdf":
         r2.put_bytes(original_doc_key(file_sha, original_filename, ext), raw_bytes, mime)
 
-    created_ids: list[int] = []
-    for slice_idx, (st_idx, en_idx, _is_eval) in enumerate(paper_ranges):
+    created_ids: List[int] = []
+    for st_idx, en_idx, _is_eval in paper_ranges:
         slice_pages = media.pages[st_idx : en_idx + 1]
         if not slice_pages:
             continue
@@ -153,11 +171,16 @@ def _store_and_index_member(
 
         with conn.cursor(row_factory=dict_row) as cur:
             cur.execute(
-                "select id from public.documents where sha256 = %s and is_deleted = false order by id asc limit 1",
-                (slice_sha,),
+                """
+                select id from public.documents
+                where sha256 = %s and is_deleted = false
+                  and not (source_url = %s and coalesce(archive_member_path, '') = coalesce(%s, ''))
+                order by id asc limit 1
+                """,
+                (slice_sha, source_url, member_key or ""),
             )
             dup_row = cur.fetchone()
-        is_dup = is_duplicate_in_archive or (dup_row is not None and dup_row["id"] is not None)
+        is_dup = is_duplicate_in_archive or (dup_row is not None)
         dup_of_id = dup_row["id"] if dup_row else None
 
         with conn.cursor(row_factory=dict_row) as cur:
@@ -246,9 +269,8 @@ def _store_and_index_member(
     return created_ids
 
 
-def handle_discover_site(conn: psycopg.Connection, job: Dict[str, Any]) -> None:
-    log.info("Running site & archive discovery (job %s)", job["id"])
-    bundle = discover_aitam_sources(probe_links=True, max_pages=80)
+def handle_discover_site(conn: psycopg.Connection, probe_links: bool = True) -> Dict[str, int]:
+    bundle = discover_aitam_sources(probe_links=probe_links, max_pages=80)
     with conn.cursor() as cur:
         for ql in bundle.quick_links:
             cur.execute(
@@ -301,7 +323,14 @@ def handle_discover_site(conn: psycopg.Connection, job: Dict[str, Any]) -> None:
                 (f"archive:{arch.source_url}", arch_id, arch.source_url),
             )
     conn.commit()
-    log.info("Discovery enqueued %d archives and %d quick links", len(bundle.archives), len(bundle.quick_links))
+    stats = {
+        "pages_crawled": bundle.pages_crawled,
+        "archives_discovered": len(bundle.archives),
+        "direct_docs": len(bundle.direct_doc_urls),
+        "quick_links": len(bundle.quick_links),
+    }
+    log.info("Discovery complete: %s", stats)
+    return stats
 
 
 def handle_process_archive(conn: psycopg.Connection, r2: R2Storage, job: Dict[str, Any]) -> None:
@@ -318,16 +347,27 @@ def handle_process_archive(conn: psycopg.Connection, r2: R2Storage, job: Dict[st
         str(arch.get(k) or "") for k in ("regulation", "programme", "branch", "academic_year", "exam_type", "exam_label")
         if arch.get(k) and arch.get(k) != "unknown"
     )
-    scratch_root = Path(os.getenv("WORKER_TMP_DIR", tempfile.gettempdir()))
-    with tempfile.TemporaryDirectory(dir=str(scratch_root) if scratch_root.exists() else None) as tmpdir:
+    scratch_base = os.getenv("WORKER_TMP_DIR", "").strip()
+    scratch_root = Path(scratch_base) if scratch_base else None
+    if scratch_root:
+        scratch_root.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=str(scratch_root) if scratch_root else None) as tmpdir:
         tmp_path = Path(tmpdir)
         local_arch = tmp_path / arch["original_filename"]
 
-        # Reuse archive in R2 if already uploaded (avoid re-downloading identical archives unnecessarily)
         if arch.get("r2_key") and r2.exists(arch["r2_key"]):
             local_arch.write_bytes(r2.get_bytes(arch["r2_key"]))
         else:
-            _download_file(url, local_arch, max_mb=int(os.getenv("WORKER_MAX_ARCHIVE_MB", "100")))
+            try:
+                _download_file(url, local_arch, max_mb=int(os.getenv("WORKER_MAX_ARCHIVE_MB", "100")))
+            except Exception as exc:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        "update public.archives set download_status = 'failed', error_message = %s, last_checked_at = now() where id = %s",
+                        (str(exc)[:500], archive_id),
+                    )
+                conn.commit()
+                raise
             arch_sha = sha256_file(local_arch)
             a_key = archive_key(arch_sha, arch["original_filename"])
             r2.put_bytes(a_key, local_arch.read_bytes(), "application/octet-stream")
@@ -386,14 +426,13 @@ def handle_process_archive(conn: psycopg.Connection, r2: R2Storage, job: Dict[st
             )
         conn.commit()
         log.info(
-            "Archive %s (%s): status=%s files=%d pdfs=%d imgs=%d dups=%d",
+            "Archive %s (%s): status=%s files=%d pdfs=%d imgs=%d dups=%d review=%d",
             archive_id, arch["original_filename"], res.status,
-            res.files_found, res.pdfs_found, res.images_found, res.duplicates_found,
+            res.files_found, res.pdfs_found, res.images_found, res.duplicates_found, unclassified,
         )
 
 
-def handle_reprocess_document(conn: psycopg.Connection, r2: R2Storage, job: Dict[str, Any]) -> None:
-    doc_id = job.get("document_id")
+def handle_reprocess_document(conn: psycopg.Connection, r2: R2Storage, doc_id: int) -> List[int]:
     with conn.cursor(row_factory=dict_row) as cur:
         cur.execute("select * from public.documents where id = %s", (doc_id,))
         doc = cur.fetchone()
@@ -402,7 +441,7 @@ def handle_reprocess_document(conn: psycopg.Connection, r2: R2Storage, job: Dict
     with tempfile.TemporaryDirectory() as tmpdir:
         local = Path(tmpdir) / (doc["original_filename"] or "document.pdf")
         local.write_bytes(r2.get_bytes(doc["r2_original_key"]))
-        _store_and_index_member(
+        return _store_and_index_member(
             conn=conn,
             r2=r2,
             local_path=local,
@@ -479,24 +518,207 @@ def claim_next_job(conn: psycopg.Connection, worker_id: str) -> Optional[Dict[st
     return row
 
 
-def run_worker() -> None:
-    _install_signal_handlers()
-    start_health_server()
+def execute_job(conn: psycopg.Connection, r2: R2Storage, job: Dict[str, Any]) -> None:
+    jtype = job["job_type"]
+    try:
+        if jtype == "discover_site":
+            handle_discover_site(conn, probe_links=True)
+        elif jtype == "process_archive":
+            handle_process_archive(conn, r2, job)
+        elif jtype == "reprocess_document":
+            handle_reprocess_document(conn, r2, int(job["document_id"]))
+        elif jtype == "process_upload":
+            handle_process_upload(conn, r2, job)
+        else:
+            raise ValueError(f"Unsupported job_type: {jtype}")
 
+        with conn.cursor() as cur:
+            cur.execute(
+                "update public.processing_jobs set status = 'completed', completed_at = now(), last_error = null where id = %s",
+                (job["id"],),
+            )
+        conn.commit()
+    except Exception as exc:
+        conn.rollback()
+        err_msg = str(exc)[:1000]
+        log.exception("Job %s (%s) failed: %s", job["id"], jtype, err_msg)
+        next_status = "pending" if job["attempts"] < job["max_attempts"] else "dead_letter"
+        backoff_sec = 60 * (2 ** max(0, job["attempts"] - 1))
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                update public.processing_jobs
+                set status = %s, last_error = %s,
+                    run_after = now() + (%s || ' seconds')::interval
+                where id = %s
+                """,
+                (next_status, err_msg, str(backoff_sec), job["id"]),
+            )
+        conn.commit()
+
+
+def _require_db_and_r2() -> tuple[str, R2Storage]:
     db_url = os.getenv("DATABASE_URL", "").strip()
     if not db_url:
-        log.error("DATABASE_URL not set; worker sleeping until shutdown (configure env vars to activate)")
+        raise RuntimeError("DATABASE_URL is not configured in .env or environment")
+    r2 = R2Storage()
+    if not r2.is_configured:
+        raise RuntimeError("Cloudflare R2 credentials missing (R2_ACCOUNT_ID, R2_BUCKET, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY)")
+    return db_url, r2
+
+
+def cmd_status() -> int:
+    db_url = os.getenv("DATABASE_URL", "").strip()
+    if not db_url:
+        print("DATABASE_URL not set.", file=sys.stderr)
+        return 1
+    with psycopg.connect(db_url, row_factory=dict_row) as conn, conn.cursor() as cur:
+        cur.execute("""
+            select
+              count(*) as total_archives,
+              count(*) filter (where download_status = 'downloaded') as downloaded,
+              count(*) filter (where extraction_status in ('successful','partial')) as extracted,
+              coalesce(sum(pdfs_found), 0) as pdfs_found,
+              coalesce(sum(images_found), 0) as images_found,
+              coalesce(sum(duplicates_found), 0) as archive_dups
+            from public.archives
+        """)
+        a = cur.fetchone()
+        cur.execute("""
+            select
+              count(*) filter (where is_deleted = false) as docs_total,
+              count(*) filter (where is_deleted = false and doc_kind = 'question_paper') as qps_total,
+              count(*) filter (where is_deleted = false and classification_status = 'classified') as classified,
+              count(*) filter (where is_deleted = false and classification_status in ('unclassified','needs_review','conflicting')) as needs_review,
+              count(*) filter (where is_deleted = false and is_duplicate = true) as duplicates
+            from public.documents
+        """)
+        d = cur.fetchone()
+        cur.execute("select status, count(*) as c from public.processing_jobs group by status order by status")
+        jobs = {r["status"]: r["c"] for r in cur.fetchall()}
+        cur.execute("select count(*) as c from public.quick_links")
+        ql = cur.fetchone()["c"]
+        print(json.dumps({"archives": a, "documents": d, "jobs": jobs, "quick_links": ql}, indent=2, default=str))
+    return 0
+
+
+def cmd_discover(probe_links: bool) -> int:
+    db_url = os.getenv("DATABASE_URL", "").strip()
+    if not db_url:
+        print("DATABASE_URL not set.", file=sys.stderr)
+        return 1
+    with psycopg.connect(db_url, autocommit=False) as conn:
+        stats = handle_discover_site(conn, probe_links=probe_links)
+        print(json.dumps(stats, indent=2))
+    return 0
+
+
+def cmd_process_one(archive_id: Optional[int], url: Optional[str]) -> int:
+    db_url, r2 = _require_db_and_r2()
+    with psycopg.connect(db_url, autocommit=False, row_factory=dict_row) as conn:
+        with conn.cursor() as cur:
+            if archive_id:
+                cur.execute("select * from public.archives where id = %s", (archive_id,))
+            elif url:
+                cur.execute("select * from public.archives where source_url = %s", (url,))
+            else:
+                cur.execute(
+                    "select * from public.archives where extraction_status in ('pending','failed','partial') order by id asc limit 1"
+                )
+            arch = cur.fetchone()
+        if not arch:
+            print("No matching archive found (run `python -m worker discover` first).", file=sys.stderr)
+            return 1
+        job = {"id": 0, "job_type": "process_archive", "archive_id": arch["id"], "target_url": arch["source_url"], "attempts": 1, "max_attempts": 1}
+        handle_process_archive(conn, r2, job)
+        with conn.cursor() as cur:
+            cur.execute(
+                "update public.processing_jobs set status = 'completed', completed_at = now(), last_error = null where archive_id = %s and job_type = 'process_archive' and status = 'pending'",
+                (arch["id"],),
+            )
+        conn.commit()
+    return 0
+
+
+def cmd_process_all(limit: int, max_minutes: int) -> int:
+    db_url, r2 = _require_db_and_r2()
+    worker_id = os.getenv("WORKER_ID", f"local-{os.getpid()}")
+    deadline = time.monotonic() + (max_minutes * 60) if max_minutes > 0 else None
+    processed = 0
+
+    with psycopg.connect(db_url, autocommit=False) as conn:
+        # Recover stale 'running' jobs older than 15 minutes from prior interrupted laptop runs
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                update public.processing_jobs
+                set status = 'pending', locked_by = null, locked_at = null
+                where status = 'running' and locked_at < now() - interval '15 minutes'
+                """
+            )
+        conn.commit()
+
+        while not SHUTDOWN.is_set():
+            if limit > 0 and processed >= limit:
+                break
+            if deadline is not None and time.monotonic() >= deadline:
+                log.info("Reached max-minutes (%d); stopping cleanly for resume.", max_minutes)
+                break
+            job = claim_next_job(conn, worker_id)
+            if not job:
+                break
+            execute_job(conn, r2, job)
+            processed += 1
+    log.info("Batch finished (%d jobs processed).", processed)
+    return 0
+
+
+def cmd_retry_failed(include_dead_letter: bool, limit: int) -> int:
+    db_url = os.getenv("DATABASE_URL", "").strip()
+    if not db_url:
+        print("DATABASE_URL not set.", file=sys.stderr)
+        return 1
+    statuses = ("failed", "dead_letter") if include_dead_letter else ("failed",)
+    with psycopg.connect(db_url, autocommit=False) as conn, conn.cursor() as cur:
+        cur.execute(
+            """
+            update public.processing_jobs
+            set status = 'pending', attempts = 0, run_after = now(), last_error = null
+            where status = any(%s)
+            """,
+            (list(statuses),),
+        )
+        reset_count = cur.rowcount
+        conn.commit()
+    log.info("Reset %d failed job(s) back to pending.", reset_count)
+    return cmd_process_all(limit=limit, max_minutes=0)
+
+
+def cmd_reprocess(doc_ids: List[int]) -> int:
+    db_url, r2 = _require_db_and_r2()
+    with psycopg.connect(db_url, autocommit=False) as conn:
+        for did in doc_ids:
+            ids = handle_reprocess_document(conn, r2, did)
+            log.info("Reprocessed document #%d -> indexed IDs %s", did, ids)
+    return 0
+
+
+def cmd_serve() -> int:
+    _start_optional_health_server()
+    db_url = os.getenv("DATABASE_URL", "").strip()
+    if not db_url:
+        log.error("DATABASE_URL not set; waiting until shutdown.")
         while not SHUTDOWN.is_set():
             SHUTDOWN.wait(30)
-        return
+        return 1
 
     r2 = R2Storage()
-    worker_id = os.getenv("WORKER_ID", f"railway-{os.getpid()}")
+    worker_id = os.getenv("WORKER_ID", f"local-{os.getpid()}")
     base_sleep = int(os.getenv("WORKER_POLL_INTERVAL_SEC", "10"))
     max_sleep = int(os.getenv("WORKER_IDLE_MAX_SLEEP_SEC", "60"))
     idle_sleep = base_sleep
 
-    log.info("Worker %s ready (R2 configured=%s)", worker_id, r2.is_configured)
+    log.info("Worker %s serving queue (R2 configured=%s)", worker_id, r2.is_configured)
     while not SHUTDOWN.is_set():
         try:
             with psycopg.connect(db_url, autocommit=False) as conn:
@@ -505,49 +727,62 @@ def run_worker() -> None:
                     SHUTDOWN.wait(idle_sleep)
                     idle_sleep = min(max_sleep, idle_sleep * 2)
                     continue
-
                 idle_sleep = base_sleep
-                jtype = job["job_type"]
-                log.info("Claimed job %s (%s, attempt %s/%s)", job["id"], jtype, job["attempts"], job["max_attempts"])
-                try:
-                    if jtype == "discover_site":
-                        handle_discover_site(conn, job)
-                    elif jtype == "process_archive":
-                        handle_process_archive(conn, r2, job)
-                    elif jtype == "reprocess_document":
-                        handle_reprocess_document(conn, r2, job)
-                    elif jtype == "process_upload":
-                        handle_process_upload(conn, r2, job)
-                    else:
-                        raise ValueError(f"Unsupported job_type: {jtype}")
-
-                    with conn.cursor() as cur:
-                        cur.execute(
-                            "update public.processing_jobs set status = 'completed', completed_at = now(), last_error = null where id = %s",
-                            (job["id"],),
-                        )
-                    conn.commit()
-                except Exception as exc:
-                    conn.rollback()
-                    err_msg = str(exc)[:1000]
-                    log.exception("Job %s failed: %s", job["id"], err_msg)
-                    next_status = "pending" if job["attempts"] < job["max_attempts"] else "dead_letter"
-                    backoff_sec = 60 * (2 ** max(0, job["attempts"] - 1))
-                    with conn.cursor() as cur:
-                        cur.execute(
-                            """
-                            update public.processing_jobs
-                            set status = %s, last_error = %s,
-                                run_after = now() + (%s || ' seconds')::interval
-                            where id = %s
-                            """,
-                            (next_status, err_msg, str(backoff_sec), job["id"]),
-                        )
-                    conn.commit()
+                execute_job(conn, r2, job)
         except Exception as exc:
             log.exception("Worker loop error: %s", exc)
             SHUTDOWN.wait(min(max_sleep, 15))
+    return 0
+
+
+def build_parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(prog="python -m worker", description="AITAM Document & Question Paper Worker CLI")
+    sub = p.add_subparsers(dest="command", required=True)
+
+    d = sub.add_parser("discover", help="Crawl AITAM site & Quick Links and enqueue ZIP/RAR archives")
+    d.add_argument("--no-probe", action="store_true", help="Skip HTTP HEAD/GET link verification")
+
+    one = sub.add_parser("process-one", help="Process one archive end-to-end into R2 and Supabase")
+    one.add_argument("--archive-id", type=int, help="Specific archives.id to process")
+    one.add_argument("--url", type=str, help="Specific archive URL to process")
+
+    all_p = sub.add_parser("process-all", help="Batch-process pending queued jobs resumably")
+    all_p.add_argument("--limit", type=int, default=0, help="Max jobs in this run (0 = all)")
+    all_p.add_argument("--max-minutes", type=int, default=0, help="Soft time budget in minutes before clean stop")
+
+    rf = sub.add_parser("retry-failed", help="Reset failed/dead-letter jobs and process them")
+    rf.add_argument("--include-dead-letter", action="store_true", help="Also retry dead_letter jobs")
+    rf.add_argument("--limit", type=int, default=0, help="Max jobs in this run (0 = all)")
+
+    rep = sub.add_parser("reprocess", help="Reprocess selected document IDs directly from R2")
+    rep.add_argument("--doc-id", type=int, action="append", required=True, help="Document ID(s) to reprocess")
+
+    sub.add_parser("status", help="Show archive, paper, queue, and quick-link counts from PostgreSQL")
+    sub.add_parser("serve", help="Run continuous polling loop with exponential backoff")
+    return p
+
+
+def main(argv: Optional[List[str]] = None) -> int:
+    _load_dotenv()
+    _install_signal_handlers()
+    args = build_parser().parse_args(argv)
+
+    if args.command == "discover":
+        return cmd_discover(probe_links=not args.no_probe)
+    if args.command == "process-one":
+        return cmd_process_one(archive_id=args.archive_id, url=args.url)
+    if args.command == "process-all":
+        return cmd_process_all(limit=args.limit, max_minutes=args.max_minutes)
+    if args.command == "retry-failed":
+        return cmd_retry_failed(include_dead_letter=args.include_dead_letter, limit=args.limit)
+    if args.command == "reprocess":
+        return cmd_reprocess(doc_ids=args.doc_id)
+    if args.command == "status":
+        return cmd_status()
+    if args.command == "serve":
+        return cmd_serve()
+    return 1
 
 
 if __name__ == "__main__":
-    run_worker()
+    raise SystemExit(main())

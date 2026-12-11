@@ -1,0 +1,59 @@
+name: Optional Document Batch Worker
+
+on:
+  workflow_dispatch:
+    inputs:
+      command:
+        description: "Worker batch step"
+        required: true
+        default: "process-all"
+        type: choice
+        options:
+          - discover
+          - process-all
+          - retry-failed
+          - status
+      limit:
+        description: "Max jobs per run (0 = unlimited within 25-min soft cap)"
+        required: false
+        default: "10"
+
+jobs:
+  run-worker-batch:
+    # Runs only when cloud credentials are configured in GitHub repository secrets
+    if: ${{ secrets.DATABASE_URL != '' && secrets.R2_ACCESS_KEY_ID != '' && secrets.R2_SECRET_ACCESS_KEY != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install archive utilities (unar + 7zip for RAR/ZIP)
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends unar p7zip-full
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install worker dependencies
+        run: pip install -r worker/requirements.txt
+
+      - name: Execute worker batch command
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_API_KEY_2: ${{ secrets.GEMINI_API_KEY_2 }}
+          GEMINI_MODEL: gemini-flash-lite-latest
+        run: |
+          if [ "${{ inputs.command }}" = "discover" ]; then
+            python -m worker discover
+          elif [ "${{ inputs.command }}" = "retry-failed" ]; then
+            python -m worker retry-failed --limit "${{ inputs.limit }}"
+          elif [ "${{ inputs.command }}" = "status" ]; then
+            python -m worker status
+          else
+            python -m worker process-all --limit "${{ inputs.limit }}" --max-minutes 25
+          fi
