@@ -1,0 +1,231 @@
+name: Ingest AITAM Question Papers
+
+on:
+  schedule:
+    # Daily at 02:00 UTC (07:30 IST) - check for new archives
+    - cron: "0 2 * * *"
+  workflow_dispatch:
+    inputs:
+      force_full:
+        description: "Force full reprocessing (ignore manifest)"
+        required: false
+        default: "false"
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: qp-ingestion
+  cancel-in-progress: false
+
+jobs:
+  ingest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout main repo
+        uses: actions/checkout@v4
+        with:
+          path: main
+
+      - name: Checkout data repo (GitHub Pages assets)
+        uses: actions/checkout@v4
+        with:
+          repository: sashi299/aitam-qp-data
+          token: ${{ secrets.DATA_REPO_TOKEN || secrets.GITHUB_TOKEN }}
+          path: data-repo
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install archive utilities
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends unar p7zip-full
+
+      - name: Install Python dependencies
+        run: |
+          cd main
+          pip install -r worker/requirements.txt
+
+      - name: Discover and download archives
+        env:
+          PYTHONPATH: ${{ github.workspace }}/main
+        run: |
+          cd main
+          python -c "
+          import os, json, hashlib, requests, time
+          from pathlib import Path
+          from worker.discovery import discover_aitam_sources
+          from worker.archive_utils import extract_archive_safely, sha256_file
+
+          corpus = Path('${{ github.workspace }}/corpus')
+          corpus.mkdir(parents=True, exist_ok=True)
+          manifest_path = Path('${{ github.workspace }}/data-repo/corpus_manifest.json')
+
+          # Load existing manifest if present
+          manifest = {'generated_at': '', 'archives': []}
+          if manifest_path.exists():
+              try:
+                  manifest = json.loads(manifest_path.read_text())
+              except Exception as e:
+                  print(f'Warning: could not read existing manifest: {e}')
+
+          known_urls = {a.get('url'): a for a in manifest.get('archives', [])}
+
+          # Discover current archives from portal
+          print('Discovering archives from official portal...')
+          bundle = discover_aitam_sources(probe_links=False, max_pages=80)
+          print(f'Discovered {len(bundle.archives)} archives from {bundle.pages_crawled} pages')
+
+          session = requests.Session()
+          session.headers.update({'User-Agent': 'Mozilla/5.0 (compatible; AITAM-Chatbot-Indexer/2.0)'})
+
+          new_archives = []
+          updated = False
+          for arch in bundle.archives:
+              url = arch.source_url
+              existing = known_urls.get(url)
+
+              # Skip if already processed and not forcing full
+              if existing and not ${{ inputs.force_full }}:
+                  # Verify file still exists locally or skip
+                  stem = Path(arch.original_filename).stem
+                  extract_dir = corpus / f'x_{stem}'
+                  if extract_dir.exists() and existing.get('extract_status') == 'successful':
+                      continue
+
+              print(f'Processing {arch.original_filename} from {url}')
+              # Download with retries
+              archive_path = corpus / arch.original_filename
+              downloaded = False
+              for attempt in range(3):
+                  try:
+                      r = session.get(url, timeout=120, stream=True)
+                      r.raise_for_status()
+                      with open(archive_path, 'wb') as f:
+                          for chunk in r.iter_content(8192):
+                              f.write(chunk)
+                      downloaded = True
+                      break
+                  except Exception as e:
+                      print(f'  Download attempt {attempt+1} failed: {e}')
+                      time.sleep(5 * (attempt + 1))
+
+              if not downloaded:
+                  print(f'  FAILED to download {arch.original_filename}')
+                  continue
+
+              sha = sha256_file(archive_path)
+              bytes_dl = archive_path.stat().st_size
+              print(f'  Downloaded {bytes_dl} bytes, sha256={sha[:16]}...')
+
+              # Extract safely
+              stem = Path(arch.original_filename).stem
+              extract_dir = corpus / f'x_{stem}'
+              extract_dir.mkdir(parents=True, exist_ok=True)
+              result = extract_archive_safely(archive_path, extract_dir)
+
+              docs = []
+              for m in result.members:
+                  if m.local_path.suffix.lower() == '.pdf':
+                      docs.append({
+                          'filename': m.original_filename,
+                          'member': m.member_path,
+                          'bytes': m.byte_size,
+                          'sha256': m.sha256,
+                          'dup': m.is_duplicate,
+                          'pages': 0,
+                          'text_chars': 0,
+                      })
+
+              archive_entry = {
+                  'url': url,
+                  'filename': arch.original_filename,
+                  'type': arch.file_type,
+                  'reg': arch.regulation,
+                  'exam': arch.exam_label,
+                  'branch': arch.branch,
+                  'page': arch.source_page_url,
+                  'bytes': bytes_dl,
+                  'local_bytes': bytes_dl,
+                  'sha256': sha,
+                  'extract_status': result.status,
+                  'files': result.files_found,
+                  'pdfs': result.pdfs_found,
+                  'images': result.images_found,
+                  'nested': result.nested_archives_found,
+                  'dups': result.duplicates_found,
+                  'errors': result.errors,
+                  'docs': docs,
+              }
+              new_archives.append(archive_entry)
+              updated = True
+              print(f'  Extracted: {result.files_found} files, {result.pdfs_found} PDFs, status={result.status}')
+
+          if updated or not manifest_path.exists():
+              # Merge with existing, keeping old archives not in new discovery
+              all_by_url = dict(known_urls)
+              for a in new_archives:
+                  all_by_url[a['url']] = a
+              manifest = {
+                  'generated_at': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()),
+                  'archives': list(all_by_url.values()),
+              }
+              manifest_path.parent.mkdir(parents=True, exist_ok=True)
+              manifest_path.write_text(json.dumps(manifest, indent=2))
+              print(f'Updated manifest with {len(manifest[\"archives\"])} archives')
+          else:
+              print('No new archives to process; manifest unchanged')
+          "
+
+      - name: Build catalogue
+        env:
+          PYTHONPATH: ${{ github.workspace }}/main
+        run: |
+          cd main
+          python -m worker.build_catalogue \
+            --corpus "${{ github.workspace }}/corpus" \
+            --manifest "${{ github.workspace }}/data-repo/corpus_manifest.json" \
+            --out "${{ github.workspace }}/data-repo" \
+            --asset-base "https://sashi299.github.io/aitam-qp-data" \
+            --workers 4 \
+            --data-copy "${{ github.workspace }}/main/data/catalogue.json" \
+            --summary "${{ github.workspace }}/data-repo/summary.json"
+
+      - name: Push updated data repo
+        run: |
+          cd data-repo
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No changes in data repo"
+          else
+            git commit -m "chore(data): update question paper catalogue $(date -u +%Y-%m-%d)"
+            git push
+            echo "Data repo updated and pushed"
+          fi
+
+      - name: Push updated catalogue to main repo
+        run: |
+          cd main
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git diff --quiet -- data/catalogue.json; then
+            echo "No catalogue changes in main repo"
+          else
+            git add data/catalogue.json
+            git commit -m "chore(data): sync question paper catalogue"
+            git push
+            echo "Main repo catalogue updated"
+          fi
+
+      - name: Summary
+        run: |
+          echo "## Ingestion Summary" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          if [ -f data-repo/summary.json ]; then
+            cat data-repo/summary.json | python -c "import json,sys; d=json.load(sys.stdin); print(f\"- Papers indexed: {d['ingestion']['papersIndexed']}\"); print(f\"- Pages: {d['ingestion']['pagesIndexed']}\"); print(f\"- PDFs processed: {d['ingestion']['pdfsProcessed']}\"); print(f\"- Duplicates: {d['ingestion']['duplicatePapers'] + d['ingestion']['duplicateDocuments']}\"); print(f\"- Failures: {d['ingestion']['failures']}\")" >> $GITHUB_STEP_SUMMARY
+          fi
