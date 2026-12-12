@@ -57,6 +57,7 @@ const PROGRAMME_ORDER = ["B.Tech", "M.Tech", "MBA", "MCA", "BBA", "BCA", "Polyte
 
 const SUBJECT_SYNONYMS = {
   dbms: "database management systems",
+  fos: "free open source software",
   mfcs: "mathematical foundation computer science",
   os: "operating systems",
   cn: "computer networks",
@@ -136,6 +137,105 @@ function subjectTerms(subject) {
   return [...new Set(expanded)];
 }
 
+const SUBJECT_TOKEN_ALIASES = Object.fromEntries(
+  Object.entries(SUBJECT_SYNONYMS).map(([alias, expansion]) => [
+    alias.toUpperCase(),
+    expansion.toUpperCase().split(/\s+/).filter(Boolean),
+  ])
+);
+
+const SUBJECT_STOPWORDS = new Set(["A", "AN", "THE", "OF", "TO", "IN", "FOR", "AND"]);
+const GENERIC_SUBJECT_TOKENS = new Set([
+  "DATABASE",
+  "MANAGEMENT",
+  "SYSTEM",
+  "SOFTWARE",
+  "COMPUTER",
+  "SCIENCE",
+  "ENGINEERING",
+  "TECHNOLOGY",
+  "THEORY",
+  "PRACTICE",
+  "APPLICATION",
+]);
+
+function singularSubjectToken(token) {
+  const t = String(token || "").toUpperCase();
+  if (t.length > 3 && t.endsWith("IES")) return `${t.slice(0, -3)}Y`;
+  if (t.length > 3 && t.endsWith("SES")) return t.slice(0, -2);
+  if (t.length > 3 && t.endsWith("S") && !t.endsWith("SS")) return t.slice(0, -1);
+  return t;
+}
+
+function subjectTokenize(value) {
+  return norm(value)
+    .replace(/&/g, " AND ")
+    .replace(/[^A-Z0-9]+/g, " ")
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((token) => (SUBJECT_TOKEN_ALIASES[token] ? token : singularSubjectToken(token)));
+}
+
+function canonicalSubjectTokens(value) {
+  const out = [];
+  for (const token of subjectTokenize(value)) {
+    const alias = SUBJECT_TOKEN_ALIASES[token];
+    if (alias) out.push(...alias.map(singularSubjectToken));
+    else out.push(token);
+  }
+  return [...new Set(out)].filter((t) => !SUBJECT_STOPWORDS.has(t));
+}
+
+function sameTokenSet(a, b) {
+  if (a.length !== b.length) return false;
+  const set = new Set(a);
+  return b.every((t) => set.has(t));
+}
+
+function isDbmsSubjectTokens(tokens) {
+  return sameTokenSet(tokens, ["DATABASE", "MANAGEMENT", "SYSTEM"]);
+}
+
+function isDatabaseSystemsSubjectTokens(tokens) {
+  return sameTokenSet(tokens, ["DATABASE", "SYSTEM"]);
+}
+
+function verifiedSubjectMatch(p, subject, code) {
+  const wantedCode = String(code || "").trim().toUpperCase().replace(/\s+/g, "");
+  if (wantedCode) {
+    // A subject code is an identifier, not a hint. Never substitute another
+    // subject when the requested code is absent from the published archive.
+    return norm(p.subjectCode) === wantedCode;
+  }
+  if (!subject) return true;
+
+  const q = canonicalSubjectTokens(subject);
+  const c = canonicalSubjectTokens(p.subjectName || p.title || "");
+  if (!q.length || !c.length) return false;
+  if (sameTokenSet(q, c)) return true;
+
+  // "Database Systems" is a distinct related subject. A literal search for
+  // that title must not be answered with Database Management Systems papers.
+  if (isDatabaseSystemsSubjectTokens(q)) return false;
+
+  const qSet = new Set(q);
+  const cSet = new Set(c);
+  const qSubsetC = [...qSet].every((t) => cSet.has(t));
+  if (qSubsetC) return true;
+
+  const cSubsetQ = [...cSet].every((t) => qSet.has(t));
+  if (cSubsetQ && cSet.size >= 2) {
+    // This covers the explicitly related "Database Systems" title for a
+    // DBMS query while preserving that paper's original name/code in output.
+    return true;
+  }
+  if (cSubsetQ && cSet.size === 1) {
+    const only = [...cSet][0];
+    return !GENERIC_SUBJECT_TOKENS.has(only);
+  }
+  return false;
+}
+
 function matchesProgramme(p, programme) {
   if (!programme) return true;
   return norm(p.programme) === norm(programme);
@@ -179,24 +279,27 @@ function matchesExam(p, examType) {
 
 function scoreSubject(p, subject, code) {
   let score = 0;
-  const name = norm(p.subjectName);
   const pcode = norm(p.subjectCode);
-  const hay = haystack(p);
-  if (code) {
-    if (pcode === code) score += 140;
-    else if (pcode.replace(/[^A-Z0-9]/g, "").includes(code)) score += 60;
-  }
-  const phrase = norm(subject).replace(/[^A-Z0-9 ]/g, "");
-  if (phrase) {
-    const compact = phrase.replace(/\s+/g, " ").trim();
-    if (name === compact) score += 120;
-    else if (name && name.includes(compact)) score += 70;
-    else if (compact.includes(name) && name.length >= 4) score += 55;
-    const terms = subjectTerms(subject);
-    if (terms.length) {
-      let hits = 0;
-      for (const t of terms) if (hay.includes(norm(t))) hits += 1;
-      score += Math.round((hits / terms.length) * 45);
+  const wantedCode = String(code || "").trim().toUpperCase().replace(/\s+/g, "");
+  if (wantedCode && pcode === wantedCode) score += 140;
+
+  const q = canonicalSubjectTokens(subject);
+  const c = canonicalSubjectTokens(p.subjectName || p.title || "");
+  if (q.length && c.length) {
+    if (sameTokenSet(q, c)) {
+      score += 120;
+    } else if (isDbmsSubjectTokens(q) && isDatabaseSystemsSubjectTokens(c)) {
+      // Related, but not the same official subject as DBMS.
+      score += 65;
+    } else {
+      const qSet = new Set(q);
+      const cSet = new Set(c);
+      if ([...qSet].every((t) => cSet.has(t))) score += 85;
+      else if ([...cSet].every((t) => qSet.has(t))) score += 70;
+      else {
+        const overlap = [...qSet].filter((t) => cSet.has(t)).length;
+        score += Math.round((overlap / Math.max(qSet.size, cSet.size, 1)) * 35);
+      }
     }
   }
   return score;
@@ -263,19 +366,23 @@ function mapPaper(p, matchType) {
 
 function runFilter(papers, f, opts = {}) {
   const relaxYear = Boolean(opts.relaxYear);
-  const relaxReg = Boolean(opts.relaxReg);
-  const requireSubject = Boolean(opts.requireSubject);
+  const relaxRegulation = Boolean(opts.relaxRegulation || opts.relaxReg);
+  const relaxYearSem = Boolean(opts.relaxYearSem);
+  const relaxExamType = Boolean(opts.relaxExamType);
+  const subjectRequested = Boolean(f.subjectCode || f.subject);
   const scored = [];
   for (const p of papers) {
     if (!matchesProgramme(p, f.programme)) continue;
     if (!matchesBranch(p, f.branch)) continue;
     if (!relaxYear && !matchesYear(p, f.academicYear)) continue;
-    if (!relaxReg && !matchesRegulation(p, f.regulation)) continue;
-    if (!matchesYearSem(p, f.studentYear, f.semester)) continue;
-    if (!matchesExam(p, f.examType)) continue;
+    if (!relaxRegulation && !matchesRegulation(p, f.regulation)) continue;
+    if (!relaxYearSem && !matchesYearSem(p, f.studentYear, f.semester)) continue;
+    if (!relaxExamType && !matchesExam(p, f.examType)) continue;
+    // Subject identity is never a fallback dimension. Even when year,
+    // regulation, semester, or exam type are relaxed, a requested subject or
+    // subject code must still verify against this paper's own metadata.
+    if (subjectRequested && !verifiedSubjectMatch(p, f.subject, f.subjectCode)) continue;
     const score = scoreSubject(p, f.subject, f.subjectCode);
-    if (f.subjectCode && norm(p.subjectCode) !== f.subjectCode && score < 60) continue;
-    if (requireSubject && !f.subjectCode && f.subject && score < 18) continue;
     scored.push({ p, score: score + scoreRecency(p) });
   }
   scored.sort((a, b) => {
@@ -311,35 +418,49 @@ function searchStaticPapers(rawFilters = {}, limit = 8) {
     };
   }
 
-  let matched = runFilter(papers, f, { requireSubject: true });
+  let matched = runFilter(papers, f);
   let matchType = "exact";
-  if (!matched.length && f.subjectCode) {
-    // A code from a photo/old regulation may not match exactly; retry by subject text.
-    matched = runFilter(papers, { ...f, subjectCode: "" }, { requireSubject: false });
-  }
-  if (!matched.length && (f.academicYear || f.regulation)) {
-    matched = runFilter(papers, f, { relaxYear: true, requireSubject: true });
-    matchType = "alternative";
-  }
-  if (!matched.length && f.regulation) {
-    matched = runFilter(papers, f, { relaxYear: true, relaxReg: true, requireSubject: true });
-    matchType = "alternative";
-  }
-  if (!matched.length && (f.studentYear || f.semester || f.branch || f.programme)) {
-    matched = runFilter(
-      papers.filter((p) => !f.branch || matchesBranch(p, f.branch)),
-      { ...f, academicYear: "", regulation: "", studentYear: "", semester: "", examType: "", subjectCode: "" },
-      { requireSubject: false }
-    );
-    matchType = "alternative";
+
+  // Fallbacks may relax placement fields only. Programme, branch, and the
+  // verified subject/subject-code gate in runFilter remain in force at every
+  // stage, so an unavailable exact semester/regulation can never turn into
+  // an unrelated subject from the same branch.
+  const fallbackStages = [
+    { when: Boolean(f.academicYear), opts: { relaxYear: true } },
+    {
+      when: Boolean(f.academicYear || f.regulation),
+      opts: { relaxYear: true, relaxRegulation: true },
+    },
+    {
+      when: Boolean(f.studentYear || f.semester),
+      opts: { relaxYear: true, relaxRegulation: true, relaxYearSem: true },
+    },
+    {
+      when: Boolean(f.examType),
+      opts: { relaxYear: true, relaxRegulation: true, relaxYearSem: true, relaxExamType: true },
+    },
+  ];
+
+  for (const stage of fallbackStages) {
+    if (matched.length || !stage.when) continue;
+    matched = runFilter(papers, f, stage.opts);
+    if (matched.length) matchType = "alternative";
   }
 
   matched = matched.slice(0, safeLimit);
+  const requestedSubject = f.subjectCode || f.subject;
+  const message = matched.length
+    ? null
+    : requestedSubject
+      ? `No matching archived ${requestedSubject} paper found.`
+      : "No matching archived question paper found.";
   return {
     configured: true,
     exactCount: matchType === "exact" ? matched.length : 0,
     alternativeCount: matchType === "alternative" ? matched.length : 0,
     papers: matched.map((p) => mapPaper(p, matchType)),
+    subjectMatchRequired: Boolean(f.subjectCode || f.subject),
+    message,
     source: "static",
   };
 }
@@ -352,14 +473,21 @@ function searchStaticPhotoMatch(extracted = {}, limit = 6) {
   const branch = String(extracted.branch || "").trim();
   const regulation = String(extracted.regulation || "").trim();
   const f = { subjectCode: code, subject, branch, regulation };
-  let matched = runFilter(cat.papers, cleanFilters(f), { requireSubject: true });
-  if (!matched.length && subject) {
-    matched = runFilter(cat.papers, cleanFilters({ subject }), { requireSubject: true });
+  let matched = runFilter(cat.papers, cleanFilters(f));
+  if (!matched.length && code && subject) {
+    // A photo OCR code can be misread. A subject-only retry is allowed here
+    // only because runFilter still requires a verified subject-name match;
+    // it can never fall back to branch-only papers.
+    matched = runFilter(cat.papers, cleanFilters({ subject }));
   }
   matched = matched.slice(0, Math.max(1, Math.min(10, Number(limit) || 6)));
   return {
     configured: true,
     papers: matched.map((p) => mapPaper(p, "photo_match")),
+    subjectMatchRequired: Boolean(code || subject),
+    message: matched.length
+      ? null
+      : `No matching archived ${code || subject || "question"} paper found.`,
     source: "static",
   };
 }
@@ -523,6 +651,9 @@ module.exports = {
   cataloguePath,
   searchStaticPapers,
   searchStaticPhotoMatch,
+  verifiedSubjectMatch,
+  canonicalSubjectTokens,
+  scoreSubject,
   staticStatusOverview,
   staticDocuments,
   staticQuickLinks,
