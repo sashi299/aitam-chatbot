@@ -26,7 +26,7 @@ const PROGRAMME_ALIASES = [
 ];
 
 const QP_INTENT_RE =
-  /\b(question\s*papers?|old\s*papers?|previous\s*papers?|prev\s*papers?|past\s*papers?|model\s*papers?|question\s*bank|mid[-\s]*(?:i|ii|1|2)?\s*papers?|supple(?:mentary)?\s*papers?|semester\s*papers?|sem\s*papers?|qp|qps)\b|\b\d{2}[A-Z]{2,4}\d{2,5}[A-Z]?\b|\b(?:1st|2nd|3rd|4th|[1-4]\s*-\s*[12]|ar\d{2}|20\d{2}|cse|csd|csc|csm|aiml|ece|eee|mech|civil|mba|mca|bba|bca)\b.*\bpapers?\b|ప్రశ్నాపత్ర|పాత\s*పేపర్|పేపర్లు|పేపర్/i;
+  /\b(question\s*papers?|old\s*papers?|previous\s*papers?|prev\s*papers?|past\s*papers?|model\s*papers?|question\s*bank|mid[-\s]*(?:i|ii|1|2)?\s*papers?|supple(?:mentary)?\s*papers?|semester\s*papers?|sem\s*papers?|qp|qps)\b|\b\d{2}[A-Z]{2,4}\d{2,5}[A-Z]?\b|\b(?:1st|2nd|3rd|4th|[1-4]\s*-\s*[12]|ar\d{2}|20\d{2}|cse|csd|csc|csm|aiml|ece|eee|mech|civil|mba|mca|bba|bca)\b.*\bpapers?\b|\bpapers?\b.*\b(?:kavali|kavala|ivvu|cheppandi|please|want|need|give|show)\b|ప్రశ్నాపత్ర|పాత\s*పేపర్|పేపర్లు|పేపర్/i;
 
 function isQuestionPaperQuery(text) {
   return QP_INTENT_RE.test(String(text || ""));
@@ -117,7 +117,7 @@ function extractQpFilters(text = "", prevText = "") {
 
   // Extract residual subject keywords (e.g. DBMS, MFCS, Data Structures)
   const stopRe =
-    /\b(give|me|show|all|available|previous|old|question|papers?|qp|mid|regular|supplementary|year|sem|semester|b\.?\s*tech|m\.?\s*tech|mba|mca|bba|bca|aitam|from|years?|ivvu|cheppandi|kavala|please|want|for|the|of|in|and|to|ar\d{2}|cse|csd|csc|csm|aiml|it|ece|eee|mech|civil|data\s*science|1st|2nd|3rd|4th|first|second|third|fourth)\b/gi;
+    /\b(give|me|show|all|available|previous|old|question|papers?|qp|mid|regular|supplementary|year|sem|semester|b\.?\s*tech|m\.?\s*tech|mba|mca|bba|bca|aitam|from|years?|ivvu|cheppandi|kavala|kavali|kavaali|ki|ku|ki|please|want|need|for|the|of|in|and|to|ar\d{2}|cse|csd|csc|csm|aiml|it|ece|eee|mech|civil|data\s*science|1st|2nd|3rd|4th|first|second|third|fourth)\b/gi;
   const residual = text
     .replace(stopRe, " ")
     .replace(/\b20\d{2}(?:[-–]\d{2,4})?\b/g, " ")
