@@ -238,13 +238,27 @@ def build(args: argparse.Namespace) -> int:
     pdf_total = 0
     pdf_processed = 0
     pdf_deduped = 0
+    # pages_scanned counts only unique (non-duplicate) documents that were
+    # actually opened. Pages in SHA-duplicate documents are tracked separately
+    # so pagesScannedAllPdfMembers reconciles with the raw corpus page total.
     pages_scanned = 0
+    pages_in_duplicate_documents = 0
     started = time.time()
 
     docs = list(iter_manifest_docs(corpus, manifest))
     if args.limit:
         docs = docs[: args.limit]
         log(f"limit active: processing only {len(docs)} PDF docs")
+
+    def duplicate_doc_pages(doc_meta: Dict[str, Any], path: Path) -> int:
+        hinted = doc_meta.get("pages")
+        if isinstance(hinted, int) and hinted > 0:
+            return hinted
+        try:
+            with pymupdf.open(path) as reopened:
+                return int(reopened.page_count)
+        except Exception:  # noqa: BLE001 - page count is stats-only
+            return 0
 
     for item_idx, item in enumerate(docs, 1):
         a = item["archive"]
@@ -262,6 +276,7 @@ def build(args: argparse.Namespace) -> int:
 
         if d.get("dup"):
             pdf_deduped += 1
+            pages_in_duplicate_documents += duplicate_doc_pages(d, pdf_path)
             duplicates.append({
                 "kind": "document",
                 "pdf": pdf_rel,
@@ -273,6 +288,7 @@ def build(args: argparse.Namespace) -> int:
 
         if sha and sha in seen_doc_sha:
             pdf_deduped += 1
+            pages_in_duplicate_documents += duplicate_doc_pages(d, pdf_path)
             duplicates.append({
                 "kind": "document",
                 "pdf": pdf_rel,
@@ -532,6 +548,8 @@ def build(args: argparse.Namespace) -> int:
             "pdfsProcessed": pdf_processed,
             "pdfsDeduplicated": pdf_deduped,
             "pagesScanned": pages_scanned,
+            "pagesInDuplicateDocuments": pages_in_duplicate_documents,
+            "pagesScannedAllPdfMembers": pages_scanned + pages_in_duplicate_documents,
             "papersIndexed": len(papers),
             "pagesIndexed": page_count_total,
             "skippedDocuments": len(skips),

@@ -479,40 +479,40 @@ function staticDocuments(query = "", status = "") {
 }
 
 function staticQuickLinks(category = "") {
-  const links = [
-    {
-      id: 1,
-      label: "Official AITAM Question Paper Portal",
-      category: "examination",
-      source_page_url: "https://www.adityatekkali.edu.in/",
-      destination_url: "https://exams.adityatekkali.edu.in/qpdownloads.php",
-      final_url: "https://exams.adityatekkali.edu.in/qpdownloads.php",
-      http_status: 200,
-      link_kind: "external",
-      requires_auth: false,
-      verification_blocked: false,
-      is_outdated: false,
-      outdated_reason: null,
-      notes: "Official exam-cell archive downloads",
-      last_checked_at: null,
-    },
-    {
-      id: 2,
-      label: "AITAM Examination Branch",
-      category: "examination",
-      source_page_url: "https://www.adityatekkali.edu.in/",
-      destination_url: "https://exams.adityatekkali.edu.in/",
-      final_url: "https://exams.adityatekkali.edu.in/",
-      http_status: 200,
-      link_kind: "external",
-      requires_auth: false,
-      verification_blocked: false,
-      is_outdated: false,
-      outdated_reason: null,
-      notes: "Exam-cell home",
-      last_checked_at: null,
-    },
+  // Mirrors the 12 official links rendered in public/index.html plus the
+  // question-paper portal. app.js merges these with the static page list
+  // (dedupe by destination URL), so the homepage list is never reduced.
+  const raw = [
+    [1, "Admissions", "admissions", "https://www.adityatekkali.edu.in/admissions.php", false],
+    [2, "Fee Payment Steps", "fee_payment", "https://adityatekkali.edu.in/Files/Circulars/STUDENTS%20PORTAL%20FEE%20PAYMENTS.pdf", false],
+    [3, "Student Registration Form", "downloads", "https://adityatekkali.edu.in/circulars/Registration_form_New.pdf", false],
+    [4, "Downloads", "downloads", "https://www.adityatekkali.edu.in/download.php", false],
+    [5, "Anti-Ragging", "anti_ragging", "https://www.adityatekkali.edu.in/antiragging.php", false],
+    [6, "Grievance Cell", "grievance", "https://www.adityatekkali.edu.in/grievances.php", false],
+    [7, "Careers", "careers", "https://www.adityatekkali.edu.in/careers.php", false],
+    [8, "Examination Portal", "examination", "https://exams.adityatekkali.edu.in/", false],
+    [9, "Student Portal & Online Fee Payment", "portal", "https://aitam.beessoftware.cloud/studentselfservice", true],
+    [10, "OPAC - Library", "library", "http://182.71.120.142:8081/", false],
+    [11, "Student Verification", "portal", "https://adityatekkali.directverify.in/", false],
+    [12, "Alumni Portal", "portal", "https://alumni.adityatekkali.edu.in/", false],
+    [13, "Official AITAM Question Paper Portal", "examination", "https://exams.adityatekkali.edu.in/qpdownloads.php", false],
   ];
+  const links = raw.map(([id, label, cat, url, requiresAuth]) => ({
+    id,
+    label,
+    category: cat,
+    source_page_url: "https://www.adityatekkali.edu.in/",
+    destination_url: url,
+    final_url: url,
+    http_status: 200,
+    link_kind: url.toLowerCase().split("?")[0].endsWith(".pdf") ? "pdf" : "external",
+    requires_auth: requiresAuth,
+    verification_blocked: false,
+    is_outdated: false,
+    outdated_reason: null,
+    notes: label,
+    last_checked_at: null,
+  }));
   if (!category) return links;
   return links.filter((l) => l.category === category);
 }
