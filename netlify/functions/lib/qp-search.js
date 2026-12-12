@@ -1,5 +1,6 @@
 const { hasDatabase, query } = require("./db");
 const { hasR2, presignGet } = require("./r2");
+const staticCatalogue = require("./static-catalogue");
 
 const BRANCH_ALIASES = [
   [/\b(cse\s*[\(\[-]*\s*ds|csd|data\s+science|సిఎస్‌డి|డేటా\s*సైన్స్)\b/i, "CSD"],
@@ -25,7 +26,7 @@ const PROGRAMME_ALIASES = [
 ];
 
 const QP_INTENT_RE =
-  /\b(question\s*papers?|old\s*papers?|previous\s*papers?|prev\s*papers?|model\s*papers?|mid[-\s]*(?:i|ii|1|2)?\s*papers?|supple(?:mentary)?\s*papers?|semester\s*papers?|sem\s*papers?|qp|qps)\b|\b(?:1st|2nd|3rd|4th|[1-4]\s*-\s*[12]|ar\d{2}|20\d{2}|cse|csd|csc|csm|aiml|ece|eee|mech|civil|mba|mca|bba|bca)\b.*\bpapers?\b|ప్రశ్నాపత్ర|పాత\s*పేపర్|పేపర్లు|పేపర్/i;
+  /\b(question\s*papers?|old\s*papers?|previous\s*papers?|prev\s*papers?|past\s*papers?|model\s*papers?|question\s*bank|mid[-\s]*(?:i|ii|1|2)?\s*papers?|supple(?:mentary)?\s*papers?|semester\s*papers?|sem\s*papers?|qp|qps)\b|\b\d{2}[A-Z]{2,4}\d{2,5}[A-Z]?\b|\b(?:1st|2nd|3rd|4th|[1-4]\s*-\s*[12]|ar\d{2}|20\d{2}|cse|csd|csc|csm|aiml|ece|eee|mech|civil|mba|mca|bba|bca)\b.*\bpapers?\b|ప్రశ్నాపత్ర|పాత\s*పేపర్|పేపర్లు|పేపర్/i;
 
 function isQuestionPaperQuery(text) {
   return QP_INTENT_RE.test(String(text || ""));
@@ -111,7 +112,7 @@ function extractQpFilters(text = "", prevText = "") {
   else if (/\bsupple(?:mentary)?\b/i.test(combined)) filters.examType = "Supplementary";
   else if (/\bregular\b/i.test(combined)) filters.examType = "Regular";
 
-  const codeMatch = combined.match(/\b(\d{2}[A-Z]{2,4}\d{3}[A-Z]?)\b/i);
+  const codeMatch = combined.match(/\b(\d{2}[A-Z]{2,4}\d{2,5}[A-Z]?)\b/i);
   if (codeMatch) filters.subjectCode = codeMatch[1].toUpperCase();
 
   // Extract residual subject keywords (e.g. DBMS, MFCS, Data Structures)
@@ -280,10 +281,12 @@ function buildFilterWhere(f, { relaxYear = false, relaxReg = false } = {}) {
 }
 
 async function searchQuestionPapers(rawFilters = {}, limit = 8) {
+  const safeLimit = Math.max(1, Math.min(20, Number(limit) || 8));
   if (!hasDatabase()) {
+    const staticRes = staticCatalogue.searchStaticPapers(rawFilters, safeLimit);
+    if (staticRes.configured) return staticRes;
     return { configured: false, exactCount: 0, alternativeCount: 0, papers: [] };
   }
-  const safeLimit = Math.max(1, Math.min(20, Number(limit) || 8));
   const f = {
     programme: (rawFilters.programme || "").trim(),
     branch: (rawFilters.branch || "").trim(),
@@ -330,11 +333,16 @@ async function searchQuestionPapers(rawFilters = {}, limit = 8) {
     }
   }
 
+  // The hosted static catalogue keeps search working even when PostgreSQL has
+  // no matching row (or was never configured).
+  const staticRes = staticCatalogue.searchStaticPapers(rawFilters, safeLimit);
+  if (staticRes.configured && staticRes.papers.length) return staticRes;
+
   return { configured: true, exactCount: 0, alternativeCount: 0, papers: [] };
 }
 
 async function searchQuickLinks(category = "") {
-  if (!hasDatabase()) return [];
+  if (!hasDatabase()) return staticCatalogue.staticQuickLinks(category);
   const params = [];
   let where = "";
   if (category) {

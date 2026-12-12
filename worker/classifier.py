@@ -43,8 +43,9 @@ CODE_BRANCH_MAP = {
     "DS": "CSD",
     "CC": "CSC",
     "CM": "CSM",
-    "AM": "AIML",
-    "AI": "AIML",
+    "CA": "CSM",
+    "AM": "CSM",
+    "AI": "CSM",
     "IT": "IT",
     "EC": "ECE",
     "EE": "EEE",
@@ -52,6 +53,32 @@ CODE_BRANCH_MAP = {
     "CE": "CIVIL",
     "MB": "MBA",
     "MC": "MCA",
+    "ES": "ALL",
+    "BS": "ALL",
+    "BH": "ALL",
+    "HS": "ALL",
+    "SS": "ALL",
+    "OE": "ALL",
+    "IE": "ALL",
+    "EV": "ALL",
+    "CY": "ALL",
+    "HA": "ALL",
+    "HC": "ALL",
+    "HD": "ALL",
+    "HE": "ALL",
+    "HI": "ALL",
+    "HR": "ALL",
+    "HV": "ALL",
+    "NA": "ALL",
+    "ND": "ALL",
+    "NI": "ALL",
+    "MS": "M.Tech",
+    "MV": "M.Tech",
+    "MP": "M.Tech",
+    "MD": "M.Tech",
+    "IO": "ALL",
+    "RO": "ALL",
+    "SC": "ALL",
 }
 
 MONTH_MAP = {
@@ -84,17 +111,45 @@ class ClassificationResult:
 def _extract_subject_code(text: str) -> Optional[str]:
     # Prefer explicit "Subject Code" / "Course Code" label first
     m = re.search(
-        r"(?:subject|course|paper)\s*code\s*[:\-]?\s*([A-Z0-9]{2}\d{2}[A-Z0-9]{2,5}|\d{2}[A-Z]{2,4}\d{2,4}[A-Z0-9]?)",
+        r"(?:subject|course|paper)\s*code\s*[:\-]?\s*([A-Z0-9]{2}\d{2}[A-Z0-9]{2,5}|\d{2}[A-Z]{2,4}\d{2,5}[A-Z0-9]?)",
         text,
         re.I,
     )
     if m:
         return m.group(1).upper()
     # AITAM common patterns: 23CST201, 20CS301, 18ECS101, 25BHT101
-    m2 = re.search(r"\b(\d{2}[A-Z]{2,4}\d{3}[A-Z]?)\b", text)
+    m2 = re.search(r"\b(\d{2}[A-Z]{2,4}\d{2,5}[A-Z]?)\b", text)
     if m2:
         return m2.group(1).upper()
     return None
+
+
+def _clean_subject(cand: str) -> str:
+    cand = " ".join((cand or "").split()).strip(" -–:,.")
+    # Drop a leading exam month/year that leaked in from a header without brackets.
+    cand = re.sub(
+        r"^[A-Za-z]{3,9}\s*[,./\-]?\s*20\d{2}\s*[.,]?\s+",
+        "",
+        cand,
+        flags=re.I,
+    )
+    # Remove a branch/programme token that sat right before the "(Branch)" token.
+    cand = re.sub(r"\s+(?:B\.?\s*Tech|M\.?\s*Tech|MBA|MCA|BBA|BCA)\s*$", "", cand, flags=re.I)
+    cand = re.sub(
+        r"\s+(?:CSE\s*\([^)]*\)|CSE|CSD|CSC|CSM|AIML|IT|ECE|EEE|MECH|CIVIL)\s*[.,]?\s*$",
+        "",
+        cand,
+        flags=re.I,
+    )
+    cand = re.sub(
+        r"\s+(?:Mechanical|Civil|Electrical|Electronics|Computer\s+Science)\s+Branch\s*$",
+        "",
+        cand,
+        flags=re.I,
+    )
+    cand = re.sub(r"\s+(?:Professional|Open|Program|Department|Institute|Mandatory)\s+Elective\b.*$", "", cand, flags=re.I)
+    cand = re.sub(r"\s*[\[(]\s*Common\s+(?:to|for)\b.*$", "", cand, flags=re.I)
+    return " ".join(cand.split()).strip(" -–:,.(")
 
 
 def _extract_subject_name(text: str, filename: str) -> Optional[str]:
@@ -104,23 +159,34 @@ def _extract_subject_name(text: str, filename: str) -> Optional[str]:
     ]:
         m = re.search(pat, text, re.I)
         if m:
-            cleaned = " ".join(m.group(1).split()).strip(" -–:|.")
+            cleaned = _clean_subject(m.group(1))
             if 3 <= len(cleaned) <= 90:
                 return cleaned
     # AITAM exam header format: "... Examinations, <Month>, <Year> <Subject Name> (<Branch>)"
     m_hdr = re.search(
-        r"Examinations?,?\s*(?:[A-Za-z]+,?\s*20\d{2})\s+([A-Za-z0-9][A-Za-z0-9\s&/,–\-]{2,80}?)\s*\(",
-        text[:900],
+        r"Examinations?,?\s*(?:[A-Za-z]{3,9}\s*(?:/\s*[A-Za-z]{3,9})?\s*[-/,\s]*\s*20\d{2})\s*[.,]?\s+([A-Za-z0-9][A-Za-z0-9\s&/,.\u2013\-+]{2,80}?)\s*[\(\[]",
+        text[:1200],
         re.I,
     )
+    if not m_hdr:
+        # Some headers put the date after the subject, or omit the parentheses.
+        m_hdr = re.search(
+            r"(?:Regular|Supplementary|Regular\s*&\s*Supplementary)\s+Examinations?\s*[,:]?\s*"
+            r"(?:[A-Za-z]{3,9}\s*(?:/\s*[A-Za-z]{3,9})?\s*[-/,\s]*\s*20\d{2})?\s*[.,]?\s*"
+            r"([A-Za-z0-9][A-Za-z0-9\s&/,.\u2013\-+]{2,80}?)\s+(?:Time|Max\.?\s*Marks)\b",
+            text[:1500],
+            re.I,
+        )
     if m_hdr:
-        cand = " ".join(m_hdr.group(1).split()).strip(" -–:,.")
-        if 3 <= len(cand) <= 80 and not re.search(r"\b(set|code|time|hours)\b", cand, re.I):
+        cand = _clean_subject(m_hdr.group(1))
+        if 3 <= len(cand) <= 80 and not re.search(r"\b(set|code)\b|time\s*:|\bhours\b", cand, re.I):
             return cand
     # Fallback: clean filename stem if it looks descriptive (not qp_6a8403...)
     stem = re.sub(r"\.[^.]+$", "", filename or "")
     stem = re.sub(r"[_]+", " ", stem).strip()
-    if stem and not re.match(r"^(?:qp_[0-9a-f]+|\d{2}\.\d{2}\.\d{4}|all)$", stem, re.I) and len(stem) >= 4:
+    if stem and not re.match(
+        r"^(?:qp_[0-9a-f]+|all|\d[\d._\-/ ]*(?:[ap]m)?)$", stem, re.I
+    ) and len(stem) >= 4:
         return stem[:90]
     return None
 
@@ -232,8 +298,13 @@ def _extract_exam_type(head_text: str, hint_text: str) -> str:
 
 def _detect_doc_kind(text: str, filename: str, source_url: str, source_hint: str) -> str:
     probe = f"{filename} {source_url} {source_hint} {text[:1200]}".lower()
-    if re.search(r"\b(scheme\s+of\s+evaluation|key\s+of\s+evaluation|galley)\b", probe):
+    fname = (filename or "").lower()
+    if re.search(r"\b(scheme\s+of\s+evaluation|key\s+of\s+evaluation|galley|galey|gally|grlly)\b", probe):
         return "other"
+    if re.search(r"(?:^|[\s_.-])(?:tt|time[\s_-]*table|timetable)(?:[\s_.-]|$)", fname):
+        return "timetable"
+    if re.search(r"t\s*i\s*m\s*e\s*t\s*a\s*b\s*l\s*e|time\s*table|timetable", probe):
+        return "timetable"
     if any(k in probe for k in ("qpdownloads", "qp_uploads", "question paper", "max. marks", "answer any", "part-a", "part a", "examinations")):
         return "question_paper"
     if any(k in probe for k in ("syllabus", "course structure", "l t p c")):
@@ -264,63 +335,76 @@ def classify_document(
     ocr_confidence: float = 0.0,
 ) -> ClassificationResult:
     """Conservatively classify a paper or academic document from verified headings & internal content."""
-    head = (ocr_text or "")[:3000]
-    hint_safe = source_hint or ""
+    raw_head = (ocr_text or "").replace("\u2013", "-").replace("\u2014", "-").replace("\u2010", "-").replace("\u00a0", " ")
+    head = " ".join(raw_head.split())[:4000]
+    hint_safe = " ".join((source_hint or "").split())
     doc_kind = _detect_doc_kind(head, original_filename, source_url, hint_safe)
 
-    # Programme (prefer document text, fall back to source table hint)
+    # Programme: pick the programme that appears EARLIEST in the document head.
+    # (Loop order alone can mislabel a BBA header when the question body later
+    # mentions B.Tech, etc.)
     programme = "unknown"
+    best_pos = None
     for prog, pat in PROGRAMME_PATTERNS:
-        if pat.search(head):
+        m = pat.search(head)
+        if m and (best_pos is None or m.start() < best_pos):
+            best_pos = m.start()
             programme = prog
-            break
     if programme == "unknown":
         for prog, pat in PROGRAMME_PATTERNS:
             if pat.search(hint_safe):
                 programme = prog
                 break
 
-    # Branch: restrict inspection to paper heading line (first 900 chars) so question body text doesn't trigger false branches
-    branch_header = head[:900]
-    text_branches = []
-    if re.search(r"\bCOMMON\s+TO\s+ALL\b", branch_header, re.I):
-        text_branches = ["ALL"]
+    # Branch: restrict inspection to the paper heading so the question body
+    # cannot inject false branch tokens.
+    branch_header = head[:1100]
+    stop = re.search(r"\b(?:Time\s*:|Max\.?\s*Marks)\b", branch_header, re.I)
+    if stop:
+        branch_header = branch_header[: stop.start()]
+
+    BRANCH_ORDER = ["CSE", "CSD", "CSC", "CSM", "IT", "ECE", "EEE", "MECH", "CIVIL"]
+    common = re.search(r"Common\s+(?:to|for)\s+([^)\n]{2,180})", branch_header, re.I)
+    branch_source = common.group(1) if common else branch_header
+    text_set = set()
+    if re.search(r"\bCOMMON\s+TO\s+ALL\b", branch_header, re.I) or re.search(
+        r"Honou?rs?\s*/\s*Mono?r", branch_header, re.I
+    ):
+        text_set = {"ALL"}
     else:
         for br, pat in BRANCH_PATTERNS:
-            if pat.search(branch_header):
-                if br == "CSE" and any(x in text_branches for x in ("CSD", "CSC", "CSM")) and not re.search(r"\bCSE\s*,", branch_header, re.I):
-                    continue
-                if br not in text_branches:
-                    text_branches.append(br)
+            if pat.search(branch_source):
+                text_set.add("CSM" if br == "AIML" else br)
+    text_branches = [b for b in BRANCH_ORDER if b in text_set] + (["ALL"] if "ALL" in text_set else [])
 
     subject_code = _extract_subject_code(head)
     if not text_branches and subject_code and len(subject_code) >= 4:
         code_mid = subject_code[2:4].upper()
         if code_mid in CODE_BRANCH_MAP:
-            text_branches.append(CODE_BRANCH_MAP[code_mid])
+            mapped = CODE_BRANCH_MAP[code_mid]
+            text_branches = ["ALL"] if mapped == "ALL" else [mapped]
 
-    # Check hint-only branch if it's a branch-specific row (not "All"), and flag conflicts instead of guessing
+    # Hint-only branch is used only when the document itself is silent and the
+    # source row names exactly one PG programme (never guess for B.Tech).
     conflicts: List[str] = []
     hint_branches = []
     for br, pat in BRANCH_PATTERNS:
         if pat.search(hint_safe):
-            if br == "CSE" and any(x in hint_branches for x in ("CSD", "CSC", "CSM")):
-                continue
-            hint_branches.append(br)
+            hint_branches.append("CSM" if br == "AIML" else br)
+    hint_branches = [b for b in BRANCH_ORDER if b in set(hint_branches)]
 
     branch = "unknown"
-    if len(text_branches) == 1:
-        branch = text_branches[0]
-        if hint_branches and branch != "ALL" and branch not in hint_branches:
-            conflicts.append(f"Branch mismatch: text indicates {branch}, source row indicates {','.join(hint_branches)}")
-    elif len(text_branches) > 1:
-        if re.search(r"\bCOMMON\s+TO\b", branch_header, re.I):
-            branch = "/".join(text_branches)
-        else:
-            conflicts.append(f"Multiple branch tokens in text: {','.join(text_branches)}")
+    if len(text_branches) >= 8:
+        branch = "ALL"
+    elif text_branches:
+        branch = "/".join(text_branches)
+        if len(text_branches) == 1 and hint_branches and branch != "ALL" and branch not in hint_branches:
+            conflicts.append(
+                f"Branch mismatch: text indicates {branch}, source row indicates {','.join(hint_branches)}"
+            )
     elif len(hint_branches) == 1 and re.search(r"\b(MBA|MCA|BBA|BCA)\b", hint_branches[0], re.I):
         branch = hint_branches[0]
-    elif programme in ("MBA", "MCA", "BBA", "BCA"):
+    elif programme in ("MBA", "MCA", "BBA", "BCA", "M.Tech"):
         branch = programme
 
     regulation, reg_conflicts = _extract_regulation(head, hint_safe)

@@ -68,12 +68,16 @@
     var q = encodeURIComponent(document.getElementById("doc-q").value.trim());
     var st = encodeURIComponent(document.getElementById("doc-status").value);
     var data = await api("?view=documents&q=" + q + "&status=" + st);
+    var isStatic = data.mode === "static";
     var tb = document.getElementById("docs-tbody");
     tb.innerHTML = "";
     (data.documents || []).forEach(function (d) {
       var tr = document.createElement("tr");
       var actTd = document.createElement("td");
       actTd.className = "row";
+      if (isStatic) {
+        actTd.textContent = "read-only";
+      } else {
 
       var editBtn = document.createElement("button");
       editBtn.type = "button";
@@ -109,6 +113,7 @@
       };
 
       actTd.append(editBtn, repBtn, revBtn, delBtn);
+      }
       tr.innerHTML =
         "<td>#" + Number(d.id) + "<br><small>v" + Number(d.version || 1) + "</small></td>" +
         "<td><strong>" + esc(d.subject_name || d.original_filename) + "</strong><br><small>" + esc(d.subject_code || "") + " • " + esc(d.original_filename) + "</small></td>" +
@@ -185,7 +190,15 @@
   };
 
   document.getElementById("refresh-btn").onclick = function () { loadOverview(); loadDocuments(); };
-  document.getElementById("sync-btn").onclick = async function () { await api("", { method: "POST", body: JSON.stringify({ action: "trigger_discovery" }) }); alert("Full discovery sync job queued"); loadOverview(); };
+  document.getElementById("sync-btn").onclick = async function () {
+    try {
+      await api("", { method: "POST", body: JSON.stringify({ action: "trigger_discovery" }) });
+      alert("Full discovery sync job queued");
+      loadOverview();
+    } catch (err) {
+      alert(err.message || "Sync is unavailable in this mode.");
+    }
+  };
   document.getElementById("doc-search-form").onsubmit = function (e) { e.preventDefault(); loadDocuments(); };
 
   document.getElementById("upload-form").onsubmit = async function (e) {

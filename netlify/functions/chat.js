@@ -12,6 +12,7 @@ const {
   hydratePapersWithSignedUrls,
   searchQuickLinks,
 } = require("./lib/qp-search");
+const { hasStaticCatalogue, searchStaticPhotoMatch } = require("./lib/static-catalogue");
 
 const API_KEYS = [
   ...new Set(
@@ -955,6 +956,9 @@ exports.handler = async (event) => {
         );
         matchedPapers = await hydratePapersWithSignedUrls(rowsRes.rows, "photo_match");
       }
+      if (!matchedPapers.length && hasStaticCatalogue() && photoExtracted) {
+        matchedPapers = searchStaticPhotoMatch(photoExtracted, 6).papers || [];
+      }
       finalContextParts.push(
         `PHOTO OCR IDENTIFICATION:\n${JSON.stringify(photoExtracted)}\n` +
           `MATCHED ARCHIVED PAPERS (${matchedPapers.length}):\n` +
@@ -964,11 +968,11 @@ exports.handler = async (event) => {
       );
     } else if (qpMode) {
       const filters = extractQpFilters(last.content, prevUser ? prevUser.content : "");
-      if (hasDatabase()) {
+      if (hasDatabase() || hasStaticCatalogue()) {
         const qpRes = await searchQuestionPapers(filters, 6);
         matchedPapers = qpRes.papers || [];
         finalContextParts.push(
-          `VERIFIED QUESTION PAPERS IN DATABASE (filters=${JSON.stringify(filters)}, exact=${qpRes.exactCount}, alternatives=${qpRes.alternativeCount}):\n` +
+          `VERIFIED QUESTION PAPERS IN THE ARCHIVE (filters=${JSON.stringify(filters)}, exact=${qpRes.exactCount}, alternatives=${qpRes.alternativeCount}):\n` +
             (matchedPapers.length
               ? matchedPapers
                   .map(
@@ -976,16 +980,16 @@ exports.handler = async (event) => {
                       `- [${p.matchType.toUpperCase()}] ${p.subjectName}${p.subjectCode ? ` (${p.subjectCode})` : ""} | Prog: ${p.programme} | Branch: ${p.branch} | Year/Sem: ${p.studentYear}-${p.semester} | Reg: ${p.regulation} | AY: ${p.academicYear} | Exam: ${p.examType} | Pages: ${p.pageCount} | Source: ${p.sourceUrl}`
                   )
                   .join("\n")
-              : "(no matching original question paper found for those exact filters in PostgreSQL; tell the student clearly that this exact paper is not indexed yet and do NOT invent any questions or download link)")
+              : "(no matching original question paper found for those exact filters in the verified archive; tell the student clearly that this exact paper is not indexed yet and do NOT invent any questions or download link)")
         );
       } else {
         finalContextParts.push(
-          `QUESTION PAPER DATABASE STATUS: PostgreSQL/R2 archive worker is awaiting cloud credentials setup. Mention https://exams.adityatekkali.edu.in/qpdownloads.php from college data and do NOT invent individual paper links.`
+          `QUESTION PAPER ARCHIVE STATUS: the verified AITAM archive is still being built. Mention https://exams.adityatekkali.edu.in/qpdownloads.php from college data and do NOT invent individual paper links.`
         );
       }
     }
 
-    if (hasDatabase() && /\b(portal|opac|library|anti-?ragging|grievance|career|verif|alumni|aicte|fee\s*payment|quick\s*link)\b/i.test(last.content)) {
+    if ((hasDatabase() || hasStaticCatalogue()) && /\b(portal|opac|library|anti-?ragging|grievance|career|verif|alumni|aicte|fee\s*payment|quick\s*link)\b/i.test(last.content)) {
       try {
         const qlinks = await searchQuickLinks("");
         if (qlinks.length) {

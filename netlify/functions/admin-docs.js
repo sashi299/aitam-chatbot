@@ -1,6 +1,11 @@
 const crypto = require("crypto");
 const { hasDatabase, query, withTx } = require("./lib/db");
 const { hasR2, presignGet, presignPut, sanitizeFilename } = require("./lib/r2");
+const {
+  hasStaticCatalogue,
+  staticStatusOverview,
+  staticDocuments,
+} = require("./lib/static-catalogue");
 
 function safeEqual(a, b) {
   const bufA = Buffer.from(String(a || ""), "utf8");
@@ -34,7 +39,27 @@ exports.handler = async (event) => {
   if (event.httpMethod === "OPTIONS") return { statusCode: 204, headers: { "Access-Control-Allow-Methods": "GET, POST, OPTIONS" }, body: "" };
   const auth = checkAdmin(event);
   if (!auth.ok) return json(auth.code, { error: auth.error });
-  if (!hasDatabase()) return json(503, { error: "DATABASE_URL is not configured" });
+
+  // The static catalogue is the free production path: read-only monitoring is
+  // still fully available without PostgreSQL/R2.
+  if (!hasDatabase()) {
+    if (!hasStaticCatalogue()) return json(503, { error: "No catalogue is available yet (static build missing and DATABASE_URL is not configured)" });
+    if (event.httpMethod === "GET") {
+      const qs = event.queryStringParameters || {};
+      const view = qs.view || "overview";
+      if (view === "overview") return json(200, staticStatusOverview());
+      if (view === "documents") return json(200, staticDocuments(qs.q || "", qs.status || ""));
+      if (view === "revisions") return json(200, { revisions: [], mode: "static" });
+      return json(400, { error: "Unknown view" });
+    }
+    if (event.httpMethod === "POST") {
+      return json(503, {
+        error: "Static catalogue mode is read-only. Re-run the scheduled ingestion workflow to rebuild the catalogue.",
+        mode: "static",
+      });
+    }
+    return json(405, { error: "Method not allowed" });
+  }
 
   try {
     if (event.httpMethod === "GET") {
@@ -72,6 +97,7 @@ exports.handler = async (event) => {
           query(`select * from public.admin_audit_logs order by id desc limit 40`),
         ]);
         return json(200, {
+          mode: "database",
           counts: counts.rows[0],
           lastSync: lastSync.rows[0] || null,
           archives: archives.rows,
@@ -111,7 +137,7 @@ exports.handler = async (event) => {
             previewUrl: hasR2() && d.r2_original_key ? await presignGet(d.r2_original_key) : null,
           }))
         );
-        return json(200, { documents: rows });
+        return json(200, { mode: "database", documents: rows });
       }
 
       if (view === "revisions" && qs.documentId) {

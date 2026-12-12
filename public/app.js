@@ -45,7 +45,7 @@ document.addEventListener("DOMContentLoaded", function () {
         var data = await r.json();
         if (!r.ok) throw new Error(data.error || "Search failed");
         if (!data.configured) {
-          renderResults([], "PostgreSQL/R2 index is awaiting cloud configuration. Once enabled, original question paper images and PDFs will appear here.");
+          renderResults([], "The verified AITAM archive is not available yet. Please try again after the next scheduled sync.");
           return;
         }
         var papers = data.papers || [];
