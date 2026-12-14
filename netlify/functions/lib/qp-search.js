@@ -151,7 +151,7 @@ function extractQpFilters(text = "", prevText = "") {
   // Tanglish filler words are stripped so follow-ups like "Inka 2023 vi
   // chupinchu" do not become a bogus subject.
   const stopRe =
-    /\b(give|me|show|all|available|previous|old|question|papers?|qp|mid|regular|supplementary|year|sem|semester|b\.?\s*tech|m\.?\s*tech|mba|mca|bba|bca|aitam|from|years?|ivvu|ivvandi|cheppandi|cheppu|cheyandi|kavala|kavali|kaavali|please|want|need|needed|get|tell|for|the|of|in|and|to|ar\d{2}|cse|csd|csc|csm|aiml|ece|eee|mech|civil|data\s*science|1st|2nd|3rd|4th|first|second|third|fourth|inka|inkoka|avi|vi|adi|idhi|chupinchu|chupinchandi|chey|cheythu|cheyyi|cheyyandi|unnaya|unna|leka|kuda|mari|appudu|ippudu|entha|enta|ela|evaru|emiti|enti|download|open|page|pdf|subject|subjects|code|syllabus|syllabi|curriculum|what|which|there|have|recent|latest|last|unnayi|kavalsina|naku|naaku|naa|nenu|vaddu|vaaddu|vaddhu)\b/gi;
+    /\b(give|me|show|all|available|previous|old|question|papers?|qp|mid|regular|supplementary|year|sem|semester|b\.?\s*tech|m\.?\s*tech|mba|mca|bba|bca|aitam|from|years?|ivvu|ivvandi|cheppandi|cheppu|cheyandi|kavala|kavali|kaavali|please|want|need|needed|get|tell|for|the|of|in|and|to|ar\d{2}|cse|csd|csc|csm|aiml|it|ece|eee|mech|civil|data\s*science|1st|2nd|3rd|4th|first|second|third|fourth|inka|inkoka|avi|vi|adi|idhi|chupinchu|chupinchandi|chey|cheythu|cheyyi|cheyyandi|unnaya|unna|leka|kuda|mari|appudu|ippudu|entha|enta|ela|evaru|emiti|enti|download|open|page|pdf|subject|subjects|code|syllabus|syllabi|curriculum|what|which|there|have|recent|latest|last|unnayi|kavalsina|naku|naaku|naa|nenu|vaddu|vaaddu|vaddhu)\b/gi;
   const residualOf = (t) =>
     String(t || "")
       .replace(stopRe, " ")
@@ -527,13 +527,17 @@ function searchCatalog(filters = {}, mode = "papers", limit = 6) {
 }
 
 function paperContext(papers, filters, exactCount, alternativeCount) {
+  const honestyNote =
+    exactCount === 0 && alternativeCount > 0
+      ? "\nIMPORTANT: exact=0 means NO paper matches all requested filters (e.g. the requested academic year). Say clearly that the exact paper is not indexed yet, then offer the [ALTERNATIVE] papers explicitly labelled as alternatives from other years/regulations. Never present an alternative as a paper for the requested year."
+      : "";
   return (
-    `VERIFIED QUESTION PAPERS IN DATABASE (filters=${JSON.stringify(filters)}, exact=${exactCount}, alternatives=${alternativeCount}):\n` +
+    `VERIFIED QUESTION PAPERS IN DATABASE (filters=${JSON.stringify(filters)}, exact=${exactCount}, alternatives=${alternativeCount}):${honestyNote}\n` +
     (papers.length
       ? papers
           .map(
             (p) =>
-              `- [${String(p.matchType || "").toUpperCase()}] ${p.subjectName}${p.subjectCode ? ` (${p.subjectCode})` : ""} | Prog: ${p.programme} | Branch: ${p.branch} | Year/Sem: ${p.studentYear}-${p.semester} | Reg: ${p.regulation} | AY: ${p.academicYear} | Exam: ${p.examType} | Pages: ${p.pageCount} | Source: ${p.sourceUrl}`
+              `- [${String(p.matchType || "").toUpperCase()}] ${p.subjectName}${p.subjectCode ? ` (${p.subjectCode})` : ""} | Prog: ${p.programme} | Branch: ${p.branch} | Year/Sem: ${p.studentYear}-${p.semester} | Reg: ${p.regulation} | AY: ${p.academicYear} | Exam: ${p.examType} | Pages: ${p.pageCount} | Source: ${p.downloadUrl || p.sourceUrl}`
           )
           .join("\n")
       : "(no matching original question paper found for those exact filters; say clearly that this exact paper is not indexed yet and do NOT invent questions or links)")

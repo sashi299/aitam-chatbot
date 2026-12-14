@@ -9,7 +9,9 @@ function corsHeaders(event) {
     !origin ||
     /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin) ||
     /adityatekkali\.edu\.in$/i.test(origin) ||
-    origin === "https://aitam-chatbot-tekkali.netlify.app";
+    origin === "https://aitam-chatbot-tekkali.netlify.app" ||
+    origin === "https://aitam-chatbot.vercel.app" ||
+    /^https:\/\/aitam-chatbot(?:-[a-z0-9-]+)?\.vercel\.app$/i.test(origin);
   const headers = {
     "Content-Type": "application/json",
     "Cache-Control": "no-store",

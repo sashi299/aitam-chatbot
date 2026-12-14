@@ -17,10 +17,12 @@ const MAX_SOURCE_IDS = 30;
 
 const DEFAULT_ALLOWED_ORIGINS = [
   "https://aitam-chatbot-tekkali.netlify.app",
+  "https://aitam-chatbot.vercel.app",
   "https://adityatekkali.edu.in",
   "https://www.adityatekkali.edu.in",
   "https://exams.adityatekkali.edu.in",
 ];
+const VERCEL_PREVIEW_ORIGIN_RE = /^https:\/\/aitam-chatbot(?:-[a-z0-9-]+)?\.vercel\.app$/i;
 const EXTRA_ORIGINS = (process.env.ALLOWED_ORIGIN || "")
   .split(",")
   .map((s) => s.trim())
@@ -41,7 +43,10 @@ function getAllowedCorsHeaders(event) {
   }
   const isLocal = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin);
   const isAllowed =
-    isLocal || DEFAULT_ALLOWED_ORIGINS.includes(origin) || EXTRA_ORIGINS.includes(origin);
+    isLocal ||
+    DEFAULT_ALLOWED_ORIGINS.includes(origin) ||
+    EXTRA_ORIGINS.includes(origin) ||
+    VERCEL_PREVIEW_ORIGIN_RE.test(origin);
   if (!isAllowed) {
     return { allowed: false, headers: { Vary: "Origin" } };
   }
