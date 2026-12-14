@@ -1,0 +1,23 @@
+{
+  "base": "https://aitam-chatbot.vercel.app/",
+  "captured": "2026-12-15 (production deployment aitam-chatbot-8l2gxsad6 and earlier same-day builds)",
+  "note": "Desktop steps from scripts/shots_desktop_py.py run (console log preserved in session); mobile + PDF steps from scripts/shots_mobile_pdf_py.py (reports/shots3.json) with the PDF re-captured headed via scripts/shots_pdf_py.py after headless Chromium downloaded instead of rendering the PDF. All screenshots visually verified.",
+  "steps": {
+    "desktop_launcher": true,
+    "syllabus_answer_all_years_cse": true,
+    "paper_cards_mfcs": 4,
+    "viewer_real_page_image": {"ok": true, "counter": "Page 1 / 2"},
+    "paper_pdf_url": "https://sashi299.github.io/aitam-qp-data/papers/qp_10e906b532a34ac9/paper.pdf",
+    "courses_tanglish_answer": true,
+    "eligibility_tanglish_answer": true,
+    "mobile_launcher": true,
+    "mobile_clarify_buttons": ["ECE", "CIVIL", "EEE", "MECH", "CSE", "MBA"],
+    "mobile_clarify_click_cse": true,
+    "mobile_papers_after_clarify": 6,
+    "mobile_no_overflow": true,
+    "mobile_syllabus_all_years": true,
+    "original_pdf_headed_capture_bytes": 215268
+  },
+  "pageErrors": [],
+  "ok": true
+}

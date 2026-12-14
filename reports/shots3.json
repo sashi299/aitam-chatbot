@@ -1,0 +1,25 @@
+{
+  "steps": {
+    "pdf_goto_note": "Page.goto: net::ERR_ABORTED at https://sashi299.github.io/aitam-qp-data/papers/qp_10e906b532a34ac9/paper.pdf\nCall log:\n  - navigating to \"https://sashi299.githu",
+    "pdf_url_now": "about:blank",
+    "original_pdf": 5388,
+    "mobile_launcher": true,
+    "mobile_clarify": [
+      "ECE",
+      "CIVIL",
+      "EEE",
+      "MECH",
+      "CSE",
+      "MBA"
+    ],
+    "clarify-papers-360.png": 15602,
+    "mobile_clarify_click": true,
+    "mobile_papers_after_clarify": 6,
+    "mobile_no_overflow": true,
+    "papers-after-clarify-360.png": 83635,
+    "mobile_syllabus": true,
+    "syllabus-all-years-360.png": 87322
+  },
+  "pageErrors": [],
+  "ok": false
+}
