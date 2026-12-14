@@ -529,8 +529,15 @@ function queryNameTokens(nq, raw) {
     branchToks.add(b);
     for (const a of T.BRANCH_ALIASES[b] || []) for (const t of norm(a).split(" ")) if (t) branchToks.add(t);
   }
-  return norm(raw)
-    .split(" ")
+  // Telugu-script input is transliterated into Latin only in the
+  // normalized form, so for such input tokenize the normalized text;
+  // otherwise keep the raw tokens exactly (deduping would collapse
+  // repeated initials like "G.S.S.S.S.V." and break scoring).
+  const hasTelugu = /[\u0C00-\u0C7F]/.test(String(raw || ""));
+  const merged = hasTelugu
+    ? [...new Set(norm(nq && nq.normalized).split(" "))].filter(Boolean)
+    : norm(raw).split(" ");
+  return merged
     .filter((t) => {
       if (!t) return false;
       if (NAME_HONORIFICS.has(t) || NAME_FILLERS.has(t) || branchToks.has(t)) return false;
@@ -659,18 +666,46 @@ function scoreNameVariant(parts, qtoks, qset, denom) {
  * match immediately; otherwise scored candidates plus an ambiguity verdict
  * so the caller can ask the student to choose instead of guessing.
  */
+function plausiblePersonName(name) {
+  const n = String(name || "").replace(/\s+/g, " ").trim();
+  if (!n) return false;
+  // Count only multi-letter tokens: initial-heavy real names ("Dr. V. V. V.
+  // S. S. P. S. Srikanth") have many single-letter tokens but few words,
+  // while scraped table-header blobs have many multi-letter words.
+  const longToks = n.split(" ").filter((t) => /[A-Za-z]{2,}/.test(t) && !/\d/.test(t));
+  if (!longToks.length || longToks.length > 5) return false;
+  if (/^(of|the|and|in|on|for|to)\b/i.test(n)) return false;
+  if (/\b(refereed|journal|international|national|title\s+of|year\s+of|publications?|conference|proceedings)\b/i.test(n)) return false;
+  return true;
+}
+
 function facultyCandidates(entities, nq, raw) {
   const qtoks = queryNameTokens(nq, raw);
   const qset = new Set(qtoks);
   const qUpper = new Set(qtoks.map((t) => t.toUpperCase()));
   const scored = [];
   for (const f of entities.faculty || []) {
+    if (!plausiblePersonName(f.name)) continue;
     const code = facultyCodeOf(f);
     let codeHit = false;
     if (code && qUpper.has(code)) codeHit = true;
     if (!codeHit && f.profileUrl) {
       const base = decodeURIComponent(String(f.profileUrl).split("/").pop() || "").replace(/\.pdf$/i, "").toUpperCase();
       if (base && base.length >= 7 && qUpper.has(base)) codeHit = true;
+    }
+    if (!codeHit) {
+      // ID-shaped tokens carried in the person's own name/aliases (some
+      // listing names embed a misprinted ID, e.g. "… Faculty ID:
+      // A5ECET0021", while the stored employeeId is A5ECE00T21).
+      for (const alias of f.aliases || []) {
+        for (const tok of String(alias || "").toUpperCase().split(/[^A-Z0-9]+/)) {
+          if (tok.length >= 8 && /\d/.test(tok) && /[A-Z]/.test(tok) && qUpper.has(tok)) {
+            codeHit = true;
+            break;
+          }
+        }
+        if (codeHit) break;
+      }
     }
     if (codeHit) {
       scored.push({ f, score: 100, coverage: 1, weighted: 99, employee: true });
@@ -745,6 +780,16 @@ function displayName(name) {
   // Some parsed/listing names carry a trailing institution suffix
   // ("M. Varalakshmi AITAM") from glued PDF headers; strip it for display.
   return String(name || "").replace(/\s+AITAM\s*(?:—.*)?$/i, "").trim() || String(name || "");
+}
+
+function profileAreaItems(fac) {
+  const p = (fac && fac.profile) || {};
+  const raw = String(p.areasOfInterest || (fac && fac.areasOfInterest) || "");
+  if (!raw.trim()) return [];
+  const head = raw.split(/\bPh\.?\s?D\.?\s+Guiding\b|\bAcademic Projects\b|\bMemberships?\b|\bPublications\b|\bHonours?\b|\bResponsibilities\b|\bAchievements?\b/i)[0];
+  const numbered = head.split(/\s+(?=\d+[.)]\s*)/).map((s) => s.replace(/^\d+[.)]\s*/, "").trim()).filter(Boolean);
+  const items = numbered.length > 1 ? numbered : [head.replace(/^\d+[.)]\s*/, "").trim()].filter(Boolean);
+  return items.map((s) => compactLine(s, 180)).filter(Boolean);
 }
 
 function facultyReplyLines(fac) {
@@ -849,7 +894,7 @@ function findRole(nq, raw) {
   return "";
 }
 
-function resolveEntities(core, nq, raw, pages) {
+function resolveEntities(core, nq, raw, pages, opts) {
   if (!core || !core.entities) return null;
   const entities = core.entities;
   // Document-specific questions ("X PDF gurinchi", "What does the document
@@ -868,6 +913,54 @@ function resolveEntities(core, nq, raw, pages) {
 
   // 1. A person's name / employee ID in the faculty directory.
   const fc = facultyCandidates(entities, nq, raw);
+
+  // 0. Bare follow-ups after a resolved person ("subjects" / "papers"):
+  // answer the follow-up itself instead of repeating the profile. Subjects
+  // are answered only from what the official profile states, with the
+  // interest-vs-allocation distinction made explicit; papers are indexed
+  // by branch/semester/regulation, so ask for the one missing slot.
+  const lastOnly = String((opts && opts.lastText) || "").trim();
+  const isFollowupTurn = !!lastOnly && norm(raw) !== norm(lastOnly);
+  const bareSubjects = isFollowupTurn && /^(?:list\s+)?subjects?(?:\s+list)?\s*[.!?]*$/i.test(lastOnly);
+  const barePapers = isFollowupTurn && /^(?:question\s+)?papers?\s*[.!?]*$/i.test(lastOnly);
+  if (fc.top && fc.unique && (bareSubjects || barePapers)) {
+    const fac = fc.top.f;
+    if (fac.profileUrl) addSource(null, fac.profileUrl, `${displayName(fac.name)} — faculty profile`);
+    addSource(fac.sourceId, fac.sourceUrl, `Faculty — ${deptLabel(fac.department)}`);
+    const who = displayName(fac.name);
+    if (bareSubjects) {
+      const items = profileAreaItems(fac);
+      const deptTxt = fac.departmentName || deptLabel(fac.department);
+      const contact = defaultContact(entities);
+      const reply = items.length
+        ? `${who}'s official profile (${deptTxt}) lists these areas of interest:\n${items.slice(0, 8).map((x) => `• ${x}`).join("\n")}\n\nImportant: the AITAM website does not publish a teacher-wise "subjects taught" allocation for ${who}, so I cannot confirm from the site which subjects they are assigned this semester. Areas of interest are not the same as a course allocation.\n\nFor the current allocation, please confirm with the ${deptLabel(fac.department)} department office (${contact.text}). If you meant a different branch/semester's subject list, tell me the branch and semester.\n\nSource: ${fac.profileUrl || fac.sourceUrl}`
+        : `${who}'s official profile on the AITAM website does not list subjects or areas of interest, and the site publishes no teacher-wise subjects-taught allocation for ${who} — so I cannot confirm assigned subjects from the website.\n\nIf you meant the subject list for a branch/semester, tell me i.e. "CSE 3-2 subjects". For the current allocation, please confirm with the ${deptLabel(fac.department)} department office (${contact.text}).\n\nSource: ${fac.profileUrl || fac.sourceUrl}`;
+      return {
+        type: "faculty-person",
+        confidence: 0.9,
+        reply,
+        sources,
+        facts: fac,
+        suggestions: [`Who is the HOD of ${deptLabel(fac.department)}?`, `Who are the faculty in ${deptLabel(fac.department)}?`, `${deptLabel(fac.department)} department details`],
+      };
+    }
+    const deptKey = String(fac.department || "").toUpperCase();
+    const buttons = ["1-1", "1-2", "2-1", "2-2", "3-1", "3-2", "4-1", "4-2"].map((sem) => ({
+      label: sem,
+      value: deptKey ? `${deptKey} ${sem} question papers` : `${sem} question papers`,
+    }));
+    const reply =
+      `Question papers on the AITAM site are indexed by branch/semester/regulation — they are not linked to individual teachers, and no papers are published under ${who}'s name.\n\n` +
+      `Assuming you want ${deptLabel(fac.department)} papers, which semester? (Or type the branch/semester/regulation yourself.)`;
+    return {
+      type: "faculty-person",
+      confidence: 0.7,
+      reply,
+      sources,
+      clarify: { question: "Which branch/semester papers do you want?", buttons },
+      facts: fac,
+    };
+  }
   if (fc.top && fc.unique) {
     const fac = fc.top.f;
     if (fac.profileUrl) addSource(null, fac.profileUrl, `${fac.name} — faculty profile`);
@@ -909,6 +1002,102 @@ function resolveEntities(core, nq, raw, pages) {
         clarify: { question: "Which person did you mean?", buttons },
         facts: { candidates: near.map((c) => c.f) },
       };
+    }
+  }
+
+  // 1b. Bare one-word / short intents ("faculty", "hod", "dbms",
+  // "silver jubilee"): answer deterministically from the entity directory
+  // and pages instead of returning a weak extractive snippet.
+  {
+    const bare = norm(raw).trim();
+    const facultyAll = (entities.faculty || []).filter((f) => plausiblePersonName(f.name));
+    if (/^(faculty|staff|teachers?|professors?)$/.test(bare) && facultyAll.length) {
+      const counts = new Map();
+      for (const f of facultyAll) counts.set(f.department, (counts.get(f.department) || 0) + 1);
+      const lines = [...counts.entries()]
+        .sort((a, b) => b[1] - a[1])
+        .map(([d, n]) => `• ${deptLabel(d)}: ${n} faculty`);
+      for (const d of entities.departments || []) addSource(d.sourceId, d.sourceUrl, `${deptLabel(d.key)} department`);
+      return {
+        type: "faculty-overview",
+        confidence: 0.9,
+        reply: `AITAM has **${facultyAll.length} faculty members** across its departments:\n${lines.join("\n")}\n\nTell me a department (e.g. "CSE faculty") or a person's name for details.`,
+        sources,
+        facts: {},
+        suggestions: ["CSE faculty names list", "Who is the HOD of CSE?", "How many faculty members are in ECE?"],
+      };
+    }
+    if (/^(hod|heads?|head of department)$/.test(bare)) {
+      const lines = [];
+      for (const d of entities.departments || []) {
+        const contactHod = (entities.contacts || []).find((c) => {
+          const rc = norm(c.role);
+          return rc.includes("hod") && (rc.includes(norm(d.key)) || (d.key === "bsh" && rc.includes("bsh")));
+        });
+        const name = contactHod && contactHod.email ? contactHod.name : d.hod || (contactHod ? contactHod.name : "");
+        if (!name || !plausiblePersonName(name)) continue;
+        const bits = [`**${displayName(name)}**`];
+        if (contactHod && contactHod.email) bits.push(contactHod.email);
+        lines.push(`• ${deptLabel(d.key)}: ${bits.join(" — ")}`);
+        addSource(d.sourceId, d.sourceUrl, `${deptLabel(d.key)} department`);
+      }
+      if (lines.length) {
+        return {
+          type: "hod-list",
+          confidence: 0.9,
+          reply: `Heads of Departments (HODs) at AITAM:\n${lines.join("\n")}\n\nAsk "HOD of CSE" (or any branch) for contact details.`,
+          sources,
+          facts: {},
+          suggestions: ["Who is the HOD of CSE?", "Who is the HOD of ECE?", "CSE faculty names list"],
+        };
+      }
+    }
+    const SUBJECT_TOKENS = {
+      dbms: "Database Management Systems",
+      mfcs: "Mathematical Foundation in Computer Science",
+      oop: "Object Oriented Programming",
+      daa: "Design and Analysis of Algorithms",
+      toc: "Theory of Computation",
+      cn: "Computer Networks",
+      os: "Operating Systems",
+    };
+    if (SUBJECT_TOKENS[bare]) {
+      const full = SUBJECT_TOKENS[bare];
+      for (const c of core.cards || []) {
+        if (new RegExp(full.split(" ")[0], "i").test(c.title || "") && /syllabus/i.test(`${c.title} ${c.section || ""}`)) addSource(c.id, c.url, c.title);
+        if (sources.length >= 2) break;
+      }
+      return {
+        type: "subject-overview",
+        confidence: 0.8,
+        reply: `${bare.toUpperCase()} stands for **${full}** at AITAM.\n\nI can show its syllabus units, previous question papers, subject code, or faculty whose profiles list it as an area of interest — which branch/regulation do you need?`,
+        sources,
+        facts: {},
+        suggestions: [`${full} question papers`, `${full} units`, `Who teaches ${full}?`],
+      };
+    }
+    if (/silver\s+ju(?:bilee|nilee|bilee)/i.test(raw) && pages) {
+      const snippets = [];
+      const pageList = pages instanceof Map ? [...pages.values()] : Array.isArray(pages) ? pages : [];
+      for (const p of pageList) {
+        const t = String((p && p.text) || "").replace(/\s+/g, " ");
+        const m = t.match(/.{0,80}SILVER\s+JU\w{4,}.{0,80}/i);
+        if (m && !snippets.some((s) => s.url === p.url)) {
+          snippets.push({ url: p.url, text: m[0].trim() });
+          addSource(p.id || null, p.url, p.title || "AITAM page");
+        }
+        if (snippets.length >= 2) break;
+      }
+      if (snippets.length) {
+        return {
+          type: "event-overview",
+          confidence: 0.85,
+          reply: `AITAM marked its Silver Jubilee (25 years) with celebrations announced in late November–December 2026. The website mentions:\n${snippets.map((s) => `• “${s.text}”`).join("\n")}\n\nSee the linked notice(s) on the homepage/circulars for the schedule.`,
+          sources,
+          facts: {},
+          suggestions: ["Latest circulars", "What is the NAAC rating?", "About AITAM college"],
+        };
+      }
     }
   }
 
@@ -985,7 +1174,7 @@ function resolveEntities(core, nq, raw, pages) {
         };
       }
       if ((asksFaculty || asksCount) && !asksSeats) {
-        const members = (entities.faculty || []).filter((f) => f.department === d.key);
+        const members = (entities.faculty || []).filter((f) => f.department === d.key && plausiblePersonName(f.name));
         if (members.length) {
         const names = members.slice(0, 16).map((f) => `${f.name} — ${f.designation}`).filter(Boolean);
         addSource(d.facultyPageId || d.sourceId, d.sourceUrl, `${deptLabel(d.key)} faculty`);
@@ -1419,7 +1608,11 @@ async function facultyBySubject(nq, raw) {
     "details", "detail", "who", "teaches", "teaching", "taught", "teach", "tell", "me", "all", "list",
     "names", "name", "kavali", "kavala", "chupinchu", "cheppu", "cheppandi", "enti", "evaru", "the", "a",
     "an", "in", "for", "of", "aitam", "college", "department", "dept", "branch", "are", "there", "any",
-    "have", "has", "is", "do", "we", "you", "i", "want", "need", "gurinchi", "gurinchi".toLowerCase(),
+    "have", "has", "is", "do", "we", "you", "i", "want", "need", "gurinchi",
+    // Paper clause of a compound question ("...and where is last year's
+    // paper") must not become the subject needle.
+    "paper", "papers", "last", "year", "years", "previous", "old", "question", "where",
+    "download", "pdf", "get", "give", "show",
   ]);
   const branchKeys = new Set((nq && nq.branches) || []);
   const rawTokens = norm(text).split(/\s+/).filter(Boolean);

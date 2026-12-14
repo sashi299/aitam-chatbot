@@ -383,10 +383,71 @@ function normalizeUnicode(s) {
 }
 
 function applyTelugu(text) {
-  let out = ` ${text} `;
+  // Whole-token replacement only: naive substring substitution corrupts
+  // names containing a mapped syllable (e.g. "కి" inside "కిరణ్" would
+  // become " to ran"). Pad with spaces and swap space-delimited tokens.
+  let out = ` ${String(text || "")} `;
   for (const [te, en] of TELUGU_SUBS) {
-    if (out.includes(te)) out = out.split(te).join(` ${en} `);
+    const needle = ` ${te} `;
+    if (out.includes(needle)) out = out.split(needle).join(` ${en} `);
   }
+  return out.replace(/\s+/g, " ").trim();
+}
+
+// Generic Telugu-script transliteration (names/words not in TELUGU_SUBS):
+// e.g. "కిరణ్ కుమార్" -> "kiran kumar", so person resolution sees Latin
+// tokens. Consonants carry an inherent "a"; matras replace it and the
+// virama suppresses it. Approximation is fine for matching: vowels are
+// normalised later by token cleanup.
+const TE_CONSONANTS = {
+  "\u0C15": "k", "\u0C16": "kh", "\u0C17": "g", "\u0C18": "gh", "\u0C19": "ng",
+  "\u0C1A": "ch", "\u0C1B": "chh", "\u0C1C": "j", "\u0C1D": "jh", "\u0C1E": "ny",
+  "\u0C1F": "t", "\u0C20": "th", "\u0C21": "d", "\u0C22": "dh", "\u0C23": "n",
+  "\u0C24": "t", "\u0C25": "th", "\u0C26": "d", "\u0C27": "dh", "\u0C28": "n",
+  "\u0C2A": "p", "\u0C2B": "ph", "\u0C2C": "b", "\u0C2D": "bh", "\u0C2E": "m",
+  "\u0C2F": "y", "\u0C30": "r", "\u0C32": "l", "\u0C33": "l", "\u0C34": "l",
+  "\u0C35": "v", "\u0C36": "s", "\u0C37": "sh", "\u0C38": "s", "\u0C39": "h",
+};
+const TE_VOWELS = {
+  "\u0C05": "a", "\u0C06": "aa", "\u0C07": "i", "\u0C08": "ee", "\u0C09": "u",
+  "\u0C0A": "oo", "\u0C0B": "ru", "\u0C0E": "e", "\u0C0F": "ee", "\u0C10": "ai",
+  "\u0C12": "o", "\u0C13": "oo", "\u0C14": "au",
+};
+const TE_MATRAS = {
+  "\u0C3E": "aa", "\u0C3F": "i", "\u0C40": "ee", "\u0C41": "u", "\u0C42": "oo",
+  "\u0C43": "ru", "\u0C46": "e", "\u0C47": "ee", "\u0C48": "ai", "\u0C4A": "o",
+  "\u0C4B": "oo", "\u0C4C": "au",
+};
+const TE_VIRAMA = "\u0C4D";
+
+function transliterateTelugu(text) {
+  const chars = [...String(text || "")];
+  let out = "";
+  let run = "";
+  const flush = () => {
+    // Collapse long vowels only inside Telugu-derived runs (కుమార్ ->
+    // "kumaar" -> "kumar"); Latin words typed by the user stay untouched.
+    out += run.replace(/aa+/g, "a").replace(/ee+/g, "i").replace(/oo+/g, "u");
+    run = "";
+  };
+  for (let i = 0; i < chars.length; i++) {
+    const ch = chars[i];
+    if (TE_VOWELS[ch]) { run += TE_VOWELS[ch]; continue; }
+    if (TE_MATRAS[ch]) { run += TE_MATRAS[ch]; continue; }
+    if (ch === TE_VIRAMA) continue;
+    if (ch === "\u0C02") { run += "m"; continue; }
+    if (ch === "\u0C03") { run += "h"; continue; }
+    if (TE_CONSONANTS[ch]) {
+      run += TE_CONSONANTS[ch];
+      const next = chars[i + 1] || "";
+      // Inherent vowel unless a matra/virama follows.
+      if (!TE_MATRAS[next] && next !== TE_VIRAMA) run += "a";
+      continue;
+    }
+    flush();
+    out += ch;
+  }
+  flush();
   return out;
 }
 
@@ -413,6 +474,7 @@ function normalizeQuery(raw) {
   let text = original.toLowerCase();
   text = text.replace(/[‘’`´]/g, "'").replace(/[“”]/g, '"');
   text = applyTelugu(text);
+  text = transliterateTelugu(text);
   text = text.replace(/[\u0C00-\u0C7F]+/g, " ");
   text = applyTanglish(text);
   text = text.replace(/[^a-z0-9+&./'-]+/g, " ");
@@ -640,6 +702,7 @@ module.exports = {
   STOPWORDS,
   normalizeUnicode,
   applyTelugu,
+  transliterateTelugu,
   applyTanglish,
   detectLanguage,
   normalizeQuery,

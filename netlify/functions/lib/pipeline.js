@@ -125,19 +125,66 @@ function extractiveAnswer(nq, results, pages) {
   return reply.trim();
 }
 
-function noDataAnswer(nq, entities) {
+function noDataAnswer(nq, entities, closest) {
   const c = KB.defaultContact(entities || {});
+  const q = String((nq && nq.raw) || "").trim();
+  const closestLines = (closest || [])
+    .filter((r) => r && r.card && r.card.title)
+    .slice(0, 3)
+    .map((r) => `• ${r.card.title} — ${r.card.url}`);
   return (
-    `I could not find a clear answer to this on the AITAM website right now.\n` +
+    `I could not find a clear answer to this on the AITAM website right now.${q ? ` I searched the faculty directory, departments, programmes, fees, hostel, transport, placements, circulars/notices, syllabus documents, the question-paper index and the full text of the site's pages for “${q}”, and none of them mention it.` : ""}\n` +
     `• Try asking about admissions, fees, programmes, departments, faculty, hostel, transport, placements, exams or contact details.\n` +
-    `• ${c.text}\n\nSource: ${c.url}`
+    (closestLines.length ? `• Closest pages I found (may not answer it):\n${closestLines.join("\n")}\n` : "") +
+    `• ${c.text} — the office can confirm anything not published on the website.\n\nSource: ${c.url}`
   );
+}
+
+/**
+ * Pre-send grounding validation for LLM-produced text: every URL must be a
+ * retrieved source (or a college-domain URL) and every code-shaped token
+ * (employee IDs, subject codes, regulation codes) must literally appear in
+ * the retrieved context. On any violation the caller falls back to the
+ * deterministic/extractive answer, which is grounded by construction.
+ */
+function validateGroundedReply(reply, contextText, allowedUrls) {
+  if (!reply) return true;
+  const urls = String(reply).match(/https?:\/\/[^\s)"'\]]+/g) || [];
+  const allowed = new Set(
+    (allowedUrls || []).map((u) => String(u || "").split(/[?#]/)[0].replace(/\/+$/, ""))
+  );
+  const ctxUpper = String(contextText || "").toUpperCase();
+  for (const rawUrl of urls) {
+    const clean = rawUrl.replace(/[.,;:]+$/, "");
+    const base = clean.split(/[?#]/)[0].replace(/\/+$/, "");
+    // A URL is grounded only if it is a retrieved source or appears
+    // verbatim in the retrieved context. (College-domain alone is not
+    // enough: a hallucinated path would be a dead link.)
+    let ok =
+      allowed.has(base) ||
+      [...allowed].some((a) => a && base.startsWith(a)) ||
+      ctxUpper.includes(base.toUpperCase());
+    if (!ok) return false;
+  }
+  // Code-shaped tokens: letter+digit alphanumerics (employee IDs like
+  // A5AIML00T20, digit-led subject codes like 18CST204) plus AR\d\d
+  // regulation codes. Every one must appear in the retrieved context.
+  const replyNoUrls = String(reply).replace(/https?:\/\/[^\s)"'\]]+/g, " ");
+  const codes = new Set([
+    ...(replyNoUrls.toUpperCase().match(/\b(?=[A-Z0-9]*\d)(?=[A-Z0-9]*[A-Z])[A-Z0-9]{5,}\b/g) || []),
+    ...(replyNoUrls.toUpperCase().match(/\bAR\d{2}\b/g) || []),
+  ]);
+  for (const code of codes) {
+    if (!ctxUpper.includes(code.toUpperCase())) return false;
+  }
+  return true;
 }
 
 async function rewriteInLanguage(question, facts, lang) {
   if (!llm.available()) return null;
   try {
-    return await llm.answerWithContext(question, facts, lang);
+    const rewritten = await llm.answerWithContext(question, facts, lang);
+    return validateGroundedReply(rewritten, facts, []) ? rewritten : null;
   } catch (_) {
     return null;
   }
@@ -155,8 +202,38 @@ async function runAnswer({ messages, extraContext = "" }) {
   const results = await KB.searchCards(nq, { k: 8, raw: queryText });
   const pages = await KB.loadPages();
 
+  // 0. "Who teaches <subject>?" (including compounds like "who teaches DBMS
+  // in CSE 3-2 and where is last year's paper") is a faculty-by-subject
+  // question, not a person-name question: resolve it before the generic
+  // person matcher so it cannot degenerate into a name clarification. The
+  // paper half of a compound is appended by the caller from verified
+  // paper results.
+  if (/\b(who\s+teaches|teaches|teaching)\b/i.test(question)) {
+    try {
+      const fbs0 = await KB.facultyBySubject(nq, queryText);
+      if (fbs0) {
+        const reply = lang !== "en" && llm.available()
+          ? (await rewriteInLanguage(question, `QUESTION: ${question}\nVERIFIED FACTS:\n${fbs0.reply}`, lang)) || fbs0.reply
+          : fbs0.reply;
+        const depts0 = (fbs0.facts && fbs0.facts.departments) || [];
+        return {
+          reply,
+          sources: dedupeSources(fbs0.sources || [], 3),
+          suggestions: depts0.length === 1
+            ? [`Who is the HOD of ${KB.deptLabel(depts0[0])}?`, `Who are the faculty in ${KB.deptLabel(depts0[0])}?`]
+            : [`${(fbs0.facts && fbs0.facts.subjectLabel) || "Subject"} question papers`],
+          clarify: null,
+          confidence: fbs0.confidence || 0.8,
+          lowConfidence: false,
+          answerMode: "entity",
+          meta: { language: lang, entityType: fbs0.type, candidates: results.slice(0, 5).map((r) => r.card.id) },
+        };
+      }
+    } catch (_) {}
+  }
+
   // 1. Deterministic entity answer (fast, exact, no key needed).
-  const ent = KB.resolveEntities(core, nq, queryText, pages);
+  const ent = KB.resolveEntities(core, nq, queryText, pages, { lastText: question });
   if (ent) {
     let reply = ent.reply;
     let answerMode = "entity";
@@ -181,7 +258,8 @@ async function runAnswer({ messages, extraContext = "" }) {
     // Person answers: follow-up chips must be about that person's department,
     // never generic BM25 runner-up questions (which can name another teacher).
     let entSuggestions;
-    if (ent.clarify) entSuggestions = [];
+    if (Array.isArray(ent.suggestions) && ent.suggestions.length) entSuggestions = ent.suggestions;
+    else if (ent.clarify) entSuggestions = [];
     else if (personAnswer && ent.facts && ent.facts.department) {
       const d = KB.deptLabel(ent.facts.department);
       entSuggestions = [
@@ -263,7 +341,7 @@ async function runAnswer({ messages, extraContext = "" }) {
   // 3. No relevant page at all -> help + closest pages + contact (never a dead end).
   if (!merged.length) {
     const clarify = KB.clarifyFor(nq, merged);
-    const reply = noDataAnswer(nq, entities);
+    const reply = noDataAnswer(nq, entities, merged);
     return {
       reply: clarify ? `${clarify.question}\n\n${reply}` : reply,
       sources: [],
@@ -286,6 +364,11 @@ async function runAnswer({ messages, extraContext = "" }) {
       const lead = [extraContext, hist ? `RECENT CONVERSATION:\n${hist}` : ""].filter(Boolean).join("\n\n---\n\n");
       const fullContext = lead ? `${lead}\n\n---\n\n${context}` : context;
       reply = await llm.answerWithContext(question, fullContext, lang);
+      if (reply && !validateGroundedReply(reply, fullContext, merged.map((r) => r.card.url))) {
+        // Ungrounded URL/code slipped in: discard and use the grounded
+        // deterministic/extractive answer below.
+        reply = null;
+      }
     } catch (err) {
       // 429/503/timeout -> deterministic answer below, never an error bubble.
       console.error("LLM answer failed:", String((err && err.message) || err).slice(0, 200));
@@ -300,13 +383,13 @@ async function runAnswer({ messages, extraContext = "" }) {
     if (topScore < 0.4) {
       // No retrieval result is strong enough to answer from: say so plainly
       // instead of presenting an unrelated weak match (and its source chips).
-      reply = noDataAnswer(nq, entities);
+      reply = noDataAnswer(nq, entities, merged);
       answerMode = "no-data";
       confidence = 0.25;
       const c = KB.defaultContact(entities || {});
       gatedSources = c && c.url ? [{ id: "", url: c.url, title: "Contact", section: "", summary: "" }] : [];
     } else {
-      reply = extractiveAnswer(nq, merged, pages) || noDataAnswer(nq, entities);
+      reply = extractiveAnswer(nq, merged, pages) || noDataAnswer(nq, entities, merged);
       answerMode = "extractive";
       confidence = Math.min(confidence, 0.45);
     }
@@ -367,6 +450,24 @@ async function answer({ messages, extraContext = "" }) {
   try {
     const result = await job;
     if (result && result.reply) cacheSet(key, result);
+    if (result.answerMode === "no-data") {
+      // Knowledge-gap queue: true misses (searched everywhere, not on the
+      // public site) are logged separately for content follow-up.
+      try {
+        logTraffic({
+          kind: "knowledge-gap",
+          question,
+          normalized: nq.normalized,
+          language: nq.language,
+          answerMode: result.answerMode,
+          confidence: result.confidence,
+          lowConfidence: true,
+          sourceIds: [],
+          sourceUrls: [],
+          clarify: "",
+        });
+      } catch (_) {}
+    }
     logTraffic({
       kind: "chat",
       question,
@@ -386,4 +487,4 @@ async function answer({ messages, extraContext = "" }) {
   }
 }
 
-module.exports = { answer, combinedQuestion };
+module.exports = { answer, combinedQuestion, validateGroundedReply };

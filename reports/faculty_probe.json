@@ -1,27 +1,127 @@
 {
-  "generatedAt": "2026-12-14T21:04:44.588Z",
-  "totalPass": 1141,
+  "generatedAt": "2026-12-14T22:30:11.445Z",
+  "totalPass": 1125,
   "totalAll": 1141,
   "categories": {
     "fullname": {
-      "pass": 332,
+      "pass": 328,
       "total": 332,
-      "failures": []
+      "failures": [
+        {
+          "query": "sake journal 2022. Reviewed 25. Rainy Guest& Evaporating reverence towards knowledge build",
+          "name": "sake journal 2022. Reviewed 25. Rainy Guest& Evaporating reverence towards knowledge build",
+          "expectedId": "A5BSH00T35",
+          "got": "none"
+        },
+        {
+          "query": "of Refereed Journal National / International Title of the Paper Year of",
+          "name": "of Refereed Journal National / International Title of the Paper Year of",
+          "expectedId": "A5CSE00T06",
+          "got": "none"
+        },
+        {
+          "query": "of the Student Title of the Dissertation Year of",
+          "name": "of the Student Title of the Dissertation Year of",
+          "expectedId": "A5INT00T02",
+          "got": "none"
+        },
+        {
+          "query": "Thesis Title Award Year University / Institute who has awarded the degree Supervisor / Co-",
+          "name": "Thesis Title Award Year University / Institute who has awarded the degree Supervisor / Co-",
+          "expectedId": "A5MEC00T33",
+          "got": "none"
+        }
+      ]
     },
     "employeeid": {
-      "pass": 322,
+      "pass": 318,
       "total": 322,
-      "failures": []
+      "failures": [
+        {
+          "query": "A5BSH00T35",
+          "name": "sake journal 2022. Reviewed 25. Rainy Guest& Evaporating reverence towards knowledge build",
+          "expectedId": "A5BSH00T35",
+          "got": "none"
+        },
+        {
+          "query": "A5CSE00T06",
+          "name": "of Refereed Journal National / International Title of the Paper Year of",
+          "expectedId": "A5CSE00T06",
+          "got": "none"
+        },
+        {
+          "query": "A5INT00T02",
+          "name": "of the Student Title of the Dissertation Year of",
+          "expectedId": "A5INT00T02",
+          "got": "none"
+        },
+        {
+          "query": "A5MEC00T33",
+          "name": "Thesis Title Award Year University / Institute who has awarded the degree Supervisor / Co-",
+          "expectedId": "A5MEC00T33",
+          "got": "none"
+        }
+      ]
     },
     "initials": {
-      "pass": 158,
+      "pass": 154,
       "total": 158,
-      "failures": []
+      "failures": [
+        {
+          "query": "s. journal 2022 reviewed 25 rainy guest evaporating reverence towards knowledge build",
+          "name": "sake journal 2022. Reviewed 25. Rainy Guest& Evaporating reverence towards knowledge build",
+          "expectedId": "A5BSH00T35",
+          "got": "none"
+        },
+        {
+          "query": "o. refereed journal national international title of the paper year of",
+          "name": "of Refereed Journal National / International Title of the Paper Year of",
+          "expectedId": "A5CSE00T06",
+          "got": "none"
+        },
+        {
+          "query": "o. the student title of the dissertation year of",
+          "name": "of the Student Title of the Dissertation Year of",
+          "expectedId": "A5INT00T02",
+          "got": "none"
+        },
+        {
+          "query": "t. title award year university institute who has awarded the degree supervisor co",
+          "name": "Thesis Title Award Year University / Institute who has awarded the degree Supervisor / Co-",
+          "expectedId": "A5MEC00T33",
+          "got": "ambiguous-miss"
+        }
+      ]
     },
     "joined": {
-      "pass": 329,
+      "pass": 325,
       "total": 329,
-      "failures": []
+      "failures": [
+        {
+          "query": "s.journal2022reviewed25rainyguestevaporatingreverencetowardsknowledgebuild",
+          "name": "sake journal 2022. Reviewed 25. Rainy Guest& Evaporating reverence towards knowledge build",
+          "expectedId": "A5BSH00T35",
+          "got": "ambiguous-miss"
+        },
+        {
+          "query": "o.refereedjournalnationalinternationaltitleofthepaperyearof",
+          "name": "of Refereed Journal National / International Title of the Paper Year of",
+          "expectedId": "A5CSE00T06",
+          "got": "none"
+        },
+        {
+          "query": "o.thestudenttitleofthedissertationyearof",
+          "name": "of the Student Title of the Dissertation Year of",
+          "expectedId": "A5INT00T02",
+          "got": "none"
+        },
+        {
+          "query": "t.titleawardyearuniversityinstitutewhohasawardedthedegreesupervisorco",
+          "name": "Thesis Title Award Year University / Institute who has awarded the degree Supervisor / Co-",
+          "expectedId": "A5MEC00T33",
+          "got": "ambiguous-miss"
+        }
+      ]
     }
   }
 }
