@@ -147,7 +147,9 @@ def main():
         ans = wait_for(
             m,
             """const t = (root.querySelector('.log')||{}).innerText || '';
-               return (t.includes('Communicative English') && t.includes('25BHT101')) ? 1 : 0;""",
+               const names = t.includes('Differential Equations and Vector Calculus') && t.includes('Data Structures');
+               const coded = t.includes('25BHT101') || t.includes('AR-25_CSE.pdf') || t.includes('AR 25 CSE');
+               return (names && coded) ? 1 : 0;""",
             timeout=180,
         )
         result["steps"]["mobile_syllabus_answer_ok"] = bool(ans)

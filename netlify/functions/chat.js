@@ -403,11 +403,13 @@ async function handleSyllabusIntent(text, prevText) {
   // PDF doc chunks carry the actual course-structure tables (card snippets
   // are only document headers), so ground the answer in those chunks.
   let docCtx = "";
+  const docSources = [];
   try {
     const hits = await KB.searchDocs(T.normalizeQuery(q), { k: 6, maxPerDoc: 2, force: true });
     docCtx = (Array.isArray(hits) ? hits : [])
       .map((h) => {
         const ch = (h && h.chunk) || {};
+        if (ch.title && ch.url) docSources.push({ title: ch.title, url: ch.url });
         return `- ${ch.title || "document"} (${ch.url || ""}): ${String(ch.text || "")
           .replace(/\s+/g, " ")
           .slice(0, 1800)}`;
@@ -415,6 +417,7 @@ async function handleSyllabusIntent(text, prevText) {
       .filter((l) => l.length > 80)
       .join("\n");
   } catch (_) {}
+  const directSources = [];
   // Direct scan: chunks from syllabus docs whose title names this branch
   // (and regulation), scored by year/semester markers + subject-code rows.
   // The window around the matching heading carries the semester table.
@@ -474,6 +477,9 @@ async function handleSyllabusIntent(text, prevText) {
       scored.push({ ch, text, score, anchor: Math.max(0, anchor) });
     }
     scored.sort((a, b) => b.score - a.score);
+    for (const { ch } of scored.slice(0, 3)) {
+      if (ch.title && ch.url) directSources.push({ title: ch.title, url: ch.url });
+    }
     directCtx = scored
       .slice(0, 3)
       .map(
@@ -487,14 +493,35 @@ async function handleSyllabusIntent(text, prevText) {
   } catch (_) {}
   const ctx = [directCtx, docCtx, cardCtx].filter(Boolean).join("\n");
   if (!ctx) return null;
+  // Sources shown in the UI: prefer the branch/regulation syllabus docs
+  // found by the direct scan; fall back to doc hits, then top cards.
+  const seenSrc = new Set();
+  const syllabusSources = [];
+  const srcPool = directSources.length ? directSources : docSources;
+  for (const s of srcPool) {
+    if (seenSrc.has(s.url)) continue;
+    seenSrc.add(s.url);
+    syllabusSources.push(s);
+    if (syllabusSources.length >= 3) break;
+  }
+  if (!syllabusSources.length) {
+    for (const r of cards.slice(0, 3)) {
+      const c = cardOf(r);
+      if (c.url && !seenSrc.has(c.url)) {
+        seenSrc.add(c.url);
+        syllabusSources.push({ title: cardTitle(c), url: c.url });
+      }
+    }
+  }
   const scope = [filters.branch, ysDigit, filters.regulation].filter(Boolean).join(" ");
   return {
     extraContext:
       `SYLLABUS LOOKUP (${scope}):\n${ctx}\n` +
       "Instructions: list the subjects for exactly this branch/year/semester" +
       (filters.regulation ? " and regulation" : "") +
-      " from the syllabus text above. Keep to that semester only; do not mix other years or regulations. " +
+      " from the syllabus text above, including each subject's course code from the table in parentheses. Keep to that semester only; do not mix other years or regulations. " +
       "If the text does not contain that semester's subject table, say the detailed list is in the official syllabus document and share its link.",
+    sources: syllabusSources,
   };
 }
 
@@ -569,6 +596,7 @@ exports.handler = async (event) => {
       let papers = [];
       let filters = null;
       let clarifyOverride = null;
+      let syllabusSources = null;
       // Question papers / syllabi / generic timetables: DB papers when
       // configured, otherwise catalog-metadata documents + archive links
       // (shared helper, also used by the independent evaluator).
@@ -612,8 +640,10 @@ exports.handler = async (event) => {
           const syl = await handleSyllabusIntent(last.content, prevContent);
           if (syl) {
             if (syl.clarify) clarifyOverride = syl.clarify;
-            else if (syl.extraContext)
+            else if (syl.extraContext) {
               extraContext = (extraContext ? extraContext + "\n\n" : "") + syl.extraContext;
+              if (Array.isArray(syl.sources) && syl.sources.length) syllabusSources = syl.sources;
+            }
           }
         } catch (_) {}
       }
@@ -670,6 +700,12 @@ exports.handler = async (event) => {
             };
       } else {
         result = await pipelineAnswer({ messages, extraContext });
+      }
+
+      // Syllabus answers cite the exact branch/regulation documents used
+      // for grounding, not unrelated top-ranked search hits.
+      if (syllabusSources && syllabusSources.length && !clarifyOverride && !subjectCodeDirect) {
+        result.sources = syllabusSources;
       }
 
       if (papers.length && !clarifyOverride && !subjectCodeDirect) {
