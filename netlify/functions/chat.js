@@ -985,7 +985,7 @@ exports.handler = async (event) => {
         !fallbackModes.includes(result.answerMode) &&
         result.answerMode !== "syllabus-direct" &&
         (result.reply || "").length < 600 &&
-        /\bwhich\b[\s\S]{0,40}?\b(regulation|year|branch|semester)\b/i.test(result.reply || "")
+        /\b(which|specify|choose|select|tell me|what)\b[\s\S]{0,50}?\b(regulation|year|branch|semester)\b/i.test(result.reply || "")
       ) {
         result.reply = syllabusDirectReply;
         result.answerMode = "syllabus-direct";
