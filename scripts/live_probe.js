@@ -73,6 +73,7 @@ const QUESTIONS = [
   { section: "syllabus", q: ["CSE 3-2 syllabus subjects list"] },
   { section: "facts", q: ["Who is the principal of AITAM?"] },
   { section: "facts", q: ["B.Tech fees at AITAM"] },
+  { section: "facts", q: ["What is the fee for CSE B.Tech?"] },
   { section: "facts", q: ["hostel facilities"] },
   { section: "telugu", q: ["cse hod evaru, fees entha"] },
   { section: "compound", q: ["who teaches DBMS in CSE 3-2 and where is last year paper"] },
