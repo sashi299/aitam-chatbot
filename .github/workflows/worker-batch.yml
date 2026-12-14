@@ -18,6 +18,10 @@ on:
         required: false
         default: "10"
 
+concurrency:
+  group: worker-batch
+  cancel-in-progress: false
+
 jobs:
   run-worker-batch:
     # Runs only when cloud credentials are configured in GitHub repository secrets

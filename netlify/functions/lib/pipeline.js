@@ -178,16 +178,56 @@ async function runAnswer({ messages, extraContext = "" }) {
       ? []
       : resultSources(results, 6).filter((s) => !entSection || !s.section || s.section === entSection);
     const sources = dedupeSources([...(ent.sources || []), ...extraSources], 3);
+    // Person answers: follow-up chips must be about that person's department,
+    // never generic BM25 runner-up questions (which can name another teacher).
+    let entSuggestions;
+    if (ent.clarify) entSuggestions = [];
+    else if (personAnswer && ent.facts && ent.facts.department) {
+      const d = KB.deptLabel(ent.facts.department);
+      entSuggestions = [
+        `Who is the HOD of ${d}?`,
+        `Who are the faculty in ${d}?`,
+        `${d} department details`,
+      ];
+    } else if (personAnswer) entSuggestions = [];
+    else entSuggestions = KB.suggestionsFrom(results, nq, 3);
     return {
       reply,
       sources,
-      suggestions: ent.clarify ? [] : KB.suggestionsFrom(results, nq, 3),
+      suggestions: entSuggestions,
       clarify: ent.clarify || null,
       confidence: ent.confidence || 0.85,
       lowConfidence: Boolean(ent.lowConfidence),
       answerMode: ent.clarify ? "clarify" : answerMode,
       meta: { language: lang, entityType: ent.type, candidates: results.slice(0, 5).map((r) => r.card.id) },
     };
+  }
+
+  // 1b. Faculty-by-subject ("professors database subject", "who teaches
+  // DBMS"): list faculty whose official profiles name that area, without
+  // claiming a course allocation. Deterministic, no LLM needed.
+  try {
+    const fbs = await KB.facultyBySubject(nq, queryText);
+    if (fbs) {
+      const reply = lang !== "en" && llm.available()
+        ? (await rewriteInLanguage(question, `QUESTION: ${question}\nVERIFIED FACTS:\n${fbs.reply}`, lang)) || fbs.reply
+        : fbs.reply;
+      const depts = (fbs.facts && fbs.facts.departments) || [];
+      return {
+        reply,
+        sources: dedupeSources(fbs.sources || [], 3),
+        suggestions: depts.length === 1
+          ? [`Who is the HOD of ${KB.deptLabel(depts[0])}?`, `Who are the faculty in ${KB.deptLabel(depts[0])}?`]
+          : [],
+        clarify: null,
+        confidence: fbs.confidence || 0.8,
+        lowConfidence: false,
+        answerMode: "entity",
+        meta: { language: lang, entityType: fbs.type, candidates: results.slice(0, 5).map((r) => r.card.id) },
+      };
+    }
+  } catch (_) {
+    // Faculty-by-subject is best-effort; fall through to retrieval/LLM.
   }
 
   // 2. Optional LLM router when the head of the ranking is ambiguous.
@@ -203,7 +243,9 @@ async function runAnswer({ messages, extraContext = "" }) {
       if (route.clarify && (!results.length || results[0].score < 0.35)) {
         return {
           reply: route.clarify.question,
-          sources: resultSources(results, 2),
+          // No source chips on a clarification: the retrieval score is too
+          // weak for the matched pages to be presented as evidence.
+          sources: [],
           suggestions: KB.suggestionsFrom(results, nq, 3),
           clarify: { question: route.clarify.question, buttons: (route.clarify.buttons || []).slice(0, 8).map((b) => ({ label: b, value: b })) },
           confidence: 0.3,

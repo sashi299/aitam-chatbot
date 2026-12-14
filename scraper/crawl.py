@@ -76,7 +76,10 @@ MAX_PDF_DEFAULT = int(os.environ.get("MAX_PDFS", "500"))
 MAX_FACULTY_PROFILE_PDFS = int(os.environ.get("MAX_FACULTY_PROFILE_PDFS", "400"))
 MAX_HTML_BYTES = int(os.environ.get("MAX_HTML_BYTES", str(6 * 1024 * 1024)))
 MAX_PDF_BYTES = int(os.environ.get("MAX_PDF_BYTES", str(25 * 1024 * 1024)))
-MAX_PDF_CHARS = int(os.environ.get("MAX_PDF_CHARS", "160000"))
+MAX_PDF_CHARS = int(os.environ.get("MAX_PDF_CHARS", "800000"))
+# Syllabus books run 80-230 pages; keeping only the first 60 page texts
+# silently dropped every later year/semester's detailed pages from the KB.
+MAX_PAGE_TEXTS = int(os.environ.get("MAX_PAGE_TEXTS", "240"))
 OCR_MAX_PAGES = int(os.environ.get("OCR_MAX_PAGES", "12"))
 USER_AGENT = "Mozilla/5.0 (compatible; AITAM-Chatbot-Crawler/2.0; +https://adityatekkali.edu.in)"
 
@@ -520,7 +523,7 @@ def fetch_pdf(url: str, force: bool = False, offline: bool = False, ocr: bool = 
         "title": clean_lines(title),
         "text": text,
         "pages": parsed.get("pages", 0),
-        "pageTexts": [t[:20000] for t in parsed.get("pageTexts", [])][:60],
+        "pageTexts": [t[:20000] for t in parsed.get("pageTexts", [])][:MAX_PAGE_TEXTS],
         "bytes": len(data),
         "extractor": parsed.get("extractor", ""),
         "ocr": ocr_used,

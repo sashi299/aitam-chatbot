@@ -165,6 +165,11 @@ function extractQpFilters(text = "", prevText = "") {
     text.match(/(?:subject\s*)?code\s+(?:for|of|enti)\s*[:\-]?\s*(.+)$/i) ||
     text.match(/^(.+?)\s+(?:subject\s+)?code\b/i);
   let residual = residualOf(codeTail ? codeTail[1] : text);
+  // A digits-only residue ("show page 2" -> "2") is a page number, not a
+  // subject: drop it so the previous turn's subject is inherited instead of
+  // being blocked by a truthy but meaningless residue.
+  if (residual && !/[a-z]/i.test(residual)) residual = "";
+  residual = residual.split(/\s+/).filter((w) => w && !/^\d+$/.test(w)).join(" ").trim();
   if (!residual && prevText) residual = residualOf(prevText);
   if (residual.length >= 2 && residual.length <= 60) {
     filters.subject = residual;
@@ -644,6 +649,15 @@ function buildQpClarification(text = "", prevText = "", examCtx = null) {
   const f = (examCtx && examCtx.filters) || extractQpFilters(text, prevText);
   if (!f || f.subject || f.subjectCode) return null;
   if (f.branch || f.studentYear || f.semester) return null;
+  // Page/PDF follow-ups ("show page 2", "download PDF") continue the previous
+  // paper search; asking for the branch again would discard that context.
+  const prevIsQp = prevText && (isQuestionPaperQuery(prevText) || looksLikeQpShorthand(prevText));
+  if (
+    prevIsQp &&
+    /\b(page\s*\d+|\d+\s*(?:st|nd|rd|th)?\s*page|download|pdf|open|chupinchu|inka)\b/i.test(String(text || ""))
+  ) {
+    return null;
+  }
 
   let pool = [];
   try {
@@ -773,5 +787,6 @@ module.exports = {
   buildExamContext,
   buildQpClarification,
   buildSubjectCodeContext,
+  expandSubjectTerms,
   paperContext,
 };

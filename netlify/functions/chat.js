@@ -256,6 +256,98 @@ function syllabusValue(parts) {
 }
 
 /**
+ * Parse a syllabus course-structure table segment ("BH 25BHT101
+ * Communicative English 3 0 0 3") into {code, name} rows, verbatim from the
+ * official document text. Used for the deterministic (no-LLM) syllabus
+ * answer so the fallback lists real subjects instead of a document header.
+ */
+function parseCourseRows(segment) {
+  const text = String(segment || "").replace(/\s+/g, " ");
+  const rows = [];
+  const re = /\b\d{2}[A-Z]{2,4}\d{3}[A-Z]?\b/g;
+  const matches = [...text.matchAll(re)];
+  for (let i = 0; i < matches.length; i++) {
+    const code = matches[i][0].toUpperCase();
+    const start = matches[i].index + matches[i][0].length;
+    const end = i + 1 < matches.length ? matches[i + 1].index : text.length;
+    let raw = text.slice(start, end);
+    // Cut at the next category token or Total row that precedes the next code.
+    const catCut = raw.search(/\s(?:BH|BS|ES|PC|HS|MC|IP|SC|PCC|ESC|HMC)\s+\d{2}[A-Z]{2,4}\d{3}/i);
+    if (catCut > 0) raw = raw.slice(0, catCut);
+    const totalCut = raw.search(/\bTotal\b/i);
+    if (totalCut > 0) raw = raw.slice(0, totalCut);
+    // Strip trailing L-T-P-C numbers, stray digits, and the next row's
+    // category token (BH/ES/PC...) that precedes the next course code.
+    let toks = raw.trim().split(/\s+/).filter(Boolean);
+    const CAT = new Set(["BH", "BS", "ES", "PC", "HS", "MC", "IP", "SC"]);
+    while (toks.length && (/^[\d.]+$/.test(toks[toks.length - 1]) || CAT.has(toks[toks.length - 1]))) toks.pop();
+    toks = toks.filter((t) => !/^[\d.]+$/.test(t) || /\d/.test(t) && /[A-Za-z]/.test(t));
+    toks = toks.filter((t) => !/^[\d.]+$/.test(t));
+    const name = toks.join(" ").replace(/\s+/g, " ").trim();
+    if (name.length < 3 || name.length > 90 || !/[A-Za-z]/.test(name)) continue;
+    if (/^(total|category|course\s*code|course\s*name)$/i.test(name)) continue;
+    if (rows.some((r) => r.code === code && r.name.toLowerCase() === name.toLowerCase())) continue;
+    rows.push({ code, name });
+  }
+  return rows;
+}
+
+/**
+ * Build a deterministic subject list from syllabus chunks: segment the text
+ * by "I Year I Semester" style headings, keep the requested year/semester
+ * (or all segments for an all-years request), and parse course rows.
+ */
+function buildSyllabusDirectReply(scoredChunks, filters, allYears) {
+  const yearNumWanted = { I: "1", II: "2", III: "3", IV: "4" }[filters.studentYear] || "";
+  const semNumWanted = { I: "1", II: "2" }[filters.semester] || "";
+  const roman = { "1": "I", "2": "II", "3": "III", "4": "IV" };
+  const wantedYears = allYears ? ["I", "II", "III", "IV"] : yearNumWanted ? [roman[yearNumWanted]] : ["I", "II", "III", "IV"];
+  const wantedSems = allYears || !semNumWanted ? ["I", "II"] : [roman[semNumWanted]];
+  const groups = new Map(); // heading -> rows
+  for (const { text } of scoredChunks || []) {
+    const headingRe = /\b(I|II|III|IV)\s+Year\s+(?:I|II)\s+Semester\b/g;
+    const heads = [...String(text).matchAll(headingRe)];
+    if (!heads.length) {
+      const rows = parseCourseRows(text);
+      if (rows.length && !allYears) {
+        const key = "Subjects";
+        if (!groups.has(key)) groups.set(key, []);
+        for (const r of rows) if (!groups.get(key).some((x) => x.code === r.code && x.name === r.name)) groups.get(key).push(r);
+      }
+      continue;
+    }
+    for (let i = 0; i < heads.length; i++) {
+      const y = heads[i][1];
+      const segText = text.slice(heads[i].index, i + 1 < heads.length ? heads[i + 1].index : undefined);
+      const semMatch = segText.match(/\b(I|II|III|IV)\s+Year\s+(I|II)\s+Semester\b/);
+      const s = semMatch ? semMatch[2] : "I";
+      if (!wantedYears.includes(y) || !wantedSems.includes(s)) continue;
+      const key = `${y} Year ${s} Semester`;
+      const rows = parseCourseRows(segText);
+      if (!rows.length) continue;
+      if (!groups.has(key)) groups.set(key, []);
+      for (const r of rows) {
+        if (!groups.get(key).some((x) => x.code === r.code && x.name === r.name)) groups.get(key).push(r);
+      }
+    }
+  }
+  if (!groups.size) return null;
+  const scope = [filters.branch, allYears ? "all years" : "", filters.regulation].filter(Boolean).join(" ");
+  let reply = `Subjects for ${scope} (from the official syllabus document):`;
+  let total = 0;
+  for (const [heading, rows] of groups) {
+    if (total >= 28) break;
+    const showRows = rows.slice(0, Math.max(0, 28 - total));
+    if (!showRows.length) continue;
+    if (groups.size > 1 || allYears) reply += `\n${heading}:`;
+    reply += `\n${showRows.map((r) => `• ${r.name} (${r.code})`).join("\n")}`;
+    total += showRows.length;
+  }
+  reply += `\n\nOpen the official syllabus document below for units, credits and the complete list.`;
+  return reply;
+}
+
+/**
  * Syllabus / subject-list intent ("CSE 1st year syllabus", "CSD 2-1 subjects",
  * "4th year ECE subjects"). Data-driven: clarifies ONE missing dimension at
  * a time (branch -> year/semester -> regulation) with options derived from
@@ -265,10 +357,16 @@ function syllabusValue(parts) {
 async function handleSyllabusIntent(text, prevText) {
   const isSyllabusWord = /\b(syllabus|syllabi|curriculum)\b/i.test(text);
   const filters = extractQpFilters(text, prevText);
+  // "all 4 years CSE syllabus" / "complete syllabus": the student explicitly
+  // wants every year, so year/semester (and regulation) must NOT be asked.
+  const allYearsRequested =
+    /\ball\s+(?:the\s+)?(?:4\s+)?years?\b|\bcomplete\s+(?:4\s+)?years?\b|\bfull\s+syllabus\b|\b4\s*years?\s+(?:complete|full|all)\b|\banni\s+years?\b/i.test(text);
   const subjectsIntent =
     /\bsubjects?\b/i.test(text) &&
-    (filters.branch || filters.studentYear || filters.semester || /[1-4]\s*-\s*[12]/.test(text));
-  if (!isSyllabusWord && !subjectsIntent) return null;
+    (filters.branch || filters.studentYear || filters.semester || /[1-4]\s*-\s*[12]/.test(text) ||
+      /\b(naa|my|mee|your)\s+branch\b/i.test(text + " " + (prevText || "")));
+  const unitsIntent = /\bunits?\b/i.test(text);
+  if (!isSyllabusWord && !subjectsIntent && !unitsIntent) return null;
 
   const ysDigit =
     filters.studentYear && filters.semester
@@ -278,6 +376,103 @@ async function handleSyllabusIntent(text, prevText) {
         : filters.semester
           ? `${filters.semester} semester`
           : "";
+
+  // Subject-units intent ("DBMS units", "operating systems unit topics"):
+  // ground in the detailed syllabus pages (subject heading + UNIT-I...),
+  // which are now indexed per page. Falls through when no unit table for
+  // that subject is indexed, instead of guessing.
+  if (unitsIntent) {
+    const rawSubject = String(filters.subject || "")
+      .replace(/\bunits?\b/gi, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+    const PHRASES = {
+      dbms: "database management systems",
+      mfcs: "mathematical foundation in computer science",
+      os: "operating systems",
+      cn: "computer networks",
+      daa: "design and analysis of algorithms",
+      coa: "computer organization and architecture",
+      co: "computer organization",
+      se: "software engineering",
+      cd: "compiler design",
+      toc: "theory of computation",
+      flat: "formal languages and automata theory",
+      oop: "object oriented programming",
+    };
+    const phrase = (PHRASES[rawSubject.toLowerCase()] || rawSubject).toLowerCase();
+    const phraseToks = phrase.split(/\s+/).filter((w) => w.length > 2);
+    if (rawSubject && phraseToks.length) {
+      try {
+        const docsAll = await KB.loadDocs();
+        const allChunks = (docsAll && docsAll.chunks) || [];
+        const esc = phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        const proxRe = new RegExp(`${esc}[\\s\\S]{0,1800}?UNIT\\s*[-–—]?\\s*(?:I{1,3}|IV|V)\\b`, "i");
+        const codeRe = new RegExp(`${esc}[\\s\\S]{0,500}?subject code`, "i");
+        const branchTok = filters.branch ? String(filters.branch).toLowerCase() : "";
+        let best = null;
+        for (const ch of allChunks) {
+          if (ch.section !== "syllabus") continue;
+          const txt = String(ch.text || "");
+          const low = txt.toLowerCase();
+          if (!phraseToks.some((t) => low.includes(t))) continue;
+          const unitHeads = [...txt.matchAll(/UNIT\s*[-–—]?\s*(?:I{1,3}|IV|V)\b/gi)].length;
+          if (unitHeads < 2) continue;
+          const prox = proxRe.test(txt) || codeRe.test(txt);
+          if (!prox) continue;
+          let score = unitHeads + 5;
+          if (codeRe.test(txt)) score += 3;
+          const titleUrl = `${ch.title || ""} ${ch.url || ""}`.toLowerCase();
+          if (branchTok && titleUrl.includes(branchTok)) score += 3;
+          const regM = titleUrl.match(/ar[-_ ]?(\d{2})/i);
+          if (regM) score += parseInt(regM[1], 10) / 100;
+          if (!best || score > best.score) best = { ch, score };
+        }
+        if (best) {
+          // Units may continue on the next page of the same document.
+          const sameDoc = allChunks
+            .filter((c) => c.docId === best.ch.docId && c.page)
+            .sort((a, b) => a.page - b.page);
+          let combined = String(best.ch.text || "");
+          if (sameDoc.length && best.ch.page) {
+            for (const c of sameDoc) {
+              if (c.page > best.ch.page && c.page <= best.ch.page + 2) combined += `\n${c.text}`;
+            }
+          }
+          let flat = combined.replace(/\s+/g, " ");
+          // Stop at the next subject's heading ("... Subject Code:") so the
+          // following subject's units are never attributed to this subject.
+          const nextSubject = flat.slice(500).search(/\b[A-Z][A-Za-z&() ]{5,70}\s+Subject Code:/);
+          if (nextSubject > 0) flat = flat.slice(0, 500 + nextSubject);
+          // IV must be tried before I{1,3}, or "UNIT-IV" parses as "UNIT-I".
+          const unitRe = /UNIT\s*[-–—]?\s*(IV|I{1,3}|V)\s*[:\-]?\s*/gi;
+          const heads = [...flat.matchAll(unitRe)];
+          const units = [];
+          for (let i = 0; i < heads.length && units.length < 6; i++) {
+            const start = heads[i].index + heads[i][0].length;
+            let end = i + 1 < heads.length ? heads[i + 1].index : flat.length;
+            const seg = flat.slice(start, end);
+            const cut = seg.search(/\b(Text Books?|Reference Books?|Course Outcomes)\b|\bL T P C\b|\bAR\s*[-–]\s*\d{2}\s+Aditya Institute/i);
+            const body = (cut > 0 ? seg.slice(0, cut) : seg).trim();
+            if (body.length < 15) continue;
+            units.push(`UNIT-${heads[i][1]}: ${body.slice(0, 320)}`);
+          }
+          if (units.length >= 2) {
+            const subjectLabel = phrase.replace(/\b\w/g, (c) => c.toUpperCase());
+            return {
+              extraContext:
+                `SUBJECT UNITS LOOKUP (${subjectLabel}):\n${units.join("\n")}\n` +
+                "Answer with these unit headings/topics only, from the official syllabus document. Do not invent units.",
+              sources: [{ title: best.ch.title || "Syllabus document", url: best.ch.url }],
+              directReply:
+                `Units for ${subjectLabel} (from the official syllabus document${best.ch.page ? `, page ${best.ch.page}` : ""}):\n${units.join("\n")}\n\n` +
+                "Open the syllabus document below for the complete unit contents, course outcomes and reference books. Tell me your branch/regulation if you need the units for a specific regulation.",
+            };
+          }
+        }
+      } catch (_) {}
+    }
+  }
 
   if (!filters.branch) {
     const counts = new Map();
@@ -296,13 +491,13 @@ async function handleSyllabusIntent(text, prevText) {
         question: "Which branch's syllabus do you need?",
         buttons: branches.map((b) => ({
           label: b,
-          value: syllabusValue([b, ysDigit, filters.regulation, "syllabus"]),
+          value: syllabusValue([b, ysDigit, filters.regulation, allYearsRequested ? "all years" : "", "syllabus"]),
         })),
       },
     };
   }
 
-  if (!filters.studentYear && !filters.semester) {
+  if (!filters.studentYear && !filters.semester && !allYearsRequested) {
     const ysOptions = ["1-1", "1-2", "2-1", "2-2", "3-1", "3-2", "4-1", "4-2"];
     return {
       clarify: {
@@ -317,7 +512,9 @@ async function handleSyllabusIntent(text, prevText) {
 
   // Regulation options come from the indexed catalogue for this exact
   // branch + year/semester (newest first), not from incidental card text.
-  if (!filters.regulation) {
+  // An explicit all-years request covers every regulation's documents, so
+  // do not block it with a regulation question either.
+  if (!filters.regulation && !allYearsRequested) {
     const regCounts = new Map();
     try {
       const cat = loadCatalogue();
@@ -373,7 +570,7 @@ async function handleSyllabusIntent(text, prevText) {
       .replace(/[-_ ]/g, "");
     for (const m of compact.matchAll(/ar(\d{2})/g)) regs.add(`AR${m[1]}`);
   }
-  if (!filters.regulation && regs.size >= 2) {
+  if (!filters.regulation && !allYearsRequested && regs.size >= 2) {
     return {
       clarify: {
         question: `Which regulation for ${filters.branch}${ysDigit ? ` ${ysDigit}` : ""}?`,
@@ -422,6 +619,7 @@ async function handleSyllabusIntent(text, prevText) {
   // (and regulation), scored by year/semester markers + subject-code rows.
   // The window around the matching heading carries the semester table.
   let directCtx = "";
+  let directReply = "";
   try {
     const branchTitleTokens = {
       CSE: ["cse"],
@@ -490,6 +688,16 @@ async function handleSyllabusIntent(text, prevText) {
           )}`,
       )
       .join("\n");
+    // Deterministic subject list (verbatim course rows) for the no-LLM
+    // fallback path; the LLM path still answers from extraContext.
+    try {
+      directReply =
+        buildSyllabusDirectReply(
+          scored.slice(0, 3).map(({ text, anchor }) => ({ text: text.slice(Math.max(0, anchor - 250), anchor + 6000) })),
+          filters,
+          allYearsRequested,
+        ) || "";
+    } catch (_) {}
   } catch (_) {}
   const ctx = [directCtx, docCtx, cardCtx].filter(Boolean).join("\n");
   if (!ctx) return null;
@@ -517,11 +725,14 @@ async function handleSyllabusIntent(text, prevText) {
   return {
     extraContext:
       `SYLLABUS LOOKUP (${scope}):\n${ctx}\n` +
-      "Instructions: list the subjects for exactly this branch/year/semester" +
-      (filters.regulation ? " and regulation" : "") +
-      " from the syllabus text above, including each subject's course code from the table in parentheses. Keep to that semester only; do not mix other years or regulations. " +
+      (allYearsRequested
+        ? "Instructions: the student asked for ALL years. List subjects year-wise and semester-wise for exactly this branch from the syllabus text above, including each subject's course code in parentheses, and clearly note any year/semester whose table is not present in the text (do not invent it)."
+        : "Instructions: list the subjects for exactly this branch/year/semester" +
+          (filters.regulation ? " and regulation" : "") +
+          " from the syllabus text above, including each subject's course code from the table in parentheses. Keep to that semester only; do not mix other years or regulations. ") +
       "If the text does not contain that semester's subject table, say the detailed list is in the official syllabus document and share its link.",
     sources: syllabusSources,
+    directReply: directReply || null,
   };
 }
 
@@ -597,6 +808,7 @@ exports.handler = async (event) => {
       let filters = null;
       let clarifyOverride = null;
       let syllabusSources = null;
+      let syllabusDirectReply = null;
       // Question papers / syllabi / generic timetables: DB papers when
       // configured, otherwise catalog-metadata documents + archive links
       // (shared helper, also used by the independent evaluator).
@@ -643,6 +855,7 @@ exports.handler = async (event) => {
             else if (syl.extraContext) {
               extraContext = (extraContext ? extraContext + "\n\n" : "") + syl.extraContext;
               if (Array.isArray(syl.sources) && syl.sources.length) syllabusSources = syl.sources;
+              if (syl.directReply) syllabusDirectReply = syl.directReply;
             }
           }
         } catch (_) {}
@@ -702,10 +915,63 @@ exports.handler = async (event) => {
         result = await pipelineAnswer({ messages, extraContext });
       }
 
+      // Bare page/PDF follow-ups with no prior paper in this conversation
+      // ("show page 2" as the first message) have nothing to act on: say so
+      // and offer real paper searches instead of returning an unrelated page.
+      const barePaperFollowUp =
+        /^\s*(?:show|open|inka|inkoka|next\s+)?\s*(?:page\s*\d+|\d+\s*(?:st|nd|rd|th)?\s*page|download\s+pdf|pdf\s+download|download\s+chey|pdf\s+ivvu)\b/i.test(last.content || "") ||
+        /^\s*(?:show|open|chupinchu|inka)[\s\S]{0,24}\bpage\s*\d+\b/i.test(last.content || "");
+      const prevIsPaperAsk = prevContent && (isQuestionPaperQuery(prevContent) || /\bpapers?\b/i.test(prevContent));
+      if (barePaperFollowUp && !papers.length && !prevIsPaperAsk && !clarifyOverride && !subjectCodeDirect) {
+        result = {
+          reply:
+            "I don't have a question paper selected yet in this conversation. Ask for a paper first (for example: “MFCS papers” or “CSD 2-1 DBMS papers”), and then you can say “show page 2” or “download PDF” to open that paper.",
+          sources: [],
+          suggestions: ["MFCS papers", "DBMS question papers", "2024 old papers"],
+          clarify: null,
+          confidence: 0.4,
+          lowConfidence: true,
+          answerMode: "no-paper-context",
+          meta: {},
+        };
+      }
+
       // Syllabus answers cite the exact branch/regulation documents used
       // for grounding, not unrelated top-ranked search hits.
       if (syllabusSources && syllabusSources.length && !clarifyOverride && !subjectCodeDirect) {
         result.sources = syllabusSources;
+      }
+
+      // Deterministic fallbacks when no LLM answer was produced: an
+      // extractive reply for a syllabus/paper query is usually a document
+      // header or an unrelated page, so replace it with the verbatim
+      // subject list / verified paper listing instead. LLM answers
+      // (answerMode "llm"/"entity*") are never overridden.
+      const fallbackModes = ["extractive", "no-data", "error-fallback"];
+      if (syllabusDirectReply && !clarifyOverride && !subjectCodeDirect && fallbackModes.includes(result.answerMode)) {
+        result.reply = syllabusDirectReply;
+        result.answerMode = "syllabus-direct";
+        result.confidence = 0.8;
+        result.lowConfidence = false;
+        result.clarify = null;
+      }
+      if (papers.length && !clarifyOverride && !subjectCodeDirect && fallbackModes.includes(result.answerMode)) {
+        const listed2 = papers
+          .slice(0, 4)
+          .map(
+            (p) =>
+              `• ${p.subjectName}${p.subjectCode ? ` (${p.subjectCode})` : ""} — ${[p.branch, p.studentYear && p.semester ? `${p.studentYear}-${p.semester}` : "", p.regulation, p.academicYear, p.examType].filter(Boolean).join(", ")}${p.pageCount ? ` | Pages: ${p.pageCount}` : ""}`,
+          )
+          .join("\n");
+        result.reply = `Here ${papers.length === 1 ? "is the matching question paper" : "are the matching question papers"} I found:\n${listed2}\n\nUse the paper card below to preview the page image(s) and open the original PDF.`;
+        result.answerMode = "papers-direct";
+        result.sources = papers.slice(0, 3).map((p) => ({
+          title: `${p.subjectName || "Question paper"}${p.subjectCode ? ` (${p.subjectCode})` : ""}`,
+          url: p.downloadUrl || p.sourceUrl || "",
+        })).filter((s) => s.url);
+        result.confidence = 0.85;
+        result.lowConfidence = false;
+        result.clarify = null;
       }
 
       if (papers.length && !clarifyOverride && !subjectCodeDirect) {

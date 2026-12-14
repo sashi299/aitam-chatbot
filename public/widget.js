@@ -747,9 +747,11 @@
     var pages = (first.pages || []).filter(function (x) {
       return x && (x.imageUrl || x.thumbUrl);
     });
+    // Natural phrasings anywhere in the message: "show page 2",
+    // "inka 2nd page open chey", "2nd page chupinchu", "next page".
     var m =
-      String(text).match(/^\s*(?:open\s+)?page\s*(\d+)/i) ||
-      String(text).match(/^\s*(\d+)\s*(?:st|nd|rd|th)?\s*page\b/i);
+      String(text).match(/\bpage\s*(\d+)\b/i) ||
+      String(text).match(/\b(\d+)\s*(?:st|nd|rd|th)?\s*page\b/i);
     if (m && pages.length) {
       var n = parseInt(m[1], 10);
       var idx = Math.max(0, Math.min((isNaN(n) ? 1 : n) - 1, pages.length - 1));
@@ -762,6 +764,14 @@
           " of " +
           pages.length +
           ".",
+      );
+      return true;
+    }
+    if (/\bnext\s*page\b/i.test(String(text)) && pages.length) {
+      var nextIdx = viewerState ? Math.min(viewerState.idx + 1, pages.length - 1) : Math.min(1, pages.length - 1);
+      openPaperViewer(0, nextIdx);
+      appendBotNote(
+        "Opening " + (first.subjectName || "paper") + " \u2014 page " + (nextIdx + 1) + " of " + pages.length + ".",
       );
       return true;
     }

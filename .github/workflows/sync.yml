@@ -2,15 +2,22 @@ name: Sync AITAM Website Data
 
 on:
   schedule:
-    - cron: "0 2 * * *"
+    # 02:30 UTC (08:00 IST) — staggered after ingest-qp (02:00) so the two
+    # workflows never race pushing to main at the same minute.
+    - cron: "30 2 * * *"
   workflow_dispatch:
 
 permissions:
   contents: write
 
+concurrency:
+  group: kb-sync
+  cancel-in-progress: false
+
 jobs:
   sync:
     runs-on: ubuntu-latest
+    timeout-minutes: 300
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -26,10 +33,15 @@ jobs:
           node-version: "20"
 
       - name: Install scraper dependencies
-        run: pip install requests beautifulsoup4 pypdf pymupdf
+        # rapidocr-onnxruntime + numpy enable the crawler's offline OCR
+        # fallback for scanned PDFs (previously --no-ocr left text-poor
+        # PDFs permanently unindexed in scheduled syncs).
+        run: pip install requests beautifulsoup4 pypdf pymupdf numpy rapidocr-onnxruntime
 
       - name: Crawl AITAM site (sitemap + links + PDFs)
-        run: python scraper/crawl.py --workers 8 --max-pdfs 700 --no-ocr
+        # Faculty profile PDFs use their own budget (default 400, included
+        # unless --no-faculty-profiles), so --max-pdfs only caps the rest.
+        run: python scraper/crawl.py --workers 8 --max-pdfs 1500
 
       - name: Regenerate knowledge base, coverage report, generated tests
         run: |
@@ -43,10 +55,12 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/kb data/crawl/pages.json data/crawl/pdfs.json \
-                  data/crawl/failures.json data/crawl/excluded.json data/crawl/manifest.json \
-                  data/college_data.json docs/coverage_report.md docs/coverage_report.json \
-                  tests/generated/questions.json
+          # data/crawl/ is gitignored locally, so those paths need -f or
+          # `git add` refuses them and the commit step fails every run.
+          git add data/kb data/college_data.json docs/coverage_report.md docs/coverage_report.json \
+                  docs/source_manifest.json tests/generated/questions.json
+          git add -f data/crawl/pages.json data/crawl/pdfs.json \
+                  data/crawl/failures.json data/crawl/excluded.json data/crawl/manifest.json
           if git diff --cached --quiet; then
             echo "No knowledge changes"
           else

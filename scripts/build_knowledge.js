@@ -766,7 +766,7 @@ function buildPdfCards(pdfsIn, pageCards, catalog) {
       id, url: p.url, title, section, pages: p.pages || 0, bytes: p.bytes || 0,
       text, extractor: p.extractor || "", ocr: Boolean(p.ocr), needsOcr: Boolean(p.needsOcr),
       catalogOnly: Boolean(p.catalogOnly), fetchedAt: p.fetchedAt || "",
-      ...(profileDoc ? { pageTexts: Array.isArray(p.pageTexts) ? p.pageTexts : [], profileName: (profileParsed && profileParsed.name) || "", employeeId: (profileParsed && profileParsed.employeeId) || "" } : {}),
+      ...(profileDoc || section === "syllabus" ? { pageTexts: Array.isArray(p.pageTexts) ? p.pageTexts : [], profileName: (profileParsed && profileParsed.name) || "", employeeId: (profileParsed && profileParsed.employeeId) || "" } : {}),
     };
     docs.push(rec);
     const keyEntities = extractKeyEntities({ url: p.url, title }, text).slice(0, 10);
@@ -999,13 +999,26 @@ function parseDepartments(pages, faculty, programs) {
       }) || normKey(p.program) === d;
     });
     if (!mainPage && !facultyPage && !members.length) continue;
+    // Flagship intake: the department's largest regular UG programme
+    // intake. Joining every programme's intake produced strings like
+    // "360, 240, 120, 60, 18, 12, 360" for CSE, and small
+    // working-professionals rows (30 seats) must not shadow the main
+    // programme (e.g. CSM 240 vs AI&ML working-professionals 30).
+    const byIntakeDesc = (arr) =>
+      arr
+        .filter((p) => p.intake)
+        .sort((a, b) => parseInt(b.intake, 10) - parseInt(a.intake, 10));
+    const flagship =
+      byIntakeDesc(deptPrograms.filter((p) => p.level === "UG"))[0] ||
+      byIntakeDesc(deptPrograms)[0] ||
+      null;
     out.push({
       id: "dept:" + d, key: d, name: DEPT_NAMES[d] || d.toUpperCase(),
       shortName: branchLabel(d),
       hod: hod ? hod.name : "",
       hodDesignation: hod ? hod.designation : "",
       facultyCount: members.length,
-      intake: deptPrograms.map((p) => p.intake).filter(Boolean).join(", "),
+      intake: flagship ? flagship.intake : "",
       programs: deptPrograms.map((p) => `${p.program} ${p.branch}`),
       sourceId: (mainPage || deptPage || facultyPage || {}).id || "",
       facultyPageId: facultyPage ? facultyPage.id : "",
@@ -1396,12 +1409,36 @@ function buildDocChunks(docs) {
   const chunks = [];
   const ALLOWED = new Set(["syllabus", "fees", "circulars", "admissions", "examinations", "results", "faculty"]);
   const PER_DOC = 4;
-  const MAX_TOTAL = 3800;
+  // Syllabus books run 80-100 pages: four arbitrary word windows silently
+  // dropped everything past the course-structure tables (no unit pages for
+  // any subject). Chunk syllabus docs per extracted page, like faculty
+  // profiles, with a generous cap; page numbers are preserved for citations.
+  const PER_DOC_SYLLABUS = 220;
+  const MAX_TOTAL = 9000;
   for (const d of docs) {
     if (!d.text || chunks.length >= MAX_TOTAL) continue;
     if (!ALLOWED.has(d.section)) continue;
-    // Faculty profiles: chunk per extracted page (page numbers preserved for
-    // citations) instead of arbitrary word windows over the joined text.
+    // Faculty profiles and syllabus books: chunk per extracted page (page
+    // numbers preserved for citations) instead of arbitrary word windows
+    // over the joined text.
+    // OCR'd books store one joined pageText; page-chunking that would keep
+    // only its first 4200 chars, so fall through to word windows for them.
+    if (
+      d.section === "syllabus" &&
+      Array.isArray(d.pageTexts) &&
+      d.pageTexts.length &&
+      (d.pageTexts.length >= 3 || (d.pages || 0) <= 3)
+    ) {
+      let made = 0;
+      d.pageTexts.forEach((pt, pi) => {
+        if (made >= PER_DOC_SYLLABUS || chunks.length >= MAX_TOTAL) return;
+        const text = String(pt || "").replace(/\s+/g, " ").trim().slice(0, 4200);
+        if (text.length < 60) return;
+        chunks.push({ id: `${d.id}#p${pi + 1}`, docId: d.id, url: d.url, title: d.title, section: d.section, idx: pi, page: pi + 1, text });
+        made += 1;
+      });
+      if (made) continue;
+    }
     if (d.section === "faculty" && Array.isArray(d.pageTexts) && d.pageTexts.length) {
       let made = 0;
       d.pageTexts.forEach((pt, pi) => {
@@ -1414,8 +1451,9 @@ function buildDocChunks(docs) {
       if (made) continue;
     }
     const words = d.text.split(/\s+/).filter(Boolean);
+    const perDoc = d.section === "syllabus" ? PER_DOC_SYLLABUS : PER_DOC;
     let idx = 0;
-    for (let i = 0; i < words.length && idx < PER_DOC && chunks.length < MAX_TOTAL; i += PDF_CHUNK_WORDS - PDF_CHUNK_OVERLAP) {
+    for (let i = 0; i < words.length && idx < perDoc && chunks.length < MAX_TOTAL; i += PDF_CHUNK_WORDS - PDF_CHUNK_OVERLAP) {
       const text = words.slice(i, i + PDF_CHUNK_WORDS).join(" ");
       if (!text) continue;
       chunks.push({ id: `${d.id}#c${idx}`, docId: d.id, url: d.url, title: d.title, section: d.section, idx, text });

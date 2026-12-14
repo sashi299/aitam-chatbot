@@ -741,9 +741,15 @@ function compactLine(s, n) {
   return t.length <= n ? t : `${t.slice(0, n).trim()}…`;
 }
 
+function displayName(name) {
+  // Some parsed/listing names carry a trailing institution suffix
+  // ("M. Varalakshmi AITAM") from glued PDF headers; strip it for display.
+  return String(name || "").replace(/\s+AITAM\s*(?:—.*)?$/i, "").trim() || String(name || "");
+}
+
 function facultyReplyLines(fac) {
   const lines = [
-    `**${fac.name}** — ${fac.designation || "Faculty"}${fac.departmentName ? `, ${fac.departmentName}` : ""}.`,
+    `**${displayName(fac.name)}** — ${fac.designation || "Faculty"}${fac.departmentName ? `, ${fac.departmentName}` : ""}.`,
   ];
   const code = facultyCodeOf(fac) || fac.employeeId;
   if (code) lines.push(`Employee ID: ${code}`);
@@ -884,16 +890,16 @@ function resolveEntities(core, nq, raw, pages) {
     const personLike = fc.qtoks.length >= 1 && fc.qtoks.every((t) => t.length === 1 || /^[a-z][a-z0-9-]*$/.test(t));
     if (personLike && near.length >= 2 && fc.top.weighted >= 1) {
       const buttons = near.map(({ f }) => ({
-        label: `${f.name} — ${deptLabel(f.department)}`,
-        value: facultyCodeOf(f) || `${f.name} (${deptLabel(f.department)})`,
+        label: `${displayName(f.name)} — ${deptLabel(f.department)}`,
+        value: facultyCodeOf(f) || `${displayName(f.name)} (${deptLabel(f.department)})`,
       }));
       for (const { f } of near) {
-        if (f.profileUrl) addSource(null, f.profileUrl, `${f.name} — faculty profile`);
+        if (f.profileUrl) addSource(null, f.profileUrl, `${displayName(f.name)} — faculty profile`);
         addSource(f.sourceId, f.sourceUrl, `Faculty — ${deptLabel(f.department)}`);
       }
       const reply =
         `I found ${near.length} faculty matching "${raw.trim()}". Which person did you mean?\n` +
-        near.map(({ f }) => `• ${f.name} — ${f.designation || "Faculty"}, ${f.departmentName || deptLabel(f.department)}`).join("\n");
+        near.map(({ f }) => `• ${displayName(f.name)} — ${f.designation || "Faculty"}, ${f.departmentName || deptLabel(f.department)}`).join("\n");
       return {
         type: "faculty-ambiguous",
         confidence: 0.45,
@@ -1008,7 +1014,7 @@ function resolveEntities(core, nq, raw, pages) {
           reply:
             `${deptLabel(d.key)} department` +
             (d.hod ? ` — HOD **${d.hod}**` : "") +
-            (d.intake ? `, intake ${d.intake}` : "") +
+            (/^\d+$/.test(String(d.intake || "").trim()) ? `, intake ${d.intake}` : "") +
             (d.programs && d.programs.length ? `, programmes: ${d.programs.join(", ")}` : "") +
             `.\n\nSource: ${d.sourceUrl}`,
           sources,
@@ -1016,6 +1022,46 @@ function resolveEntities(core, nq, raw, pages) {
         };
       }
     }
+  }
+
+  // 3b. Admissions eligibility (percentage / marks / "avvalante entha").
+  // This must run BEFORE the fees shortcut: "entha" in an eligibility
+  // question previously hijacked it into the tuition table. Exam-attendance
+  // eligibility ("eligible to appear for exams") is a different question and
+  // falls through to retrieval. Only officially published facts are stated:
+  // counselling-route seats are allotted by entrance rank (no fixed minimum
+  // percentage is published for that route), while the NRI admissions page
+  // publishes a 50% rule for Category-B NRI seats.
+  const asksEligibility =
+    !asksDocument &&
+    /\b(eligib\w*|avvalante|avvali|avvante|entha\s+percentage|minimum\s+(marks|percentage|percent)|required\s+(marks|percentage|percent|score)|entry\s+criteria)\b/i.test(raw) &&
+    !/\b(exam|attendance|appear|detention)\b/i.test(raw);
+  if (asksEligibility && ((entities.contacts || []).length >= 0)) {
+    addSource("web:admissions", "https://adityatekkali.edu.in/admissions.php", "Admissions");
+    addSource(null, "https://adityatekkali.edu.in/admissions_nri.php", "NRI admissions");
+    const c = defaultContact(entities);
+    const wantsFreeSeat = /\b(free\s*seat|category\s*[- ]?\s*a|a[- ]category|counselling|counseling|eapcet)\b/i.test(raw);
+    const wantsCatB = /\b(cat[- ]?b|category\s*[- ]?\s*b|management\s+quota|nri)\b/i.test(raw);
+    const lines = [];
+    if (wantsFreeSeat || !wantsCatB) {
+      lines.push(
+        "Free-seat / Category-A (counselling) admission is allotted through the AP EAPCET counselling process based on entrance rank — the AITAM admissions page does not publish a single minimum percentage cutoff for this route, so eligibility depends on your EAPCET rank and the counselling schedule/closing ranks for that year.",
+      );
+    }
+    if (wantsCatB || !wantsFreeSeat) {
+      lines.push(
+        "Category-B NRI seats: the official NRI admissions page states candidates must have passed the qualifying examination with not less than 50% marks in the prescribed group subjects, or 50% aggregate marks, or a CGPA equivalent to 5 on a 10-point scale (this page references the AICTE/affiliation intake for AY 2022-23, so confirm the current year's notification).",
+      );
+    }
+    lines.push("Admission procedure, counselling and category details are on the Admissions page linked below.");
+    lines.push(`For the current year's exact criteria, contact the admissions office: ${c.text}.`);
+    return {
+      type: "admissions-eligibility",
+      confidence: 0.85,
+      reply: `AITAM admission eligibility:\n${lines.map((l) => `• ${l}`).join("\n")}\n\nSource: https://adityatekkali.edu.in/admissions.php`,
+      sources,
+      facts: {},
+    };
   }
 
   // 4. Fees — sub-intent aware. Hostel/transport charges, management-quota
@@ -1030,7 +1076,7 @@ function resolveEntities(core, nq, raw, pages) {
   // (onlinefeepayment page), not a fee-amount question; the tuition table
   // shortcut would answer the wrong thing, so let it fall through.
   const asksPaySteps = /\b(pay|payment|payments)\b/i.test(raw);
-  const asksFee = !asksDocument && feeMention && !asksWaiverRefund && !asksSuppFee && !asksPaySteps;
+  const asksFee = !asksDocument && feeMention && !asksWaiverRefund && !asksSuppFee && !asksPaySteps && !asksEligibility;
   if (asksFee && entities.fees && entities.fees.length) {
     const asksB = /\b(cat[- ]?b|category\s*-?\s*b|management\s+quota|non[- ]?nri|b[- ]category)\b/i.test(raw);
     const asksA = /\b(category\s*-?\s*a|a[- ]category|counselling)\b/i.test(raw);
@@ -1358,6 +1404,116 @@ async function buildContext(nq, results, opts = {}) {
   return parts.join("\n\n---\n\n");
 }
 
+/**
+ * Faculty-by-subject: "professors database subject", "who teaches DBMS?".
+ * Searches individual faculty-profile chunks for the subject named under an
+ * Areas-of-Interest / Specialization / Subjects-Taught segment and lists those
+ * faculty. It never claims a subject allocation: unless a profile explicitly
+ * says "subjects taught", the answer states that interest is not assignment.
+ */
+async function facultyBySubject(nq, raw) {
+  const text = String(raw || "");
+  if (!/\b(faculty|professor|professors|teacher|teachers|staff|who\s+teaches|teaches|adhyapakulu)\b/i.test(text)) return null;
+  const stop = new Set([
+    "faculty", "professor", "professors", "teacher", "teachers", "staff", "subject", "subjects",
+    "details", "detail", "who", "teaches", "teaching", "taught", "teach", "tell", "me", "all", "list",
+    "names", "name", "kavali", "kavala", "chupinchu", "cheppu", "cheppandi", "enti", "evaru", "the", "a",
+    "an", "in", "for", "of", "aitam", "college", "department", "dept", "branch", "are", "there", "any",
+    "have", "has", "is", "do", "we", "you", "i", "want", "need", "gurinchi", "gurinchi".toLowerCase(),
+  ]);
+  const branchKeys = new Set((nq && nq.branches) || []);
+  const rawTokens = norm(text).split(/\s+/).filter(Boolean);
+  const content = rawTokens.filter((t) => !stop.has(t) && !branchKeys.has(t) && t.length >= 2 && !/^\d+$/.test(t));
+  if (!content.length) return null;
+  const expansions = { dbms: ["database", "management", "systems"], os: ["operating", "systems"], cn: ["computer", "networks"], mfcs: ["mathematical", "foundation", "computer", "science"] };
+  const needles = new Set(content);
+  for (const t of content) for (const e of expansions[t] || []) needles.add(e);
+  // Distinctive needle: the longest content token (e.g. "database").
+  const distinctive = [...content].sort((a, b) => b.length - a.length)[0];
+  if (!distinctive || distinctive.length < 3) return null;
+
+  const docs = await loadDocs();
+  const chunks = (docs && docs.chunks) || [];
+  const core = CORE;
+  const faculty = (core && core.entities && core.entities.faculty) || [];
+  const byProfile = new Map();
+  for (const f of faculty) if (f.profileUrl) byProfile.set(String(f.profileUrl).toLowerCase(), f);
+
+  const scored = new Map(); // profileUrl -> {score, chunk, fac}
+  for (const ch of chunks) {
+    const url = String(ch.url || "");
+    if (!/faculty\/profiles\/|\/Files\/Faculty\//i.test(url)) continue;
+    const txt = String(ch.text || "");
+    const low = txt.toLowerCase();
+    if (![...needles].some((t) => low.includes(t))) continue;
+    // Prefer the Areas-of-Interest / Specialization / Subjects-Taught window.
+    let windowText = "";
+    const seg = txt.match(/(areas?\s*of\s*(?:interest|speciali[sz]ation)|speciali[sz]ation|subjects?\s*taught|research\s*interests?)[\s\S]{0,700}/i);
+    if (seg) windowText = seg[0].toLowerCase();
+    let score = 0;
+    if (windowText) {
+      for (const t of needles) if (windowText.includes(t)) score += 2;
+      if (windowText.includes(distinctive)) score += 3;
+    } else {
+      // No explicit interest segment: only count a chunk that matches several
+      // needles (avoids incidental publication-title mentions).
+      let hits = 0;
+      for (const t of needles) if (low.includes(t)) hits += 1;
+      if (hits >= 2 && low.includes(distinctive)) score = 2;
+    }
+    if (score < 3) continue;
+    const fac = byProfile.get(url.toLowerCase()) || null;
+    if (fac && branchKeys.size && !branchKeys.has(String(fac.department || "").toLowerCase())) continue;
+    const key = fac ? String(fac.profileUrl).toLowerCase() : url.toLowerCase();
+    const cur = scored.get(key);
+    if (!cur || score > cur.score) scored.set(key, { score, chunk: ch, fac });
+  }
+  const hits = [...scored.values()].sort((a, b) => b.score - a.score).slice(0, 6);
+  if (!hits.length) return null;
+
+  const subjectLabel = content.join(" ");
+  const titleCase = (s) => s.replace(/\b\w/g, (c) => c.toUpperCase());
+  const lines = hits.map(({ chunk, fac }) => {
+    if (fac) {
+      const bits = [`**${displayName(fac.name)}**`];
+      if (fac.designation) bits.push(fac.designation);
+      bits.push(deptLabel(fac.department));
+      const emp = fac.employeeId || facultyCodeOf(fac);
+      return `• ${bits.join(" — ")}${emp ? ` (${emp})` : ""}`;
+    }
+    const name = String(chunk.title || urlName(chunk.url) || "Faculty member").replace(/— Faculty Profile/g, "").trim();
+    return `• **${name}**`;
+  });
+  const sources = [];
+  for (const { chunk, fac } of hits) {
+    const url = (fac && fac.profileUrl) || chunk.url;
+    if (url && !sources.some((s) => s.url === url)) {
+      sources.push({ id: "", url, title: fac ? `${fac.name} — faculty profile` : chunk.title || url, section: "", summary: "" });
+    }
+    if (fac && fac.sourceUrl && sources.length < 3 && !sources.some((s) => s.url === fac.sourceUrl)) {
+      sources.push({ id: fac.sourceId || "", url: fac.sourceUrl, title: `Faculty — ${deptLabel(fac.department)}`, section: "", summary: "" });
+    }
+    if (sources.length >= 3) break;
+  }
+  const c = defaultContact((core && core.entities) || {});
+  const reply =
+    `Faculty whose official profiles list ${titleCase(subjectLabel)} related interests: \n${lines.join("\n")}\n\n` +
+    `Note: listing a subject as an area of interest is not the same as an official course allocation. I could not find an official document assigning who teaches ${titleCase(subjectLabel)} to a specific branch/batch, so please confirm the timetable/allocation with the department office (${c.text}).`;
+  const depts = [...new Set(hits.map((h) => h.fac && h.fac.department).filter(Boolean))];
+  return {
+    type: "faculty-by-subject",
+    confidence: 0.8,
+    reply,
+    sources,
+    facts: { departments: depts, subject: subjectLabel },
+  };
+}
+
+function urlName(u) {
+  const m = String(u || "").match(/\/([A-Za-z0-9]+)\.pdf$/i);
+  return m ? m[1] : "";
+}
+
 function suggestionsFrom(results, nq, limit = 3) {
   const out = [];
   const push = (q) => {
@@ -1437,6 +1593,7 @@ module.exports = {
   searchCards,
   searchDocs,
   resolveEntities,
+  facultyBySubject,
   buildContext,
   suggestionsFrom,
   clarifyFor,
