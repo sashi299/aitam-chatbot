@@ -1,0 +1,260 @@
+#!/usr/bin/env node
+/*
+ * One-shot migration: static QP catalogue (data/catalogue.json) -> PostgreSQL.
+ *
+ * Default mode is DRY-RUN (no DB contact): validates the catalogue->schema
+ * mapping and prints counts. Pass --apply (and a DATABASE_URL) to execute:
+ * applies supabase/migrations/0001_aitam_qp_schema.sql, truncates the
+ * catalogue tables, then bulk-inserts archives, documents and pages.
+ *
+ * DATABASE_URL is read from the environment, else from a local .env file
+ * (./.env or the sister copy at Downloads/aitam-chatbot/aitam-chatbot/.env).
+ * The value is never printed.
+ *
+ * Assets stay on GitHub Pages (aitam-qp-data): documents.source_url is the
+ * per-paper PDF downloadUrl, document_pages.r2_*_key columns hold the public
+ * image/thumb URLs. No R2 bucket is required for this path.
+ */
+"use strict";
+
+const fs = require("fs");
+const path = require("path");
+
+const ROOT = path.resolve(__dirname, "..");
+const APPLY = process.argv.includes("--apply");
+
+function loadEnvValue(name) {
+  if (process.env[name] && process.env[name].trim()) return process.env[name].trim();
+  const candidates = [
+    path.join(ROOT, ".env"),
+    "C:\\Users\\hp\\Downloads\\aitam-chatbot\\aitam-chatbot\\.env",
+  ];
+  for (const file of candidates) {
+    try {
+      const text = fs.readFileSync(file, "utf8");
+      for (const line of text.split(/\r?\n/)) {
+        const m = line.match(/^\s*([^#=\s]+)\s*=\s*(.*)$/);
+        if (m && m[1] === name) {
+          const v = m[2].trim().replace(/^["']|["']$/g, "");
+          if (v) return v;
+        }
+      }
+    } catch (_) {}
+  }
+  return "";
+}
+
+function str(v, fallback = "unknown") {
+  const s = v === null || v === undefined ? "" : String(v).trim();
+  return s || fallback;
+}
+function num(v, fallback = 0) {
+  const n = Number(v);
+  return Number.isFinite(n) ? n : fallback;
+}
+function countOf(v) {
+  if (Array.isArray(v)) return v.length;
+  return num(v, 0);
+}
+function branchOf(p) {
+  if (Array.isArray(p.branches) && p.branches.length) return p.branches.join("/");
+  return str(p.branch);
+}
+function classificationOf(p) {
+  const allowed = ["classified", "needs_review", "conflicting", "unclassified"];
+  return allowed.includes(p.classificationStatus) ? p.classificationStatus : "unclassified";
+}
+
+const catalogue = JSON.parse(fs.readFileSync(path.join(ROOT, "data/catalogue.json"), "utf8"));
+const papers = Array.isArray(catalogue.papers) ? catalogue.papers : [];
+const archives = Array.isArray(catalogue.archives) ? catalogue.archives : [];
+const totalPages = papers.reduce((n, p) => n + (Array.isArray(p.pages) ? p.pages.length : 0), 0);
+
+console.log("catalogue keys:", Object.keys(catalogue).join(", "));
+console.log(`archives: ${archives.length}  papers: ${papers.length}  pages: ${totalPages}`);
+console.log("sample archive:", JSON.stringify(archives[0] || {}).slice(0, 400));
+console.log("sample paper branch/status:", branchOf(papers[0] || {}), "/", (papers[0] || {}).classificationStatus);
+
+if (!APPLY) {
+  console.log("\nDRY-RUN only. Re-run with --apply and DATABASE_URL set to migrate.");
+  process.exit(0);
+}
+
+const databaseUrl = loadEnvValue("DATABASE_URL");
+if (!databaseUrl) {
+  console.error("ERROR: DATABASE_URL not found. Paste it into the local .env (never in chat), then re-run with --apply.");
+  process.exit(1);
+}
+
+const { Pool } = require("pg");
+const needsSsl = !/localhost|127\.0\.0\.1/i.test(databaseUrl);
+const pool = new Pool({
+  connectionString: databaseUrl,
+  ssl: needsSsl ? { rejectUnauthorized: false } : false,
+  connectionTimeoutMillis: 30000,
+});
+
+async function insertMany(client, sqlPrefix, rows, chunk = 200) {
+  let done = 0;
+  for (let i = 0; i < rows.length; i += chunk) {
+    const slice = rows.slice(i, i + chunk);
+    const params = [];
+    const tuples = slice.map((row) => {
+      const ph = row.map((v) => {
+        params.push(v);
+        return `$${params.length}`;
+      });
+      return `(${ph.join(",")})`;
+    });
+    await client.query(`${sqlPrefix} ${tuples.join(",")}`, params);
+    done += slice.length;
+  }
+  return done;
+}
+
+(async () => {
+  const client = await pool.connect();
+  try {
+    console.log("connected. applying schema...");
+    const schemaSql = fs.readFileSync(
+      path.join(ROOT, "supabase/migrations/0001_aitam_qp_schema.sql"),
+      "utf8",
+    );
+    await client.query(schemaSql);
+
+    await client.query("BEGIN");
+    await client.query(
+      "truncate public.document_pages, public.document_revisions, public.processing_jobs, public.documents, public.archives, public.quick_links restart identity cascade",
+    );
+
+    // archives
+    const archiveRows = archives.map((a) => [
+      str(a.url, ""),
+      str(a.filename, "archive.zip"),
+      a.sourcePageUrl || null,
+      str(a.branch),
+      str(a.regulation),
+      a.exam ? String(a.exam) : null,
+      "zip",
+      a.sha256 || null,
+      num(a.bytes, null),
+      "downloaded",
+      a.extractStatus === "successful" ? "successful" : "partial",
+      countOf(a.pdfs) + countOf(a.images),
+      countOf(a.pdfs),
+      countOf(a.images),
+      countOf(a.dups),
+      0,
+      a.errors && String(a.errors).length ? String(a.errors).slice(0, 500) : null,
+    ]);
+    const insA = await insertMany(
+      client,
+      `insert into public.archives
+         (source_url, original_filename, source_page_url, branch, regulation, exam_label,
+          file_type, sha256, byte_size, download_status, extraction_status,
+          files_found, pdfs_found, images_found, duplicates_found, unclassified_count, error_message)
+       values`,
+      archiveRows,
+    );
+    console.log("archives inserted:", insA);
+
+    const idRes = await client.query("select id, source_url, original_filename from public.archives");
+    const archiveIdByUrl = new Map(idRes.rows.map((r) => [r.source_url, r.id]));
+    const archiveIdByFile = new Map(idRes.rows.map((r) => [r.original_filename, r.id]));
+
+    // documents
+    const docRows = papers.map((p) => {
+      const notes =
+        p.reviewNotes && String(p.reviewNotes).trim()
+          ? String(p.reviewNotes).slice(0, 500)
+          : null;
+      return [
+        archiveIdByUrl.get(p.sourceUrl) || archiveIdByFile.get(p.archiveFilename) || null,
+        "question_paper",
+        str(p.originalFilename, "paper.pdf"),
+        p.sourcePdf || null,
+        p.sourcePageUrl || null,
+        str(p.downloadUrl || p.sourceUrl, ""),
+        null,
+        str(p.programme),
+        branchOf(p),
+        str(p.academicYear),
+        str(p.regulation),
+        str(p.studentYear),
+        str(p.semester),
+        str(p.examType),
+        p.subjectName || null,
+        p.subjectCode || null,
+        p.examDate || null,
+        p.title || null,
+        num(p.pageCount, Array.isArray(p.pages) ? p.pages.length : 0),
+        "",
+        0,
+        num(p.classificationConfidence, 0),
+        classificationOf(p),
+        notes,
+        "auto",
+      ];
+    });
+    const insD = await insertMany(
+      client,
+      `insert into public.documents
+         (archive_id, doc_kind, original_filename, archive_member_path, source_page_url,
+          source_url, r2_original_key, programme, branch, academic_year, regulation,
+          student_year, semester, exam_type, subject_name, subject_code, exam_date, title,
+          page_count, ocr_text, ocr_confidence, classification_confidence,
+          classification_status, conflict_notes, metadata_source)
+       values`,
+      docRows,
+    );
+    console.log("documents inserted:", insD);
+
+    // document_pages (URLs stored in r2_*_key columns; assets on GitHub Pages)
+    const pageRes = await client.query(
+      "select id, source_url from public.documents order by id",
+    );
+    const docIdByUrl = new Map(pageRes.rows.map((r) => [r.source_url, r.id]));
+    const pageRows = [];
+    for (const p of papers) {
+      const docId = docIdByUrl.get(str(p.downloadUrl || p.sourceUrl, ""));
+      if (!docId || !Array.isArray(p.pages)) continue;
+      for (const pg of p.pages) {
+        if (!pg.imageUrl) continue;
+        pageRows.push([
+          docId,
+          num(pg.pageNumber, pageRows.length + 1),
+          pg.imageUrl,
+          pg.thumbUrl || pg.imageUrl,
+          num(pg.width, null),
+          num(pg.height, null),
+        ]);
+      }
+    }
+    const insP = await insertMany(
+      client,
+      `insert into public.document_pages
+         (document_id, page_number, r2_image_key, r2_thumb_key, width, height)
+       values`,
+      pageRows,
+    );
+    console.log("document_pages inserted:", insP);
+
+    await client.query(
+      `insert into public.sync_runs
+         (trigger_source, status, archives_discovered, archives_downloaded, archives_extracted,
+          pdfs_extracted, papers_indexed, completed_at)
+       values ('catalogue-migration', 'completed', $1, $2, $2, $3, $4, now())`,
+      [archives.length, archives.length, insD, insD],
+    );
+
+    await client.query("COMMIT");
+    console.log("MIGRATION COMPLETE");
+  } catch (err) {
+    await client.query("ROLLBACK").catch(() => {});
+    console.error("MIGRATION FAILED:", String(err && err.message || err).slice(0, 400));
+    process.exitCode = 1;
+  } finally {
+    client.release();
+    await pool.end().catch(() => {});
+  }
+})();
