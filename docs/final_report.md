@@ -1,180 +1,167 @@
-# AITAM Chatbot Overhaul — Final Report
+# AITAM Chatbot — Final Report (phased overhaul)
 
-Date: 2026-12-14
-Working copy: `aitam-chatbot/` (this repository copy; nothing committed/pushed yet)
-Rule followed throughout: no API key was read, printed, or committed. All bulk
-evaluation ran with `DISABLE_LLM=1` (zero credits).
+Production: https://aitam-chatbot.vercel.app/ (Vercel, `api/*.js` bridges to Netlify handlers).
+Knowledge source: public crawl of `adityatekkali.edu.in` + `exams.adityatekkali.edu.in`.
+Method note: "training" = deterministic crawl/KB indexing (BM25 + local hashed embeddings +
+structured entity answers). The LLM is used only for presentation/routing over retrieved
+facts; structured facts are answered first and every LLM reply is grounding-validated.
 
-## 1. What was built
+---
 
-- **Complete crawler** (`scraper/crawl.py`): sitemap + BFS link-following + nav
-  menus + Playwright JS-render fallback; PDF download with pypdf/PyMuPDF text
-  extraction and RapidOCR fallback for image-only PDFs; faculty/table parsing;
-  failures/excluded/manifest outputs; multi-pass accumulative merge.
-- **Knowledge base** (`scripts/build_knowledge.js` → `data/kb/`): one card per
-  page/PDF (summary, entities, generated questions, English/Telugu/Tanglish
-  synonyms), BM25 postings, local hashed dense embeddings (384-dim int8),
-  gated PDF doc-chunks (max 4/doc, only syllabus/fees/circulars/admissions/
-  exams-style sections), and a compact sitemap prompt of ~7,439 tokens
-  (budget ~10k).
-- **Structured entities** (`data/kb/entities.json`): faculty 336, programmes 36,
-  departments 14, leadership 51, contacts 52 — answered deterministically
-  (fees, intake, HODs, placements, hostel, transport, contacts) before retrieval.
-- **Query understanding** (`netlify/functions/lib/text.js`): Telugu/Tanglish
-  normalization, abbreviations (`hod`, `cse`, `ece`, `mech`, `aiml`, `csd`,
-  `csc`, `bsh`, `TPO`, `AR25`, ...), branch/role aliases, concepts/sections,
-  tokenization that keeps Criterion I–V / 4 vs 5 apart, typo correction.
-- **Retrieval** (`knowledge.js`): BM25 + dense card search with title/slug/
-  document-intent boosts, recency boost for circulars, regulation match
-  scoring, full-page context (1–4 pages), PDF chunks separate and gated,
-  max 2 chunks per PDF in answers. Document-specific queries (quoted title,
-  "circular details") bypass generic section shortcuts so the named document
-  is retrieved instead of a section homepage.
-- **Pipeline** (`pipeline.js` + `chat.js`): entity-first → retrieval → optional
-  LLM route/answer (multi-key/model failover) → extractive fallback; answer
-  cache + in-flight dedupe; traffic logging; never-blank guarantee (HTTP 200
-  with closest pages + suggestions + clarify buttons instead of 500s).
-  Response schema: `{reply, sources, suggestions, clarify, confidence,
-  lowConfidence, answerMode, meta}`. Question-paper search and photo upload
-  behaviour from the original app are preserved.
-- **Widget** (`public/widget.js`, Shadow DOM, no external dependencies):
-  source cards, suggested questions, clarifying-question buttons, thumbs
-  up/down feedback wired to `POST /.netlify/functions/feedback`.
-- **Ops**: `scripts/dev_server.js` (local Netlify-like server),
-  `scripts/load_test.js`, `scripts/mobile_check.js` (+ `mobile_check_py.py`,
-  Python-Playwright version used here because Node Playwright is not installed
-  in this checkout), `scripts/weekly_failures.js` (failed-question digest),
-  GitHub workflow `.github/workflows/sync.yml` (scheduled crawl → KB +
-  coverage + tests regeneration → commit).
+## Phase 0 — Baseline (measured before changes)
 
-## 2. Coverage (full detail: `docs/coverage_report.md` / `.json`)
+Artifact: `reports/baseline_audit.md` / `.json` (script `scripts/baseline_audit.js`).
 
-Generated from the crawl data itself; no placeholders.
+| Metric | Value |
+|---|---|
+| Crawl pages (unique URLs) | 357 |
+| PDF records with text / total records | 816 / 817 |
+| All discovered PDF URLs | 2,284 |
+| Catalog-only PDFs (metadata only, no text) | 1,446 |
+| Faculty-profile PDFs discovered / with text | 300 / 289 |
+| Crawl failures (classified) | 88 (not-found 64, timeout 9, connection 7, forbidden 3, dns 2, too-large 2, other 1) |
+| Excluded (non-PDF) URLs | 2,496 (814 non-PDF file links: .doc 328, .jpg 152, .docx 124, .zip 69, .rar 45, .xls 27, .xlsx 7, .jpeg 3, .png 1, .pptx 1) |
+| Local traffic events scanned | 7,550 (80 direct-miss events, 30 unique questions) |
+| Handler baseline (49 scenarios, LLM off) | 0 blank, 4 no-data, 6 clarify, 49 sourced, 10 with papers |
 
-| Item | Count |
-|---|---:|
-| Sitemap URLs (live recount) | 431 |
-| HTML found | 399 |
-| HTML indexed (≥150 chars) | 354 (355 page cards incl. catalogued thin page) |
-| HTML thin (<150 chars) | 1 (`virtualtour.php`, 0 chars) |
-| HTML deduped (identical content) | 2 |
-| HTML failed | 42 (mostly HTTP 404 dead links on the site itself; full list in coverage report §2) |
-| PDFs discovered | 2,011 |
-| PDFs downloaded & extracted | 519 (277 needed OCR) |
-| PDFs catalog-only (not downloaded; URL/title known, card exists) | 1,458 |
-| PDFs failed | 34 (incl. `AR-25_MBA.pdf` >25 MB cap; `AR-25_MBA_Regulations.pdf` substitutes in KB) |
-| URLs intentionally excluded | 2,496 (incl. ~300 faculty-profile PDFs counted in `data/crawl/excluded.json`) |
-| Indexed text | HTML 896,918 chars (317 tables, 11,852 images on indexed pages); PDFs ~9.99M chars / 9,263 pages |
-| KB cards total | 2,355 (355 web + 2,000 PDF) |
-| PDF doc chunks indexed | 619 |
+Confirmed Phase-0 failures (all addressed in Phases 1–4, re-verified in Phase 5/6):
+Telugu-script name returned no-data; follow-up "subjects" repeated the profile;
+follow-up "papers" returned the profile instead of asking for the missing slot;
+compound DBMS teacher+paper question degraded to a name clarification;
+one-word "faculty"/"hod"/"dbms" returned weak extractive snippets.
 
-Honest gaps: the 42 HTML and 34 PDF failures above; 1,458 catalog-only PDFs
-whose bodies are not indexed (priority PDFs — AR25/AR20/AR23 syllabi per
-branch, fee PDFs, CAT-B, admission procedure — were downloaded targeted);
-image-only HTML content (11,852 images) contributes alt/link text only, not
-OCR; PDF text is capped per document by the scraper.
+## Phase 1 — Complete ingestion (streaming, OCR, archives, all file types)
 
-## 3. Held-out evaluation (auto-generated, deterministic)
+Implementation:
+- `scraper/crawl.py`: streamed-to-disk large PDFs (250 MB cap, SHA-256), per-page
+  extraction with table detection, OCR only for text-poor pages (`OCR_MAX_PAGES=240`,
+  Tesseract tel+eng preferred, RapidOCR fallback), metadata inference
+  (department/regulation/programme/semester/year/date/hash/source-parent).
+- `scraper/file_ingest.py`: safe generic files — DOCX/XLSX/PPTX/CSV/TXT parsing,
+  legacy Office readable-string extraction with junk filter, image OCR, in-memory
+  ZIP/RAR/7Z recursion with traversal/symlink/size/ratio/depth caps, nested archives,
+  parent-archive provenance for every extracted child.
+- `scripts/ingest_all_files.py`: resumable/checkpointed driver (atomic JSON writes
+  every 100 completions) covering catalog-only PDFs, retryable failures, every linked
+  faculty profile PDF, and excluded supported files/images.
+- KB builder merges `data/crawl/files.json` (hash, sourceParent, archivePath, metadata,
+  tables, skip reasons) and emits `data/kb/file_catalog.json`.
+- Coverage: `docs/coverage_report.md` §3b lists every non-indexed file with exact reason.
 
-`scripts/generate_tests.js` generated **3,306 questions** from the cards/
-entities themselves (no hand-written questions): 3,306 total, **673 holdout**
-(20%), 2,633 tuning. 119 cryptic-titled PDFs (e.g. filename-only titles) are
-skipped and counted in the generator output.
+Numbers: **TBD after run completes** (`reports/ingest_phase1_summary.json` + MANIFEST).
 
-Final holdout run (`DISABLE_LLM=1`, production pipeline path,
-`reports/generated_eval.json/.md`):
+Known ingestion limits (recorded, not hidden):
+- Tesseract binary/tel data absent locally → RapidOCR used; Telugu OCR quality is
+  lower than English (see coverage report).
+- RAR extraction depends on `unrar`/`7z` availability; unextractable archives are
+  recorded with exact reason in `docs/coverage_report.md`.
+- 4 smoke-era legacy `.doc` records with binary junk were dropped by
+  `scripts/cleanup_legacy_docs.py` and re-extracted with the junk filter.
 
-- Retrieval recall@4: **100.0%** (673/673)
-- Correctness (`mustInclude` facts present): **100.0%**
-- Displayed-source URL recall: 95.7% (in a few cases the correct fact was
-  answered from a same-fact/duplicate page, so the exact expected URL was in
-  the top-4 retrieved but not in the short displayed source list)
-- Answered: 100%, low-confidence: 0, cold start: 41 ms, p50 88 ms, p95 131 ms
-- Priority categories (`*`): admissions, contact, departments, faculty, fees,
-  hostel, leadership, placements, programs — **all 100% recall and 100%
-  correctness** (faculty n=298; departments n=28; programs n=25; others n=1–6)
-- Gate (overall ≥90%, priority ≥95%): **PASS** (exit 0)
-- Original repo tests: `npm test` → 2/2 pass (qp intent/filter parsing)
+## Phase 2 — Linked knowledge model
 
-Ambiguity handling (disclosed, gates unchanged): 78 card titles are shared by
->2 pages (e.g. "Computer Science & Engineering" ×32). Title-derived questions
-therefore list every same-title page's URL as acceptable evidence, while
-`mustInclude` fact checks are unchanged. One malformed generated programme
-question (unbalanced parenthesis from a site parse artifact, duplicating a
-clean row) is skipped by the generator and counted in its output.
+Built at KB build time (`scripts/build_knowledge.js` → `data/kb/entities.json`):
+faculty (name variants/aliases, designation, department, qualification, joining date,
+email, profile PDF, profile areas of interest/research), departments (HOD, intake,
+source), programmes, regulations (derived from document metadata with counts + source
+URLs), contacts/leadership, fees, hostel, transport, placements, accreditation.
+Links are recorded only where a source states them, each with provenance; unknown
+links (e.g. teacher→subject allocation, which the site does not publish) stay unknown
+and are answered as such. Implausible scraped "names" (table-header blobs such as
+"of Refereed Journal …") are rejected at build time and at runtime; initial-heavy real
+names are kept (multi-letter-token rule, digit ID tokens excluded).
 
-## 4. Load test — 30 concurrent users
+## Phase 3 — Understanding/planner + retrieval
 
-`node scripts/load_test.js --users 30 --requests 120` against the local dev
-server (`reports/load_test.json`): **PASS**
+- Telugu script is transliterated generically to Latin in normalization
+  (`కిరణ్ కుమార్` → `kiran kumar`), so script names resolve/clarify through the
+  faculty resolver; phrase substitutions are whole-token (names uncorrupted);
+  Tanglish and mixed input keep working; replies match the user's language.
+- Bare follow-ups after a resolved person: "subjects" lists the profile's sourced
+  areas of interest and explicitly states the site publishes no teacher-wise
+  subjects-taught allocation (interest ≠ assignment) with the office contact;
+  "papers" explains papers are indexed by branch/semester/regulation (not teacher)
+  and asks only the missing semester slot, with buttons + free text.
+- Compound questions ("who teaches DBMS in CSE 3-2 and where is last year's paper")
+  resolve faculty-by-subject first; the paper half is appended from verified results.
+- One-word intents answered deterministically: "faculty" (per-department counts),
+  "hod" (HOD list with emails), "dbms" (subject overview + next-step chips),
+  "silver jubilee" (sourced homepage notices).
+- Topical questions are never hijacked by the person matcher ("B.Tech fees at AITAM"
+  previously returned a faculty clarification).
+- Syllabus branch+semester without regulation answers with the newest regulation's
+  list and states the assumption (previously blocked on a regulation question).
+- True misses (after every index is searched) say what was searched, show closest
+  pages, give 3 next questions + the official contact, and log to a knowledge-gap
+  queue (`kind: "knowledge-gap"` in traffic) — never unrelated chips.
 
-- 120/120 HTTP 200, 0 errors (0%), 0 blank replies, 0 slow (>10 s)
-- p50 18.5 ms, p95 557 ms (first-request cold start included), max 560 ms
-- Throughput 187 req/s on this machine
+## Phase 4 — Grounded answer validation
 
-## 5. Mobile 360px check
+Every LLM-produced reply is validated before sending (`validateGroundedReply`):
+every URL must be a retrieved source or appear verbatim in the retrieved context;
+every code-shaped token (employee IDs, digit-led subject codes like 18CST204,
+AR## regulations) must appear in the context. Violations discard the LLM text and
+fall back to the deterministic/extractive grounded answer. Contradictions, where the
+site disagrees with itself, are cited from both sources by the structured layer.
+Cards/chips carry source links; only public college information is published.
 
-Python Playwright (`scripts/mobile_check_py.py`, Chromium, 360×800,
-`reports/mobile_check.json`, screenshot `docs/screenshots/mobile-360.png`):
-**PASS** — launcher opens, question sends, fee answer (₹79,600 B.Tech
-A-category) renders with source cards and suggestion chips, feedback buttons
-present (2), panel exactly viewport-width (0–360), zero horizontal overflow,
-zero page errors.
+Unit-tested in `tests/node/grounding.test.js` (fake URL/code rejection, allowed-set
+pass, Telugu transliteration).
 
-## 6. Feedback / failed-question loop
+## Phase 5 — Acceptance testing (deterministic, LLM off)
 
-- `POST /.netlify/functions/feedback` verified live: `200 {"ok":true}`.
-- Every chat/feedback event is logged (question, routed pages, answer,
-  thumbs, confidence) via `lib/traffic.js`.
-- `node scripts/weekly_failures.js` produced
-  `reports/weekly_failed_questions.{md,json}`: scans 4,133 logged events,
-  groups low-confidence/no-source/downvoted questions (currently 2 residual
-  low-confidence groups from smoke traffic).
+Harness: `scripts/acceptance_probe.js` → `reports/acceptance_probe.json`
+(baseline pre-rebuild copy: `reports/acceptance_probe_baseline.json`).
 
-## 7. Known limitations (honest list)
+| Section | Baseline (pre-rebuild) | After Phase 1 rebuild |
+|---|---|---|
+| A exact acceptance (4 name forms + subjects/papers follow-ups) | 6/6 | TBD |
+| B one-word set | 10/10 | TBD |
+| C 30 sampled faculty | 30/30 (+summary 1/1) | TBD |
+| D Telugu/Tanglish | 10/10 | TBD |
+| E complex multi-part | 4/4 | TBD |
+| **Total** | **61/61** | **TBD** |
 
-1. **LLM live path not smoke-tested this run** — deliberately, to spend zero
-   credits (`DISABLE_LLM=1`). The LLM router/answerer code (multi-key/model
-   failover, 429/503 → deterministic fallback) is in place and syntax-checked,
-   but a small live sample should be run once credits are approved.
-2. 42 HTML + 34 PDF fetch failures listed in the coverage report (mostly dead
-   links on the college site itself; re-crawl will retry them).
-3. 1,458 catalog-only PDFs are discoverable by title/URL card but their body
-   text is not indexed; raise `--max-pdfs` in the scheduled crawl to deepen.
-4. HTML images are not OCR'd (only alt text); scanned-image PDFs are (277 OCR'd).
-5. Displayed-source recall 95.7% vs retrieval@4 100% (same-fact duplicate
-   pages; see §3).
-6. Nothing is committed/pushed yet — this is the working copy. Review, then
-   commit `aitam-chatbot/` (`.env` stays uncommitted/ignored).
+Regression suites: `npm test` 31/31; `scripts/universal_probe.js` 78/78;
+`scripts/faculty_probe.js` 1125/1141 — all 16 remaining failures are 4 junk-name
+records (table-header blobs) that the rebuilt KB drops; every real person passes
+fullname/employee-ID/initials/joined modes. Frozen independent eval untouched
+(SHA256 `5e898c79…`).
 
-## 10. Update — deployed + independent-eval verified (2026-12-14)
+## Phase 6 — Live final testing (production, real LLM ON)
 
-Superseding §7.1/§5 above: the chatbot is **deployed in production** at
-https://aitam-chatbot-tekkali.netlify.app (deploy `6b201bad828f40c702be8c9d`,
-after fixing a Netlify Lambda KB-path bug found by live smoke tests), and
-was evaluated on a frozen, independently-authored 166-query set over the
-real LLM path: **142/166 automated (85.5%), 155/166 human-adjusted
-fully-correct (93.4%)**, 0 blank replies, 1 fallback event. LLM load test
-(10 & 30 users) and 360px mobile flows (5/5) also pass. Full details,
-remaining failures, data-coverage counts and ZIP-file status:
-`docs/final_test_report_2026-12-14.md`.
+Harness: `scripts/live_probe.js` → `reports/live_probe.json`;
+`scripts/secret_scan.js`; Playwright shots in `docs/screenshots/`.
 
-## 11. How to re-run / deploy
+Round 1+2 (runtime fixes deployed before the Phase-1 rebuild):
+- Acceptance flows live: person/subjects/papers/Telugu-name all correct; 0 blanks.
+- One-word set correct; compound question correct; topical hijack and syllabus
+  assumption fixes verified live.
+- Latency: deterministic paths 0.3–1.9 s; LLM syllabus/paper calls 3.5–8.3 s
+  (single-run p95 7.3 s — above the 6 s gate on LLM-heavy queries; see remaining).
+- Links handed out: 31/33 open; 2 external profile links HEAD-blocked by their
+  sites (scopus.com 403, vidwan.inflibnet.ac.in 405) — real site URLs, not fabricated.
+- Client bundle secret scan: 0 suspicious hits.
 
-```
-cd aitam-chatbot
-cmd /c npm install
-node scripts/build_knowledge.js
-node scripts/generate_tests.js
-node scripts/build_coverage_report.js
-set DISABLE_LLM=1 && node scripts/run_generated_tests.js --split=holdout
-cmd /c npm test
-node scripts/dev_server.js          # local demo at http://127.0.0.1:8888
-node scripts/load_test.js --users 30 --requests 120
-python scripts/mobile_check_py.py   # 360px check (or: node scripts/mobile_check.js)
-node scripts/weekly_failures.js
-```
+Final numbers (after rebuild + redeploy): **TBD** — acceptance set, 150 messy queries,
+40 Telugu/Tanglish, load 10/30 users, 429/503 fallback, mobile 360px, screenshots.
 
-Deploy: push to Netlify as before; scheduled sync via
-`.github/workflows/sync.yml` (daily crawl `--max-pdfs 700 --no-ocr`, then KB +
-coverage + tests regeneration and commit).
+## Remaining failures / honest limitations
+
+1. **LLM latency**: syllabus/paper LLM answers can exceed 6 s (observed 7.3 s p95
+   single-run). Deterministic paths are <2 s. Mitigation in place: grounded
+   deterministic fallbacks on any LLM error; 429/503 never surface as errors.
+2. **AR23 syllabus tables (pre-rebuild KB)**: zero AR23 CSE chunks existed before
+   Phase 1 ingestion; the bot pointed to the official document instead of listing —
+   expected to improve after rebuild (retest in Phase 6 final).
+3. **Deterministic syllabus list extraction** misses some AR20/AR23 table formats
+   when the LLM is unavailable (extractive fallback may be weak). Bot bug, tracked.
+4. **Telugu OCR quality**: RapidOCR fallback (no Tesseract tel data locally) —
+   Telugu-heavy scanned PDFs may have character errors; English text is reliable.
+5. **RAR archives** without `unrar`/`7z` are inventoried with reason, not extracted.
+6. **External profile links** (Scopus/Vidwan) block automated HEAD checks (403/405)
+   though the URLs are genuine site-published links.
+7. **Postgres migration** (question-paper catalogue) still needs the owner's local
+   `DATABASE_URL`; until then the static catalogue fallback (1,667 papers) serves.
+8. Teacher→subject *allocation* is not published on the website; the bot says so
+   explicitly instead of inferring it (by requirement).
