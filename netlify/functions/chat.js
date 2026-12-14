@@ -513,7 +513,11 @@ async function handleSyllabusIntent(text, prevText) {
   // Regulation options come from the indexed catalogue for this exact
   // branch + year/semester (newest first), not from incidental card text.
   // An explicit all-years request covers every regulation's documents, so
-  // do not block it with a regulation question either.
+  // do not block it with a regulation question either. When the student
+  // gave branch + year/semester but no regulation, answer with the NEWEST
+  // regulation's list and state the assumption explicitly (instead of
+  // blocking on an extra question); they can ask for another regulation.
+  let assumedRegulation = "";
   if (!filters.regulation && !allYearsRequested) {
     const regCounts = new Map();
     try {
@@ -535,15 +539,8 @@ async function handleSyllabusIntent(text, prevText) {
       (a, b) => parseInt(b.slice(2), 10) - parseInt(a.slice(2), 10),
     );
     if (regs.length >= 2) {
-      return {
-        clarify: {
-          question: `Which regulation for ${filters.branch}${ysDigit ? ` ${ysDigit}` : ""}?`,
-          buttons: regs.slice(0, 4).map((reg) => ({
-            label: reg,
-            value: syllabusValue([filters.branch, ysDigit, reg, "syllabus"]),
-          })),
-        },
-      };
+      assumedRegulation = regs[0];
+      filters.regulation = regs[0];
     }
   }
 
@@ -722,6 +719,9 @@ async function handleSyllabusIntent(text, prevText) {
     }
   }
   const scope = [filters.branch, ysDigit, filters.regulation].filter(Boolean).join(" ");
+  const assumeNote = assumedRegulation
+    ? `\n\nNote: you did not specify a regulation, so this shows the ${assumedRegulation} subjects (the latest regulation available for this semester). If you are under a different regulation, ask for it by number (e.g. "${filters.branch} ${ysDigit} AR20 syllabus").`
+    : "";
   return {
     extraContext:
       `SYLLABUS LOOKUP (${scope}):\n${ctx}\n` +
@@ -730,9 +730,12 @@ async function handleSyllabusIntent(text, prevText) {
         : "Instructions: list the subjects for exactly this branch/year/semester" +
           (filters.regulation ? " and regulation" : "") +
           " from the syllabus text above, including each subject's course code from the table in parentheses. Keep to that semester only; do not mix other years or regulations. ") +
+      (assumedRegulation
+        ? `The student did not name a regulation; the ${assumedRegulation} list is shown. State this assumption in one short sentence at the start (e.g. "Showing the latest regulation (${assumedRegulation}) subjects:"). `
+        : "") +
       "If the text does not contain that semester's subject table, say the detailed list is in the official syllabus document and share its link.",
     sources: syllabusSources,
-    directReply: directReply || null,
+    directReply: directReply ? directReply + assumeNote : null,
   };
 }
 

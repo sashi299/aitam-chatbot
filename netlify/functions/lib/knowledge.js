@@ -914,6 +914,17 @@ function resolveEntities(core, nq, raw, pages, opts) {
   // 1. A person's name / employee ID in the faculty directory.
   const fc = facultyCandidates(entities, nq, raw);
 
+  // Topical questions ("B.Tech fees at AITAM") must not be hijacked by the
+  // person matcher (the token "b" matches every B-initial faculty member).
+  // Yield to the topical entity steps unless an honorific or an ID-shaped
+  // token signals a person query. Bare follow-ups are unaffected.
+  const topicalQuery = /\b(fees?|hostel|transport|placements?|admissions?|intake|seats?|library|timetable|syllabus|curriculum|scholarships?|canteen|cafeteria|bus)\b/i.test(
+    norm(raw)
+  );
+  const honorificCue = norm(raw).split(" ").some((t) => NAME_HONORIFICS.has(t));
+  const codeCue = (norm(raw).match(/\b[a-z0-9]{7,}\b/g) || []).some((t) => /\d/.test(t) && /[a-z]/.test(t));
+  const personIntent = !topicalQuery || honorificCue || codeCue;
+
   // 0. Bare follow-ups after a resolved person ("subjects" / "papers"):
   // answer the follow-up itself instead of repeating the profile. Subjects
   // are answered only from what the official profile states, with the
@@ -961,7 +972,7 @@ function resolveEntities(core, nq, raw, pages, opts) {
       facts: fac,
     };
   }
-  if (fc.top && fc.unique) {
+  if (personIntent && fc.top && fc.unique) {
     const fac = fc.top.f;
     if (fac.profileUrl) addSource(null, fac.profileUrl, `${fac.name} — faculty profile`);
     addSource(fac.sourceId, fac.sourceUrl, `Faculty — ${deptLabel(fac.department)}`);
@@ -976,7 +987,7 @@ function resolveEntities(core, nq, raw, pages, opts) {
   // Ambiguous short name: several people genuinely match. Ask the student to
   // pick one (buttons carry employee IDs / full names from the directory)
   // instead of silently returning a possibly-wrong person or "not available".
-  if (fc.candidates.length && fc.top && !fc.employee) {
+  if (personIntent && fc.candidates.length && fc.top && !fc.employee) {
     const near = fc.candidates
       .filter((c) => c.score >= Math.max(4, fc.top.score - 2.5) || c.weighted >= fc.top.weighted - 1)
       .slice(0, 6);
