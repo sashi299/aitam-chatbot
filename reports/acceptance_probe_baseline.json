@@ -1,0 +1,402 @@
+{
+  "generatedAt": "2026-12-14T22:37:32.359Z",
+  "deterministic": true,
+  "llmEnabled": false,
+  "totalPass": 61,
+  "totalAll": 61,
+  "bySection": {
+    "A-acceptance": {
+      "pass": 6,
+      "total": 6
+    },
+    "B-oneword": {
+      "pass": 10,
+      "total": 10
+    },
+    "C-faculty30": {
+      "pass": 30,
+      "total": 30
+    },
+    "C-faculty30-summary": {
+      "pass": 1,
+      "total": 1
+    },
+    "D-telugu": {
+      "pass": 10,
+      "total": 10
+    },
+    "E-complex": {
+      "pass": 4,
+      "total": 4
+    }
+  },
+  "failures": [],
+  "results": [
+    {
+      "section": "A-acceptance",
+      "name": "dr b kiran kumar",
+      "ok": true,
+      "detail": "mode=entity resolved=true clarified=false"
+    },
+    {
+      "section": "A-acceptance",
+      "name": "kiran kumar sir",
+      "ok": true,
+      "detail": "mode=clarify resolved=false clarified=true"
+    },
+    {
+      "section": "A-acceptance",
+      "name": "B Kiran Kumar cse",
+      "ok": true,
+      "detail": "mode=entity resolved=true clarified=false"
+    },
+    {
+      "section": "A-acceptance",
+      "name": "కిరణ్ కుమార్",
+      "ok": true,
+      "detail": "mode=clarify resolved=false clarified=true"
+    },
+    {
+      "section": "A-acceptance",
+      "name": "follow-up: subjects",
+      "ok": true,
+      "detail": "mode=entity areas=true honest=true"
+    },
+    {
+      "section": "A-acceptance",
+      "name": "follow-up: papers",
+      "ok": true,
+      "detail": "mode=clarify asksSlot=true reply=Question papers on the AITAM site are indexed by branch/semester/regulation — they are not linked to individual teachers"
+    },
+    {
+      "section": "B-oneword",
+      "name": "faculty",
+      "ok": true,
+      "detail": "mode=entity sources=3 papers=0"
+    },
+    {
+      "section": "B-oneword",
+      "name": "hod",
+      "ok": true,
+      "detail": "mode=entity sources=3 papers=0"
+    },
+    {
+      "section": "B-oneword",
+      "name": "fos question papers",
+      "ok": true,
+      "detail": "mode=papers-direct sources=1 papers=1"
+    },
+    {
+      "section": "B-oneword",
+      "name": "dbms",
+      "ok": true,
+      "detail": "mode=entity sources=3 papers=0"
+    },
+    {
+      "section": "B-oneword",
+      "name": "principal",
+      "ok": true,
+      "detail": "mode=entity sources=1 papers=0"
+    },
+    {
+      "section": "B-oneword",
+      "name": "fees",
+      "ok": true,
+      "detail": "mode=entity sources=3 papers=0"
+    },
+    {
+      "section": "B-oneword",
+      "name": "hostel",
+      "ok": true,
+      "detail": "mode=entity sources=1 papers=0"
+    },
+    {
+      "section": "B-oneword",
+      "name": "bus",
+      "ok": true,
+      "detail": "mode=entity sources=3 papers=0"
+    },
+    {
+      "section": "B-oneword",
+      "name": "placements",
+      "ok": true,
+      "detail": "mode=entity sources=3 papers=0"
+    },
+    {
+      "section": "B-oneword",
+      "name": "silver jubilee",
+      "ok": true,
+      "detail": "mode=entity sources=1 papers=0"
+    },
+    {
+      "section": "C-faculty30",
+      "name": "MURAPALA PAVITRA",
+      "ok": true,
+      "detail": "mode=entity dept=csc"
+    },
+    {
+      "section": "C-faculty30",
+      "name": "B.Usha Rani AITAM",
+      "ok": true,
+      "detail": "mode=entity dept=it"
+    },
+    {
+      "section": "C-faculty30",
+      "name": "Varanasi Chinmoy",
+      "ok": true,
+      "detail": "mode=entity dept=bsh"
+    },
+    {
+      "section": "C-faculty30",
+      "name": "Dr.Seetha Ram Karanamu",
+      "ok": true,
+      "detail": "mode=entity dept=bsh"
+    },
+    {
+      "section": "C-faculty30",
+      "name": "Salina Pooja",
+      "ok": true,
+      "detail": "mode=entity dept=ece"
+    },
+    {
+      "section": "C-faculty30",
+      "name": "V. Jyotsna Devi",
+      "ok": true,
+      "detail": "mode=entity dept=it"
+    },
+    {
+      "section": "C-faculty30",
+      "name": "Dr.Goddu Ramakrishna",
+      "ok": true,
+      "detail": "mode=entity dept=cse"
+    },
+    {
+      "section": "C-faculty30",
+      "name": "Dr. M.V.B.Chandrasekhar",
+      "ok": true,
+      "detail": "mode=entity dept=csm"
+    },
+    {
+      "section": "C-faculty30",
+      "name": "Dr. SANAPALA UMAMAHESWARARAO",
+      "ok": true,
+      "detail": "mode=entity dept=ece"
+    },
+    {
+      "section": "C-faculty30",
+      "name": "Sri R.Pavan Kumar",
+      "ok": true,
+      "detail": "mode=entity dept=mech"
+    },
+    {
+      "section": "C-faculty30",
+      "name": "Kancharana ChandraMouli",
+      "ok": true,
+      "detail": "mode=entity dept=it"
+    },
+    {
+      "section": "C-faculty30",
+      "name": "Chinta Chandra Sekhar",
+      "ok": true,
+      "detail": "mode=entity dept=it"
+    },
+    {
+      "section": "C-faculty30",
+      "name": "Surya Pavan Kumar Gudla",
+      "ok": true,
+      "detail": "mode=entity dept=cse"
+    },
+    {
+      "section": "C-faculty30",
+      "name": "P.Anjaneyulu",
+      "ok": true,
+      "detail": "mode=entity dept=cse"
+    },
+    {
+      "section": "C-faculty30",
+      "name": "Srinivasa Rao Pathangi",
+      "ok": true,
+      "detail": "mode=entity dept=bca"
+    },
+    {
+      "section": "C-faculty30",
+      "name": "Ch.Suneetha",
+      "ok": true,
+      "detail": "mode=entity dept=cse"
+    },
+    {
+      "section": "C-faculty30",
+      "name": "Dr. B. BELLANA GANESH",
+      "ok": true,
+      "detail": "mode=entity dept=civil"
+    },
+    {
+      "section": "C-faculty30",
+      "name": "Dr. G.S.S.S.S.V. Krishna Mohan",
+      "ok": true,
+      "detail": "mode=entity dept=ece"
+    },
+    {
+      "section": "C-faculty30",
+      "name": "K. Krishna",
+      "ok": true,
+      "detail": "mode=entity dept=civil"
+    },
+    {
+      "section": "C-faculty30",
+      "name": "Sri.A.Venuprabhakar",
+      "ok": true,
+      "detail": "mode=entity dept=mca"
+    },
+    {
+      "section": "C-faculty30",
+      "name": "Dr. HARI PRASAD SAMPATI RAO",
+      "ok": true,
+      "detail": "mode=entity dept=bsh"
+    },
+    {
+      "section": "C-faculty30",
+      "name": "Bendalam Vijay",
+      "ok": true,
+      "detail": "mode=entity dept=cse"
+    },
+    {
+      "section": "C-faculty30",
+      "name": "Dr. Rana Mondal",
+      "ok": true,
+      "detail": "mode=entity dept=bsh"
+    },
+    {
+      "section": "C-faculty30",
+      "name": "N. Sowjanya",
+      "ok": true,
+      "detail": "mode=entity dept=eee"
+    },
+    {
+      "section": "C-faculty30",
+      "name": "Dr.G.VASANTI",
+      "ok": true,
+      "detail": "mode=entity dept=bsh"
+    },
+    {
+      "section": "C-faculty30",
+      "name": "Dr. Gunavardhana Naidu Tulugu",
+      "ok": true,
+      "detail": "mode=entity dept=bsh"
+    },
+    {
+      "section": "C-faculty30",
+      "name": "Sri P.Ramakrishna",
+      "ok": true,
+      "detail": "mode=clarify dept=it"
+    },
+    {
+      "section": "C-faculty30",
+      "name": "Dr. Rupesh Naik",
+      "ok": true,
+      "detail": "mode=entity dept=cse"
+    },
+    {
+      "section": "C-faculty30",
+      "name": "Mr. Konni Sharath",
+      "ok": true,
+      "detail": "mode=entity dept=bsh"
+    },
+    {
+      "section": "C-faculty30",
+      "name": "Mrs. Jalumuru Gajalakshmi",
+      "ok": true,
+      "detail": "mode=entity dept=bsh"
+    },
+    {
+      "section": "C-faculty30-summary",
+      "name": "30/30 sampled faculty resolve or clarify to self",
+      "ok": true,
+      "detail": "30/30"
+    },
+    {
+      "section": "D-telugu",
+      "name": "fees entha",
+      "ok": true,
+      "detail": "mode=entity"
+    },
+    {
+      "section": "D-telugu",
+      "name": "hostel gurinchi cheppu",
+      "ok": true,
+      "detail": "mode=entity"
+    },
+    {
+      "section": "D-telugu",
+      "name": "cse hod evaru",
+      "ok": true,
+      "detail": "mode=entity"
+    },
+    {
+      "section": "D-telugu",
+      "name": "dbms question papers kavali",
+      "ok": true,
+      "detail": "mode=papers-direct"
+    },
+    {
+      "section": "D-telugu",
+      "name": "principal evaru",
+      "ok": true,
+      "detail": "mode=entity"
+    },
+    {
+      "section": "D-telugu",
+      "name": "bus timings",
+      "ok": true,
+      "detail": "mode=entity"
+    },
+    {
+      "section": "D-telugu",
+      "name": "placements gurinchi",
+      "ok": true,
+      "detail": "mode=entity"
+    },
+    {
+      "section": "D-telugu",
+      "name": "కిరణ్ కుమార్ సార్",
+      "ok": true,
+      "detail": "mode=clarify"
+    },
+    {
+      "section": "D-telugu",
+      "name": "ఫీజు ఎంత",
+      "ok": true,
+      "detail": "mode=entity"
+    },
+    {
+      "section": "D-telugu",
+      "name": "హాస్టల్ సౌకర్యాలు",
+      "ok": true,
+      "detail": "mode=entity"
+    },
+    {
+      "section": "E-complex",
+      "name": "who teaches DBMS in CSE 3-2 and where is last year paper",
+      "ok": true,
+      "detail": "mode=entity papers=6 sources=3"
+    },
+    {
+      "section": "E-complex",
+      "name": "CSE 3-2 DBMS previous papers and syllabus units",
+      "ok": true,
+      "detail": "mode=syllabus-direct papers=6 sources=1"
+    },
+    {
+      "section": "E-complex",
+      "name": "principal email and CSE HOD email",
+      "ok": true,
+      "detail": "mode=entity papers=0 sources=1"
+    },
+    {
+      "section": "E-complex",
+      "name": "show me the CSE faculty list and the HOD",
+      "ok": true,
+      "detail": "mode=entity papers=0 sources=3"
+    }
+  ]
+}
