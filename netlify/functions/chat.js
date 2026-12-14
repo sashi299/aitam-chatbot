@@ -974,6 +974,47 @@ exports.handler = async (event) => {
         result.clarify = null;
       }
 
+      // LLM answers that merely ask "which regulation/year/branch?" despite
+      // grounded syllabus context (e.g. "all 4 years CSE syllabus") are
+      // replaced with the deterministic subject list. Genuine clarify
+      // overrides above already handled the missing-filter cases.
+      if (
+        syllabusDirectReply &&
+        !clarifyOverride &&
+        !subjectCodeDirect &&
+        !fallbackModes.includes(result.answerMode) &&
+        result.answerMode !== "syllabus-direct" &&
+        /\bwhich\s+(regulation|year|branch|semester)\b/i.test(result.reply || "")
+      ) {
+        result.reply = syllabusDirectReply;
+        result.answerMode = "syllabus-direct";
+        result.confidence = 0.8;
+        result.lowConfidence = false;
+        result.clarify = null;
+      }
+
+      // Paper answers cite the papers themselves, not unrelated retrieval
+      // hits that happen to share vocabulary (e.g. research-paper PDFs).
+      if (
+        papers.length &&
+        !clarifyOverride &&
+        !subjectCodeDirect &&
+        !syllabusSources &&
+        ["llm", "entity-llm"].includes(result.answerMode)
+      ) {
+        const paperSources = papers
+          .slice(0, 3)
+          .map((p) => ({
+            title: `${p.subjectName || "Question paper"}${p.subjectCode ? ` (${p.subjectCode})` : ""}`,
+            url: p.downloadUrl || p.sourceUrl || "",
+          }))
+          .filter((s) => s.url);
+        const currentUrls = new Set((result.sources || []).map((s) => s.url));
+        if (paperSources.length && !paperSources.some((s) => currentUrls.has(s.url))) {
+          result.sources = paperSources;
+        }
+      }
+
       if (papers.length && !clarifyOverride && !subjectCodeDirect) {
         result.papers = papers;
         // Catalog-fallback hits are already listed by the LLM from the
