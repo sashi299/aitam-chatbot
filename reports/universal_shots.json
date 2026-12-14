@@ -1,0 +1,40 @@
+{
+  "base": "https://aitam-chatbot.vercel.app/",
+  "steps": {
+    "desktop_launcher": true,
+    "desktop_paper_cards": 4,
+    "desktop_viewer": {
+      "ok": true,
+      "w": 1000,
+      "counter": "Page 1 / 1"
+    },
+    "mobile_launcher": true,
+    "mobile_clarify_buttons": [
+      "ECE",
+      "CIVIL",
+      "EEE",
+      "MECH",
+      "CSE",
+      "MBA"
+    ],
+    "mobile_clarify_click_cse": true,
+    "mobile_paper_cards_after_clarify": 6,
+    "mobile_no_overflow": true,
+    "mobile_syllabus_clarify_buttons": [
+      "ECE",
+      "CIVIL",
+      "EEE",
+      "MECH",
+      "CSE",
+      "MBA",
+      "AR25",
+      "AR23",
+      "AR22",
+      "AR20"
+    ],
+    "mobile_syllabus_click_ar25": true,
+    "mobile_syllabus_answer_ok": true
+  },
+  "pageErrors": [],
+  "ok": true
+}

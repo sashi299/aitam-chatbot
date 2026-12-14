@@ -1,0 +1,574 @@
+{
+  "inventory": {
+    "papers": 1667,
+    "archives": 46,
+    "branches": [
+      "BBA",
+      "BCA",
+      "CIVIL",
+      "CSC",
+      "CSD",
+      "CSE",
+      "CSM",
+      "ECE",
+      "EEE",
+      "IT",
+      "M.TECH",
+      "MBA",
+      "MCA",
+      "MECH"
+    ],
+    "programmes": [
+      "B.Tech",
+      "BBA",
+      "BCA",
+      "M.Tech",
+      "MBA",
+      "MCA"
+    ],
+    "regulations": [
+      "AR13",
+      "AR16",
+      "AR18",
+      "AR19",
+      "AR20",
+      "AR22",
+      "AR23",
+      "AR24",
+      "AR25"
+    ],
+    "studentYears": [
+      "I",
+      "II",
+      "III",
+      "IV",
+      "unknown"
+    ],
+    "semesters": [
+      "I",
+      "II",
+      "unknown"
+    ],
+    "academicYears": [
+      "2013-14",
+      "2014-15",
+      "2015-16",
+      "2016-17",
+      "2017-18",
+      "2018-19",
+      "2019-20",
+      "2020-21",
+      "2021-22",
+      "2022-23",
+      "2023-24",
+      "2024-25",
+      "2025-26",
+      "2026-27",
+      "unknown"
+    ],
+    "subjectsWithCodes": 1664,
+    "papersWithPages": 1667
+  },
+  "byKind": {
+    "paper-english": {
+      "pass": 14,
+      "fail": 0,
+      "failures": []
+    },
+    "paper-tanglish": {
+      "pass": 14,
+      "fail": 0,
+      "failures": []
+    },
+    "paper-shorthand": {
+      "pass": 14,
+      "fail": 0,
+      "failures": []
+    },
+    "subject-code": {
+      "pass": 14,
+      "fail": 0,
+      "failures": []
+    },
+    "broad-clarify": {
+      "pass": 8,
+      "fail": 0,
+      "failures": []
+    },
+    "syllabus": {
+      "pass": 14,
+      "fail": 0,
+      "failures": []
+    }
+  },
+  "results": [
+    {
+      "kind": "paper-english",
+      "query": "BUSINESS STATISTICS question paper",
+      "pass": true,
+      "detail": "branch=BBA target=25BBA1009 got=1"
+    },
+    {
+      "kind": "paper-tanglish",
+      "query": "BUSINESS paper kavali",
+      "pass": true,
+      "detail": "branch=BBA target=25BBA1009 got=6"
+    },
+    {
+      "kind": "paper-shorthand",
+      "query": "2026 BUSINESS STATISTICS BBA 1-2",
+      "pass": true,
+      "detail": "branch=BBA target=25BBA1009 got=1"
+    },
+    {
+      "kind": "subject-code",
+      "query": "What is the subject code for BUSINESS STATISTICS?",
+      "pass": true,
+      "detail": "branch=BBA target=25BBA1009"
+    },
+    {
+      "kind": "paper-english",
+      "query": "BUSINESS ORGANIZATION question paper",
+      "pass": true,
+      "detail": "branch=BCA target=25BCA1008 got=1"
+    },
+    {
+      "kind": "paper-tanglish",
+      "query": "BUSINESS paper kavali",
+      "pass": true,
+      "detail": "branch=BCA target=25BCA1008 got=6"
+    },
+    {
+      "kind": "paper-shorthand",
+      "query": "2026 BUSINESS ORGANIZATION BCA 1-2",
+      "pass": true,
+      "detail": "branch=BCA target=25BCA1008 got=1"
+    },
+    {
+      "kind": "subject-code",
+      "query": "What is the subject code for BUSINESS ORGANIZATION?",
+      "pass": true,
+      "detail": "branch=BCA target=25BCA1008"
+    },
+    {
+      "kind": "paper-english",
+      "query": "BUILDING MATERIALS AND question paper",
+      "pass": true,
+      "detail": "branch=CIVIL target=25CET101 got=6"
+    },
+    {
+      "kind": "paper-tanglish",
+      "query": "BUILDING paper kavali",
+      "pass": true,
+      "detail": "branch=CIVIL target=25CET101 got=6"
+    },
+    {
+      "kind": "paper-shorthand",
+      "query": "2026 BUILDING MATERIALS AND CIVIL 1-2",
+      "pass": true,
+      "detail": "branch=CIVIL target=25CET101 got=1"
+    },
+    {
+      "kind": "subject-code",
+      "query": "What is the subject code for BUILDING MATERIALS AND?",
+      "pass": true,
+      "detail": "branch=CIVIL target=25CET101"
+    },
+    {
+      "kind": "paper-english",
+      "query": "DATA ANALYTICS FOR question paper",
+      "pass": true,
+      "detail": "branch=CSC target=23HCI302 got=6"
+    },
+    {
+      "kind": "paper-tanglish",
+      "query": "DATA paper kavali",
+      "pass": true,
+      "detail": "branch=CSC target=23HCI302 got=6"
+    },
+    {
+      "kind": "paper-shorthand",
+      "query": "2025 DATA ANALYTICS FOR CSC 3-2",
+      "pass": true,
+      "detail": "branch=CSC target=23HCI302 got=1"
+    },
+    {
+      "kind": "subject-code",
+      "query": "What is the subject code for DATA ANALYTICS FOR?",
+      "pass": true,
+      "detail": "branch=CSC target=23HCI302"
+    },
+    {
+      "kind": "paper-english",
+      "query": "CRYPTOGRAPHY AND NETWORK question paper",
+      "pass": true,
+      "detail": "branch=CSD target=23CDE332 got=6"
+    },
+    {
+      "kind": "paper-tanglish",
+      "query": "CRYPTOGRAPHY paper kavali",
+      "pass": true,
+      "detail": "branch=CSD target=23CDE332 got=6"
+    },
+    {
+      "kind": "paper-shorthand",
+      "query": "2025 CRYPTOGRAPHY AND NETWORK CSD 3-2",
+      "pass": true,
+      "detail": "branch=CSD target=23CDE332 got=1"
+    },
+    {
+      "kind": "subject-code",
+      "query": "What is the subject code for CRYPTOGRAPHY AND NETWORK?",
+      "pass": true,
+      "detail": "branch=CSD target=23CDE332"
+    },
+    {
+      "kind": "paper-english",
+      "query": "Ad-hoc and Sensor question paper",
+      "pass": true,
+      "detail": "branch=CSE target=20CSE452 got=5"
+    },
+    {
+      "kind": "paper-tanglish",
+      "query": "Ad-hoc paper kavali",
+      "pass": true,
+      "detail": "branch=CSE target=20CSE452 got=5"
+    },
+    {
+      "kind": "paper-shorthand",
+      "query": "2025 Ad-hoc and Sensor CSE 4-1",
+      "pass": true,
+      "detail": "branch=CSE target=20CSE452 got=1"
+    },
+    {
+      "kind": "subject-code",
+      "query": "What is the subject code for Ad-hoc and Sensor?",
+      "pass": true,
+      "detail": "branch=CSE target=20CSE452"
+    },
+    {
+      "kind": "paper-english",
+      "query": "ARTIFICIAL INTELLIGENCE question paper",
+      "pass": true,
+      "detail": "branch=CSM target=23CAT204 got=6"
+    },
+    {
+      "kind": "paper-tanglish",
+      "query": "ARTIFICIAL paper kavali",
+      "pass": true,
+      "detail": "branch=CSM target=23CAT204 got=6"
+    },
+    {
+      "kind": "paper-shorthand",
+      "query": "2025 ARTIFICIAL INTELLIGENCE CSM 2-2",
+      "pass": true,
+      "detail": "branch=CSM target=23CAT204 got=3"
+    },
+    {
+      "kind": "subject-code",
+      "query": "What is the subject code for ARTIFICIAL INTELLIGENCE?",
+      "pass": true,
+      "detail": "branch=CSM target=23CAT204"
+    },
+    {
+      "kind": "paper-english",
+      "query": "NETWORK ANALYSIS question paper",
+      "pass": true,
+      "detail": "branch=ECE target=25ECT102 got=6"
+    },
+    {
+      "kind": "paper-tanglish",
+      "query": "NETWORK paper kavali",
+      "pass": true,
+      "detail": "branch=ECE target=25ECT102 got=6"
+    },
+    {
+      "kind": "paper-shorthand",
+      "query": "2026 NETWORK ANALYSIS ECE 1-2",
+      "pass": true,
+      "detail": "branch=ECE target=25ECT102 got=1"
+    },
+    {
+      "kind": "subject-code",
+      "query": "What is the subject code for NETWORK ANALYSIS?",
+      "pass": true,
+      "detail": "branch=ECE target=25ECT102"
+    },
+    {
+      "kind": "paper-english",
+      "query": "BASIC ENGINEERING MECHANICS question paper",
+      "pass": true,
+      "detail": "branch=EEE target=25EST105 got=6"
+    },
+    {
+      "kind": "paper-tanglish",
+      "query": "BASIC paper kavali",
+      "pass": true,
+      "detail": "branch=EEE target=25EST105 got=6"
+    },
+    {
+      "kind": "paper-shorthand",
+      "query": "2026 BASIC ENGINEERING MECHANICS EEE 1-2",
+      "pass": true,
+      "detail": "branch=EEE target=25EST105 got=2"
+    },
+    {
+      "kind": "subject-code",
+      "query": "What is the subject code for BASIC ENGINEERING MECHANICS?",
+      "pass": true,
+      "detail": "branch=EEE target=25EST105"
+    },
+    {
+      "kind": "paper-english",
+      "query": "ADVANCED JAVA AND question paper",
+      "pass": true,
+      "detail": "branch=IT target=20ITI304 got=3"
+    },
+    {
+      "kind": "paper-tanglish",
+      "query": "ADVANCED paper kavali",
+      "pass": true,
+      "detail": "branch=IT target=20ITI304 got=6"
+    },
+    {
+      "kind": "paper-shorthand",
+      "query": "2025 ADVANCED JAVA AND IT 3-2",
+      "pass": true,
+      "detail": "branch=IT target=20ITI304 got=1"
+    },
+    {
+      "kind": "subject-code",
+      "query": "What is the subject code for ADVANCED JAVA AND?",
+      "pass": true,
+      "detail": "branch=IT target=20ITI304"
+    },
+    {
+      "kind": "paper-english",
+      "query": "ADVANCED DIGITAL SIGNAL question paper",
+      "pass": true,
+      "detail": "branch=M.TECH target=22MPE1013 got=1"
+    },
+    {
+      "kind": "paper-tanglish",
+      "query": "ADVANCED paper kavali",
+      "pass": true,
+      "detail": "branch=M.TECH target=22MPE1013 got=6"
+    },
+    {
+      "kind": "paper-shorthand",
+      "query": "2025 ADVANCED DIGITAL SIGNAL M.TECH 2-2",
+      "pass": true,
+      "detail": "branch=M.TECH target=22MPE1013 got=1"
+    },
+    {
+      "kind": "subject-code",
+      "query": "What is the subject code for ADVANCED DIGITAL SIGNAL?",
+      "pass": true,
+      "detail": "branch=M.TECH target=22MPE1013"
+    },
+    {
+      "kind": "paper-english",
+      "query": "BUSINESS RESEARCH METHODS question paper",
+      "pass": true,
+      "detail": "branch=MBA target=25MBA1013 got=1"
+    },
+    {
+      "kind": "paper-tanglish",
+      "query": "BUSINESS paper kavali",
+      "pass": true,
+      "detail": "branch=MBA target=25MBA1013 got=6"
+    },
+    {
+      "kind": "paper-shorthand",
+      "query": "2026 BUSINESS RESEARCH METHODS MBA 1-2",
+      "pass": true,
+      "detail": "branch=MBA target=25MBA1013 got=1"
+    },
+    {
+      "kind": "subject-code",
+      "query": "What is the subject code for BUSINESS RESEARCH METHODS?",
+      "pass": true,
+      "detail": "branch=MBA target=25MBA1013"
+    },
+    {
+      "kind": "paper-english",
+      "query": "ARTIFICIAL INTELLEGENCE question paper",
+      "pass": true,
+      "detail": "branch=MCA target=24MCA2007 got=2"
+    },
+    {
+      "kind": "paper-tanglish",
+      "query": "ARTIFICIAL paper kavali",
+      "pass": true,
+      "detail": "branch=MCA target=24MCA2007 got=6"
+    },
+    {
+      "kind": "paper-shorthand",
+      "query": "2026 ARTIFICIAL INTELLEGENCE MCA 1-2",
+      "pass": true,
+      "detail": "branch=MCA target=24MCA2007 got=1"
+    },
+    {
+      "kind": "subject-code",
+      "query": "What is the subject code for ARTIFICIAL INTELLEGENCE?",
+      "pass": true,
+      "detail": "branch=MCA target=24MCA2007"
+    },
+    {
+      "kind": "paper-english",
+      "query": "ENGINEERING PHYSICS question paper",
+      "pass": true,
+      "detail": "branch=MECH target=20BST106 got=6"
+    },
+    {
+      "kind": "paper-tanglish",
+      "query": "ENGINEERING paper kavali",
+      "pass": true,
+      "detail": "branch=MECH target=20BST106 got=6"
+    },
+    {
+      "kind": "paper-shorthand",
+      "query": "2026 ENGINEERING PHYSICS MECH 1-2",
+      "pass": true,
+      "detail": "branch=MECH target=20BST106 got=1"
+    },
+    {
+      "kind": "subject-code",
+      "query": "What is the subject code for ENGINEERING PHYSICS?",
+      "pass": true,
+      "detail": "branch=MECH target=20BST106"
+    },
+    {
+      "kind": "broad-clarify",
+      "query": "2019 old papers",
+      "pass": true,
+      "detail": "ECE,EEE,MECH,CIVIL,BBA"
+    },
+    {
+      "kind": "broad-clarify",
+      "query": "2020 old papers",
+      "pass": true,
+      "detail": "ECE,EEE,MECH,CIVIL"
+    },
+    {
+      "kind": "broad-clarify",
+      "query": "2021 old papers",
+      "pass": true,
+      "detail": "ECE,EEE,CIVIL,MECH"
+    },
+    {
+      "kind": "broad-clarify",
+      "query": "2022 old papers",
+      "pass": true,
+      "detail": "EEE,MECH,ECE,CIVIL"
+    },
+    {
+      "kind": "broad-clarify",
+      "query": "2023 old papers",
+      "pass": true,
+      "detail": "ECE,EEE,CIVIL,MECH"
+    },
+    {
+      "kind": "broad-clarify",
+      "query": "2024 old papers",
+      "pass": true,
+      "detail": "ECE,CIVIL,EEE,MECH,CSE,MBA"
+    },
+    {
+      "kind": "broad-clarify",
+      "query": "2025 old papers",
+      "pass": true,
+      "detail": "ECE,CIVIL,EEE,MECH,CSE,CSM"
+    },
+    {
+      "kind": "broad-clarify",
+      "query": "2026 old papers",
+      "pass": true,
+      "detail": "MBA,BCA,MCA,BBA,EEE,MECH"
+    },
+    {
+      "kind": "syllabus",
+      "query": "CIVIL 1-1 AR25 syllabus",
+      "pass": true,
+      "detail": "grounded context"
+    },
+    {
+      "kind": "syllabus",
+      "query": "CIVIL 1-2 AR25 syllabus",
+      "pass": true,
+      "detail": "grounded context"
+    },
+    {
+      "kind": "syllabus",
+      "query": "ECE 1-2 AR25 syllabus",
+      "pass": true,
+      "detail": "grounded context"
+    },
+    {
+      "kind": "syllabus",
+      "query": "EEE 1-2 AR25 syllabus",
+      "pass": true,
+      "detail": "grounded context"
+    },
+    {
+      "kind": "syllabus",
+      "query": "MECH 1-1 AR25 syllabus",
+      "pass": true,
+      "detail": "grounded context"
+    },
+    {
+      "kind": "syllabus",
+      "query": "MECH 1-2 AR25 syllabus",
+      "pass": true,
+      "detail": "grounded context"
+    },
+    {
+      "kind": "syllabus",
+      "query": "BBA 1-2 AR25 syllabus",
+      "pass": true,
+      "detail": "clarify: Which branch's syllabus do you need?"
+    },
+    {
+      "kind": "syllabus",
+      "query": "BBA 1-1 AR25 syllabus",
+      "pass": true,
+      "detail": "clarify: Which branch's syllabus do you need?"
+    },
+    {
+      "kind": "syllabus",
+      "query": "IT 1-1 AR25 syllabus",
+      "pass": true,
+      "detail": "grounded context"
+    },
+    {
+      "kind": "syllabus",
+      "query": "BCA 1-1 AR25 syllabus",
+      "pass": true,
+      "detail": "clarify: Which branch's syllabus do you need?"
+    },
+    {
+      "kind": "syllabus",
+      "query": "BCA 1-2 AR25 syllabus",
+      "pass": true,
+      "detail": "clarify: Which branch's syllabus do you need?"
+    },
+    {
+      "kind": "syllabus",
+      "query": "MBA 1-2 AR25 syllabus",
+      "pass": true,
+      "detail": "clarify: Which branch's syllabus do you need?"
+    },
+    {
+      "kind": "syllabus",
+      "query": "MCA 1-1 AR24 syllabus",
+      "pass": true,
+      "detail": "clarify: Which branch's syllabus do you need?"
+    },
+    {
+      "kind": "syllabus",
+      "query": "MCA 1-2 AR24 syllabus",
+      "pass": true,
+      "detail": "clarify: Which branch's syllabus do you need?"
+    }
+  ]
+}
