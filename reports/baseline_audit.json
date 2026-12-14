@@ -1,0 +1,3882 @@
+{
+  "generatedAt": "2026-12-14T21:24:00.969Z",
+  "mode": "local-deterministic-baseline",
+  "corpus": {
+    "crawlManifest": {
+      "generatedAt": "2026-12-14T09:59:31.779601+00:00",
+      "elapsedSec": 4911.7,
+      "htmlIndexed": 357,
+      "htmlThin": 1,
+      "htmlFailed": 42,
+      "pdfIndexed": 467,
+      "pdfNeedsOcr": 0,
+      "pdfOcred": 267,
+      "pdfFailed": 33,
+      "pdfBytes": 449911276,
+      "htmlChars": 901802,
+      "pdfChars": 6728497,
+      "tables": 318,
+      "images": 11894,
+      "excluded": 2496,
+      "sitemapUrls": 431,
+      "sitemapNote": "Recounted from live sitemap.xml (431 loc entries) after crawl-end recount returned 0"
+    },
+    "kbManifest": {
+      "builtAt": "2026-12-14T21:04:08.676Z",
+      "source": "crawl",
+      "pages": 355,
+      "pdfsDownloaded": 817,
+      "pdfsCatalogOnly": 1446,
+      "pdfChunks": 7974,
+      "cards": 2618,
+      "webpageCards": 355,
+      "pdfCards": 2263,
+      "thinPages": 1,
+      "emptyPdfs": 1447,
+      "ocrPdfs": 279,
+      "sitemapChars": 29757,
+      "sitemapTokensApprox": 7439,
+      "indexBytes": 1658624,
+      "cardsBytes": 2744821,
+      "pagesBytes": 2729023,
+      "docsBytes": 60937085,
+      "faculty": 332,
+      "facultyProfilesIndexed": 318,
+      "facultyProfilesWithText": 295,
+      "facultyProfileChunks": 1770,
+      "sourceManifestEntries": 5202,
+      "programs": 36,
+      "departments": 14,
+      "leadership": 49,
+      "contacts": 50,
+      "crawlFailures": 88,
+      "excludedUrls": 2496,
+      "coverage": {
+        "pagesInCrawl": 357,
+        "pageDuplicates": 2,
+        "failedHtml": 42,
+        "failedPdfs": 46,
+        "pdfCatalogUrls": 1865
+      }
+    },
+    "counts": {
+      "crawlPages": 357,
+      "uniqueCrawlPageUrls": 357,
+      "crawlPdfRecords": 817,
+      "uniquePdfRecordUrls": 817,
+      "linkedPdfUrls": 1865,
+      "allDiscoveredPdfUrls": 2284,
+      "discoveredPdfsWithText": 816,
+      "discoveredPdfsNoText": 1,
+      "discoveredPdfsThinText": 0,
+      "catalogOnlyNotInPdfRecords": 1446,
+      "pdfCatalogRecords": 1865,
+      "facultyProfilePdfUrlsDiscovered": 300,
+      "facultyProfilePdfRecordsWithText": 289,
+      "pagesWithPdfLinks": 351,
+      "pagesThin": 1,
+      "pagesJsRendered": 1,
+      "imageLinksOnPages": 263,
+      "failures": 88,
+      "excluded": 2496,
+      "excludedNonPdfUrls": 814,
+      "otherLinkedFileUrls": 0,
+      "pdfCharsInRecords": 17749550,
+      "htmlCharsInRecords": 901802
+    },
+    "failuresByKind": {
+      "pdf": 46,
+      "html": 42
+    },
+    "failuresByReason": {
+      "not-found": 64,
+      "timeout": 9,
+      "connection": 7,
+      "forbidden": 3,
+      "dns": 2,
+      "file-too-large": 2,
+      "other": 1
+    },
+    "excludedByReason": {
+      "excluded-path": 2461,
+      "faculty-profile-pdf (profile URL kept on faculty card)": 35
+    },
+    "excludedNonPdfByExtension": {
+      ".doc": 328,
+      ".jpg": 152,
+      ".docx": 124,
+      ".zip": 69,
+      ".php": 57,
+      ".rar": 45,
+      ".xls": 27,
+      ".xlsx": 7,
+      ".jpeg": 3,
+      ".png": 1,
+      ".pptx": 1
+    },
+    "discoveredByExtension": {
+      ".pdf": 2284,
+      ".doc": 328,
+      ".jpg": 152,
+      ".docx": 124,
+      ".zip": 69,
+      ".php": 57,
+      ".rar": 45,
+      ".xls": 27,
+      ".xlsx": 7,
+      ".jpeg": 3,
+      ".png": 1,
+      ".pptx": 1
+    },
+    "discrepancyNotes": [
+      "Crawl manifest says pdfIndexed=467, but data/crawl/pdfs.json now contains 817 records.",
+      "Coverage report generated on 2026-12-14 reported 519 downloaded + 1,458 catalog-only PDFs, while current files contain 817 PDF records and 1446 catalog-only URLs not present as PDF records.",
+      "KB manifest says pdfsDownloaded=817 and pdfsCatalogOnly=1446; pdf_catalog.json contains 1865 records."
+    ],
+    "failureUrls": [
+      {
+        "url": "https://adityatekkali.edu.in/About.php",
+        "kind": "html",
+        "status": 404,
+        "reason": "not-found",
+        "error": "HTTP 404"
+      },
+      {
+        "url": "https://adityatekkali.edu.in/Files/1.3.2.b.pdf",
+        "kind": "pdf",
+        "status": 200,
+        "reason": "file-too-large",
+        "error": "pdf too large"
+      },
+      {
+        "url": "https://adityatekkali.edu.in/Files/Autonomous/AR-25_MBA.pdf",
+        "kind": "pdf",
+        "status": null,
+        "reason": "file-too-large",
+        "error": "pdf too large (>25MB cap) - AR-25_MBA_Regulations.pdf downloaded separately"
+      },
+      {
+        "url": "https://adityatekkali.edu.in/Files/Circulars/1st B.TECH MID EXAMINATIONS POSTPONED.pdf",
+        "kind": "pdf",
+        "status": null,
+        "reason": "timeout",
+        "error": "HTTPSConnectionPool(host='adityatekkali.edu.in', port=443): Max retries exceeded with url: /Files/Circulars/1st%20B.TECH%20MID%20EXAMINATIONS%20POSTPONED.pdf (Caused by ConnectTimeoutError(<HTTPSConnection(host='adityatekkali.edu.in', port=443) at 0x230ffe44500>, 'Connection to adityatekkali.edu.in "
+      },
+      {
+        "url": "https://adityatekkali.edu.in/Files/Faculty/bsh/profiles",
+        "kind": "html",
+        "status": 403,
+        "reason": "forbidden",
+        "error": "HTTP 403"
+      },
+      {
+        "url": "https://adityatekkali.edu.in/Files/examcell/1-1 B.Tech (AR20-18-16-13) RV & RC Notification Apr-2022.pdf",
+        "kind": "pdf",
+        "status": null,
+        "reason": "connection",
+        "error": "HTTPSConnectionPool(host='adityatekkali.edu.in', port=443): Max retries exceeded with url: /Files/examcell/1-1%20B.Tech%20(AR20-18-16-13)%20RV%20&%20RC%20Notification%20Apr-2022.pdf (Caused by NewConnectionError(\"HTTPSConnection(host='adityatekkali.edu.in', port=443): Failed to establish a new conne"
+      },
+      {
+        "url": "https://adityatekkali.edu.in/Files/examcell/1-1 B.Tech (AR20-18-16-13) Suppl Notif & TT-Jun-22.pdf",
+        "kind": "pdf",
+        "status": null,
+        "reason": "timeout",
+        "error": "HTTPSConnectionPool(host='adityatekkali.edu.in', port=443): Max retries exceeded with url: /Files/examcell/1-1%20B.Tech%20(AR20-18-16-13)%20Suppl%20Notif%20&%20TT-Jun-22.pdf (Caused by ConnectTimeoutError(<HTTPSConnection(host='adityatekkali.edu.in', port=443) at 0x230ffe446e0>, 'Connection to adity"
+      },
+      {
+        "url": "https://adityatekkali.edu.in/Files/examcell/1-2 B.Tech (AR20) Mid-1 TT, Jun-2022.pdf",
+        "kind": "pdf",
+        "status": null,
+        "reason": "connection",
+        "error": "HTTPSConnectionPool(host='adityatekkali.edu.in', port=443): Max retries exceeded with url: /Files/examcell/1-2%20B.Tech%20(AR20)%20Mid-1%20TT,%20Jun-2022.pdf (Caused by NewConnectionError(\"HTTPSConnection(host='adityatekkali.edu.in', port=443): Failed to establish a new connection: [WinError 10053] "
+      },
+      {
+        "url": "https://adityatekkali.edu.in/Files/examcell/1-2 M.Tech (AR19) Mid-1 TT, Jun-2022.pdf",
+        "kind": "pdf",
+        "status": null,
+        "reason": "connection",
+        "error": "HTTPSConnectionPool(host='adityatekkali.edu.in', port=443): Max retries exceeded with url: /Files/examcell/1-2%20M.Tech%20(AR19)%20Mid-1%20TT,%20Jun-2022.pdf (Caused by NewConnectionError(\"HTTPSConnection(host='adityatekkali.edu.in', port=443): Failed to establish a new connection: [WinError 10053] "
+      },
+      {
+        "url": "https://adityatekkali.edu.in/Files/examcell/2 Sem MBA (AR19)  Mid-1 TT, Jun-2022.pdf",
+        "kind": "pdf",
+        "status": null,
+        "reason": "timeout",
+        "error": "HTTPSConnectionPool(host='adityatekkali.edu.in', port=443): Max retries exceeded with url: /Files/examcell/2%20Sem%20MBA%20(AR19)%20%20Mid-1%20TT,%20Jun-2022.pdf (Caused by ConnectTimeoutError(<HTTPSConnection(host='adityatekkali.edu.in', port=443) at 0x230f2b10e00>, 'Connection to adityatekkali.edu"
+      },
+      {
+        "url": "https://adityatekkali.edu.in/Files/examcell/2-1 B.Tech (AR20-18-16-13) Notif & TT, June-2022.pdf",
+        "kind": "pdf",
+        "status": null,
+        "reason": "connection",
+        "error": "HTTPSConnectionPool(host='adityatekkali.edu.in', port=443): Max retries exceeded with url: /Files/examcell/2-1%20B.Tech%20(AR20-18-16-13)%20Notif%20&%20TT,%20June-2022.pdf (Caused by NewConnectionError(\"HTTPSConnection(host='adityatekkali.edu.in', port=443): Failed to establish a new connection: [Wi"
+      },
+      {
+        "url": "https://adityatekkali.edu.in/Files/examcell/2-2 B.Tech (AR20) Mid-2 TT-Jul-2022.pdf",
+        "kind": "pdf",
+        "status": null,
+        "reason": "timeout",
+        "error": "HTTPSConnectionPool(host='adityatekkali.edu.in', port=443): Max retries exceeded with url: /Files/examcell/2-2%20B.Tech%20(AR20)%20Mid-2%20TT-Jul-2022.pdf (Caused by ConnectTimeoutError(<HTTPSConnection(host='adityatekkali.edu.in', port=443) at 0x230ffe473e0>, 'Connection to adityatekkali.edu.in tim"
+      },
+      {
+        "url": "https://adityatekkali.edu.in/Files/examcell/3 Sem M.Tech (AR19-16) Notifcation Jun-2022.pdf",
+        "kind": "pdf",
+        "status": null,
+        "reason": "timeout",
+        "error": "HTTPSConnectionPool(host='adityatekkali.edu.in', port=443): Max retries exceeded with url: /Files/examcell/3%20Sem%20M.Tech%20(AR19-16)%20Notifcation%20Jun-2022.pdf (Caused by ConnectTimeoutError(<HTTPSConnection(host='adityatekkali.edu.in', port=443) at 0x230ffe445c0>, 'Connection to adityatekkali."
+      },
+      {
+        "url": "https://adityatekkali.edu.in/Files/examcell/3-1 B.Tech (AR18-16-13) Notif & TT, June-2022.pdf",
+        "kind": "pdf",
+        "status": null,
+        "reason": "dns",
+        "error": "HTTPSConnectionPool(host='adityatekkali.edu.in', port=443): Max retries exceeded with url: /Files/examcell/3-1%20B.Tech%20(AR18-16-13)%20Notif%20&%20TT,%20June-2022.pdf (Caused by NameResolutionError(\"HTTPSConnection(host='adityatekkali.edu.in', port=443): Failed to resolve 'adityatekkali.edu.in' (["
+      },
+      {
+        "url": "https://adityatekkali.edu.in/Files/examcell/3-2 B.Tech (AR18-16-13) Notif & TT, Jul-2022.pdf",
+        "kind": "pdf",
+        "status": null,
+        "reason": "timeout",
+        "error": "HTTPSConnectionPool(host='adityatekkali.edu.in', port=443): Max retries exceeded with url: /Files/examcell/3-2%20B.Tech%20(AR18-16-13)%20Notif%20&%20TT,%20Jul-2022.pdf (Caused by ConnectTimeoutError(<HTTPSConnection(host='adityatekkali.edu.in', port=443) at 0x230ffe44380>, 'Connection to adityatekka"
+      },
+      {
+        "url": "https://adityatekkali.edu.in/Files/examcell/4 Sem MBA Notif & TT, Jul-2022.pdf",
+        "kind": "pdf",
+        "status": null,
+        "reason": "timeout",
+        "error": "HTTPSConnectionPool(host='adityatekkali.edu.in', port=443): Max retries exceeded with url: /Files/examcell/4%20Sem%20MBA%20Notif%20&%20TT,%20Jul-2022.pdf (Caused by ConnectTimeoutError(<HTTPSConnection(host='adityatekkali.edu.in', port=443) at 0x230ffe460f0>, 'Connection to adityatekkali.edu.in time"
+      },
+      {
+        "url": "https://adityatekkali.edu.in/Files/examcell/4-2 B.Tech (AR18-16-13) Notif & TT Jun-2022 (1).pdf",
+        "kind": "pdf",
+        "status": null,
+        "reason": "connection",
+        "error": "HTTPSConnectionPool(host='adityatekkali.edu.in', port=443): Max retries exceeded with url: /Files/examcell/4-2%20B.Tech%20(AR18-16-13)%20Notif%20&%20TT%20Jun-2022%20(1).pdf (Caused by NewConnectionError(\"HTTPSConnection(host='adityatekkali.edu.in', port=443): Failed to establish a new connection: [W"
+      },
+      {
+        "url": "https://adityatekkali.edu.in/Files/examcell/4-2 B.Tech Mid-2 Time Table, June-2022.pdf",
+        "kind": "pdf",
+        "status": null,
+        "reason": "dns",
+        "error": "HTTPSConnectionPool(host='adityatekkali.edu.in', port=443): Max retries exceeded with url: /Files/examcell/4-2%20B.Tech%20Mid-2%20Time%20Table,%20June-2022.pdf (Caused by NameResolutionError(\"HTTPSConnection(host='adityatekkali.edu.in', port=443): Failed to resolve 'adityatekkali.edu.in' ([Errno 110"
+      },
+      {
+        "url": "https://adityatekkali.edu.in/Files/examcell/Autonomous colleges Special Supple Notification.pdf",
+        "kind": "pdf",
+        "status": null,
+        "reason": "timeout",
+        "error": "HTTPSConnectionPool(host='adityatekkali.edu.in', port=443): Max retries exceeded with url: /Files/examcell/Autonomous%20colleges%20Special%20Supple%20Notification.pdf (Caused by ConnectTimeoutError(<HTTPSConnection(host='adityatekkali.edu.in', port=443) at 0x230f46d06e0>, 'Connection to adityatekkal"
+      },
+      {
+        "url": "https://adityatekkali.edu.in/Files/examcell/Revised 4-2 B.Tech (AR18-16-13) End Exam TT, Jun-2022.pdf",
+        "kind": "pdf",
+        "status": null,
+        "reason": "timeout",
+        "error": "HTTPSConnectionPool(host='adityatekkali.edu.in', port=443): Max retries exceeded with url: /Files/examcell/Revised%204-2%20B.Tech%20(AR18-16-13)%20End%20Exam%20TT,%20Jun-2022.pdf (Caused by ConnectTimeoutError(<HTTPSConnection(host='adityatekkali.edu.in', port=443) at 0x230ffb8fd10>, 'Connection to "
+      },
+      {
+        "url": "https://adityatekkali.edu.in/MBA.php",
+        "kind": "html",
+        "status": 404,
+        "reason": "not-found",
+        "error": "HTTP 404"
+      },
+      {
+        "url": "https://adityatekkali.edu.in/agkc@adityatekkali.edu.in",
+        "kind": "html",
+        "status": 404,
+        "reason": "not-found",
+        "error": "HTTP 404"
+      },
+      {
+        "url": "https://adityatekkali.edu.in/autonomous/AR-18%20Civil.pdf",
+        "kind": "pdf",
+        "status": 404,
+        "reason": "not-found",
+        "error": "HTTP 404"
+      },
+      {
+        "url": "https://adityatekkali.edu.in/autonomous/AR13_BTECH_EEE_130717.pdf",
+        "kind": "pdf",
+        "status": null,
+        "reason": "connection",
+        "error": "('Connection broken: IncompleteRead(2391888 bytes read, 409891 more expected)', IncompleteRead(2391888 bytes read, 409891 more expected))"
+      },
+      {
+        "url": "https://adityatekkali.edu.in/autonomous/AR19-M.Tech-CSE-SYLLABUS-FINAL-09.03.2020.pdf",
+        "kind": "pdf",
+        "status": 404,
+        "reason": "not-found",
+        "error": "HTTP 404"
+      },
+      {
+        "url": "https://adityatekkali.edu.in/autonomous/EEE%20AR-16%20B.Tech%20.pdf",
+        "kind": "pdf",
+        "status": null,
+        "reason": "connection",
+        "error": "('Connection broken: IncompleteRead(607888 bytes read, 2777696 more expected)', IncompleteRead(607888 bytes read, 2777696 more expected))"
+      },
+      {
+        "url": "https://adityatekkali.edu.in/autonomous/Final_R-19_Syllabus_20-06-2019%20%281%29.pdf",
+        "kind": "pdf",
+        "status": 404,
+        "reason": "not-found",
+        "error": "HTTP 404"
+      },
+      {
+        "url": "https://adityatekkali.edu.in/blog",
+        "kind": "html",
+        "status": 403,
+        "reason": "forbidden",
+        "error": "HTTP 403"
+      },
+      {
+        "url": "https://adityatekkali.edu.in/circulars/2023/1-1 M.Tech (AR22) Mid-2 Time Table, Feb-2022.pdf",
+        "kind": "pdf",
+        "status": 404,
+        "reason": "not-found",
+        "error": "HTTP 404"
+      },
+      {
+        "url": "https://adityatekkali.edu.in/circulars/New Doc 2019-06-03 13.48.12",
+        "kind": "html",
+        "status": 200,
+        "reason": "other",
+        "error": "non-html content-type "
+      },
+      {
+        "url": "https://adityatekkali.edu.in/circulars/Registration_form_New.pdf",
+        "kind": "pdf",
+        "status": 404,
+        "reason": "not-found",
+        "error": "HTTP 404"
+      },
+      {
+        "url": "https://adityatekkali.edu.in/circulars/Revised%20Ac%203rd%20Yr.%20B.Tech.pdf",
+        "kind": "pdf",
+        "status": 404,
+        "reason": "not-found",
+        "error": "HTTP 404"
+      },
+      {
+        "url": "https://adityatekkali.edu.in/contacts.php",
+        "kind": "html",
+        "status": 404,
+        "reason": "not-found",
+        "error": "HTTP 404"
+      },
+      {
+        "url": "https://adityatekkali.edu.in/cse/profiles/2021/22-RameshBandaru.pdf",
+        "kind": "pdf",
+        "status": 404,
+        "reason": "not-found",
+        "error": "HTTP 404"
+      },
+      {
+        "url": "https://adityatekkali.edu.in/cse/profiles/2021/A5CSET0059.pdf",
+        "kind": "pdf",
+        "status": 404,
+        "reason": "not-found",
+        "error": "HTTP 404"
+      },
+      {
+        "url": "https://adityatekkali.edu.in/csefdp21-22.php",
+        "kind": "html",
+        "status": 404,
+        "reason": "not-found",
+        "error": "HTTP 404"
+      },
+      {
+        "url": "https://adityatekkali.edu.in/csmcsd.php",
+        "kind": "html",
+        "status": 404,
+        "reason": "not-found",
+        "error": "HTTP 404"
+      },
+      {
+        "url": "https://adityatekkali.edu.in/event-details.html",
+        "kind": "html",
+        "status": 404,
+        "reason": "not-found",
+        "error": "HTTP 404"
+      },
+      {
+        "url": "https://adityatekkali.edu.in/examcell",
+        "kind": "html",
+        "status": 403,
+        "reason": "forbidden",
+        "error": "HTTP 403"
+      },
+      {
+        "url": "https://adityatekkali.edu.in/examcell/b3res.php",
+        "kind": "html",
+        "status": 404,
+        "reason": "not-found",
+        "error": "HTTP 404"
+      },
+      {
+        "url": "https://adityatekkali.edu.in/examcell/pcstatus.php",
+        "kind": "html",
+        "status": 404,
+        "reason": "not-found",
+        "error": "HTTP 404"
+      },
+      {
+        "url": "https://adityatekkali.edu.in/examcell/pcverfication.php",
+        "kind": "html",
+        "status": 404,
+        "reason": "not-found",
+        "error": "HTTP 404"
+      },
+      {
+        "url": "https://adityatekkali.edu.in/examcell/results",
+        "kind": "html",
+        "status": 404,
+        "reason": "not-found",
+        "error": "HTTP 404"
+      },
+      {
+        "url": "https://adityatekkali.edu.in/examcell/results/b2res.php",
+        "kind": "html",
+        "status": 404,
+        "reason": "not-found",
+        "error": "HTTP 404"
+      },
+      {
+        "url": "https://adityatekkali.edu.in/examcell/results/btech172yrsem1r.php",
+        "kind": "html",
+        "status": 404,
+        "reason": "not-found",
+        "error": "HTTP 404"
+      },
+      {
+        "url": "https://adityatekkali.edu.in/examcell/results/btech172yrsem1sar13.php",
+        "kind": "html",
+        "status": 404,
+        "reason": "not-found",
+        "error": "HTTP 404"
+      },
+      {
+        "url": "https://adityatekkali.edu.in/examcell/results/btech181yrsem113supply.php",
+        "kind": "html",
+        "status": 404,
+        "reason": "not-found",
+        "error": "HTTP 404"
+      },
+      {
+        "url": "https://adityatekkali.edu.in/examcell/results/btech181yrsem116.php",
+        "kind": "html",
+        "status": 404,
+        "reason": "not-found",
+        "error": "HTTP 404"
+      },
+      {
+        "url": "https://adityatekkali.edu.in/examcell/results/cres.php",
+        "kind": "html",
+        "status": 404,
+        "reason": "not-found",
+        "error": "HTTP 404"
+      },
+      {
+        "url": "https://adityatekkali.edu.in/examcell/results/mbares.php",
+        "kind": "html",
+        "status": 404,
+        "reason": "not-found",
+        "error": "HTTP 404"
+      },
+      {
+        "url": "https://adityatekkali.edu.in/examcell/results/res.php",
+        "kind": "html",
+        "status": 404,
+        "reason": "not-found",
+        "error": "HTTP 404"
+      },
+      {
+        "url": "https://adityatekkali.edu.in/faculty/profiles/bca/A5BCA00T03.pdf",
+        "kind": "pdf",
+        "status": 404,
+        "reason": "not-found",
+        "error": "HTTP 404"
+      },
+      {
+        "url": "https://adityatekkali.edu.in/faculty/profiles/bsh/A5BSH00T122.pdf",
+        "kind": "pdf",
+        "status": 404,
+        "reason": "not-found",
+        "error": "HTTP 404"
+      },
+      {
+        "url": "https://adityatekkali.edu.in/faculty/profiles/bsh/A5BSH00T142.pdf",
+        "kind": "pdf",
+        "status": 404,
+        "reason": "not-found",
+        "error": "HTTP 404"
+      },
+      {
+        "url": "https://adityatekkali.edu.in/faculty/profiles/bsh/A5BSH00T146.pdf",
+        "kind": "pdf",
+        "status": 404,
+        "reason": "not-found",
+        "error": "HTTP 404"
+      },
+      {
+        "url": "https://adityatekkali.edu.in/faculty/profiles/bsh/A5BSH00T156.pdf",
+        "kind": "pdf",
+        "status": 404,
+        "reason": "not-found",
+        "error": "HTTP 404"
+      },
+      {
+        "url": "https://adityatekkali.edu.in/faculty/profiles/bsh/A5BSH00T158.pdf",
+        "kind": "pdf",
+        "status": 404,
+        "reason": "not-found",
+        "error": "HTTP 404"
+      },
+      {
+        "url": "https://adityatekkali.edu.in/faculty/profiles/bsh/A5BSH00T160.pdf",
+        "kind": "pdf",
+        "status": 404,
+        "reason": "not-found",
+        "error": "HTTP 404"
+      },
+      {
+        "url": "https://adityatekkali.edu.in/faculty/profiles/bsh/A5BSH00T85.pdf",
+        "kind": "pdf",
+        "status": 404,
+        "reason": "not-found",
+        "error": "HTTP 404"
+      },
+      {
+        "url": "https://adityatekkali.edu.in/faculty/profiles/bsh/A5TPC00T23.pdf",
+        "kind": "pdf",
+        "status": 404,
+        "reason": "not-found",
+        "error": "HTTP 404"
+      },
+      {
+        "url": "https://adityatekkali.edu.in/faculty/profiles/csm/A5CSE00T139.pdf",
+        "kind": "pdf",
+        "status": 404,
+        "reason": "not-found",
+        "error": "HTTP 404"
+      },
+      {
+        "url": "https://adityatekkali.edu.in/gate.php",
+        "kind": "html",
+        "status": 404,
+        "reason": "not-found",
+        "error": "HTTP 404"
+      },
+      {
+        "url": "https://adityatekkali.edu.in/index-one.html",
+        "kind": "html",
+        "status": 404,
+        "reason": "not-found",
+        "error": "HTTP 404"
+      },
+      {
+        "url": "https://adityatekkali.edu.in/index-one.php",
+        "kind": "html",
+        "status": 404,
+        "reason": "not-found",
+        "error": "HTTP 404"
+      },
+      {
+        "url": "https://adityatekkali.edu.in/iteugpos.php",
+        "kind": "html",
+        "status": 404,
+        "reason": "not-found",
+        "error": "HTTP 404"
+      },
+      {
+        "url": "https://adityatekkali.edu.in/itfdp09-10.php",
+        "kind": "html",
+        "status": 404,
+        "reason": "not-found",
+        "error": "HTTP 404"
+      },
+      {
+        "url": "https://adityatekkali.edu.in/itfdp10-11.php",
+        "kind": "html",
+        "status": 404,
+        "reason": "not-found",
+        "error": "HTTP 404"
+      },
+      {
+        "url": "https://adityatekkali.edu.in/itfdp11-12.php",
+        "kind": "html",
+        "status": 404,
+        "reason": "not-found",
+        "error": "HTTP 404"
+      },
+      {
+        "url": "https://adityatekkali.edu.in/itfdp12-13.php",
+        "kind": "html",
+        "status": 404,
+        "reason": "not-found",
+        "error": "HTTP 404"
+      },
+      {
+        "url": "https://adityatekkali.edu.in/itfdp13-14.php",
+        "kind": "html",
+        "status": 404,
+        "reason": "not-found",
+        "error": "HTTP 404"
+      },
+      {
+        "url": "https://adityatekkali.edu.in/itfdp14-15.php",
+        "kind": "html",
+        "status": 404,
+        "reason": "not-found",
+        "error": "HTTP 404"
+      },
+      {
+        "url": "https://adityatekkali.edu.in/itfdp15-16.php",
+        "kind": "html",
+        "status": 404,
+        "reason": "not-found",
+        "error": "HTTP 404"
+      },
+      {
+        "url": "https://adityatekkali.edu.in/itfdp16-17.php",
+        "kind": "html",
+        "status": 404,
+        "reason": "not-found",
+        "error": "HTTP 404"
+      },
+      {
+        "url": "https://adityatekkali.edu.in/itfdp17-18.php",
+        "kind": "html",
+        "status": 404,
+        "reason": "not-found",
+        "error": "HTTP 404"
+      },
+      {
+        "url": "https://adityatekkali.edu.in/itfdp18-19.php",
+        "kind": "html",
+        "status": 404,
+        "reason": "not-found",
+        "error": "HTTP 404"
+      },
+      {
+        "url": "https://adityatekkali.edu.in/itfdp19-20.php",
+        "kind": "html",
+        "status": 404,
+        "reason": "not-found",
+        "error": "HTTP 404"
+      },
+      {
+        "url": "https://adityatekkali.edu.in/itfdp20-21.php",
+        "kind": "html",
+        "status": 404,
+        "reason": "not-found",
+        "error": "HTTP 404"
+      },
+      {
+        "url": "https://adityatekkali.edu.in/nacc.php",
+        "kind": "html",
+        "status": 404,
+        "reason": "not-found",
+        "error": "HTTP 404"
+      },
+      {
+        "url": "https://adityatekkali.edu.in/nirf/NIRF2018.pdf",
+        "kind": "pdf",
+        "status": 404,
+        "reason": "not-found",
+        "error": "HTTP 404"
+      },
+      {
+        "url": "https://adityatekkali.edu.in/nirf/nrf%202016.pdf",
+        "kind": "pdf",
+        "status": 404,
+        "reason": "not-found",
+        "error": "HTTP 404"
+      },
+      {
+        "url": "https://adityatekkali.edu.in/nirf/report_2019.pdf",
+        "kind": "pdf",
+        "status": 404,
+        "reason": "not-found",
+        "error": "HTTP 404"
+      },
+      {
+        "url": "https://adityatekkali.edu.in/nirf/report_2020.pdf",
+        "kind": "pdf",
+        "status": 404,
+        "reason": "not-found",
+        "error": "HTTP 404"
+      },
+      {
+        "url": "https://adityatekkali.edu.in/reasearch&development/Financial%20Support%20Provided.pdf",
+        "kind": "pdf",
+        "status": 404,
+        "reason": "not-found",
+        "error": "HTTP 404"
+      },
+      {
+        "url": "https://adityatekkali.edu.in/reasearch&development/H-Index.pdf",
+        "kind": "pdf",
+        "status": 404,
+        "reason": "not-found",
+        "error": "HTTP 404"
+      },
+      {
+        "url": "https://adityatekkali.edu.in/reasearch&development/Number_of_phd_last_5years.pdf",
+        "kind": "pdf",
+        "status": 404,
+        "reason": "not-found",
+        "error": "HTTP 404"
+      },
+      {
+        "url": "https://adityatekkali.edu.in/reasearch&development/Resarch%20Centers%20.pdf",
+        "kind": "pdf",
+        "status": 404,
+        "reason": "not-found",
+        "error": "HTTP 404"
+      },
+      {
+        "url": "https://adityatekkali.edu.in/tech.php",
+        "kind": "html",
+        "status": 404,
+        "reason": "not-found",
+        "error": "HTTP 404"
+      },
+      {
+        "url": "https://adityatekkali.edu.in/youtube.com/@aitamofficial",
+        "kind": "html",
+        "status": 404,
+        "reason": "not-found",
+        "error": "HTTP 404"
+      }
+    ],
+    "smallTextPdfUrls": [
+      {
+        "url": "https://adityatekkali.edu.in/faculty/profiles/cse/A5CSE00T114.pdf",
+        "chars": 0,
+        "pages": 0,
+        "needsOcr": true,
+        "ocr": false
+      }
+    ],
+    "faculty": 332
+  },
+  "previousMisses": {
+    "eventsScanned": 7550,
+    "summarizeFailureGroups": 8,
+    "directMissGroups": 30,
+    "groups": [
+      {
+        "question": "xyzzy nonsense qq",
+        "normalizedQuestion": "xyzzy nonsense qq",
+        "count": 13,
+        "lowConfidence": 11,
+        "noSource": 5,
+        "lastSeen": "2026-12-14T21:04:53.162Z",
+        "answerModes": {
+          "clarify": 5,
+          "llm": 3,
+          "no-data": 5
+        },
+        "sampleReply": "I could not find a clear answer to this on the AITAM website right now.\n• Try asking about admissions, fees, programmes, departments, faculty, hostel, transport, placements, exams or contact details.\n• AITAM office: 92466 57913 / 94401 21465\n\nSource: https://adityatekkali.edu.in/contact.php"
+      },
+      {
+        "question": "professors database subject",
+        "normalizedQuestion": "professors database subject",
+        "count": 7,
+        "lowConfidence": 0,
+        "noSource": 0,
+        "lastSeen": "2026-12-14T21:04:52.993Z",
+        "answerModes": {
+          "llm": 3,
+          "entity": 4
+        },
+        "sampleReply": "Faculty whose official profiles list Database related interests: \n• **D. R. RAJ** — Assistant Professor — CSM (AI & ML) (A5INT00T35)\n• **M. Varalakshmi** — Assistant Professor — CSE (A5INT00T58)\n• **Laxman Rao Maredla** — Assistant Professor — CSD (Data Science) (A5CSD00T05)\n• **JAYAVARDHANARAO SAHUKARU** — Assistant Professor — CSD (Data Science) (A5CSE00T91)\n• **Dr.Smita Rani Sahu** — Associate Professor — CSD (Data Science) (A5INT00T29)\n• **Dr. Naresh Tangudu** — Professor & HOD — CSD (Data S"
+      },
+      {
+        "question": "Kiran sir details",
+        "normalizedQuestion": "kiran sir details",
+        "count": 5,
+        "lowConfidence": 5,
+        "noSource": 0,
+        "lastSeen": "2026-12-14T21:04:53.198Z",
+        "answerModes": {
+          "clarify": 5
+        },
+        "sampleReply": "I found 5 faculty matching \"Kiran sir details\". Which person did you mean?\n• Dr. Boddepalli Kiran Kumar — Professor, CSE (Artificial Intelligence & Machine Learning) (CSM)\n• Nemalapuri Saikiran — Assistant Professor, CSE (Artificial Intelligence & Machine Learning) (CSM)\n• Dr. Kiran Kumar Patro — Associate Professor, Electronics & Communication Engineering (ECE)\n• Dr. KIRAN KUMAR KALYANA — Professor, Electrical & Electronics Engineering (EEE)\n• Mr. VanapalliKiran Kumar — Assistant Professor, Com"
+      },
+      {
+        "question": "zzzzqq unknownpersonxyz",
+        "normalizedQuestion": "zzzzqq unknownpersonxyz",
+        "count": 5,
+        "lowConfidence": 5,
+        "noSource": 3,
+        "lastSeen": "2026-12-14T20:22:21.166Z",
+        "answerModes": {
+          "extractive": 2,
+          "no-data": 3
+        },
+        "sampleReply": "I could not find a clear answer to this on the AITAM website right now.\n• Try asking about admissions, fees, programmes, departments, faculty, hostel, transport, placements, exams or contact details.\n• AITAM office: 92466 57913 / 94401 21465\n\nSource: https://adityatekkali.edu.in/contact.php"
+      },
+      {
+        "question": "Kiran Kumar",
+        "normalizedQuestion": "kiran kumar",
+        "count": 4,
+        "lowConfidence": 4,
+        "noSource": 0,
+        "lastSeen": "2026-12-14T20:22:20.928Z",
+        "answerModes": {
+          "clarify": 4
+        },
+        "sampleReply": "I found 6 faculty matching \"Kiran Kumar\". Which person did you mean?\n• Mr. VanapalliKiran Kumar — Assistant Professor, Computer Science & Engineering (CSE)\n• Dr. Boddepalli Kiran Kumar — Professor, CSE (Artificial Intelligence & Machine Learning) (CSM)\n• Dr. Kiran Kumar Patro — Associate Professor, Electronics & Communication Engineering (ECE)\n• Dr. KIRAN KUMAR KALYANA — Professor, Electrical & Electronics Engineering (EEE)\n• Dr.R.Santhi Kumar — Professor & Dean (SA), Basic Sciences & Humanities"
+      },
+      {
+        "question": "1-1 resuts",
+        "normalizedQuestion": "1 1 resuts",
+        "count": 3,
+        "lowConfidence": 0,
+        "noSource": 0,
+        "lastSeen": "2026-12-14T16:24:46.049Z",
+        "answerModes": {
+          "llm": 3
+        },
+        "sampleReply": "- The specific results for 1-1 are not available on the college website in the provided context.\n- For admissions inquiries, you may contact: 92466 57908 / 92466 57913.\n\nSource: https://exams.adityatekkali.edu.in/results.php"
+      },
+      {
+        "question": "canteen prices list",
+        "normalizedQuestion": "canteen prices list",
+        "count": 3,
+        "lowConfidence": 0,
+        "noSource": 0,
+        "lastSeen": "2026-12-14T16:32:00.368Z",
+        "answerModes": {
+          "llm": 3
+        },
+        "sampleReply": "* The specific price list for canteen items is not available on the college website. \n* For further information, please contact admissions at 92466 57908 / 92466 57913 or email info@adityatekkali.edu.in.\n\nSource: https://adityatekkali.edu.in/otherfacilities.php"
+      },
+      {
+        "question": "Database Management Systems faculty",
+        "normalizedQuestion": "database management systems faculty",
+        "count": 3,
+        "lowConfidence": 0,
+        "noSource": 0,
+        "lastSeen": "2026-12-14T21:04:53.033Z",
+        "answerModes": {
+          "entity": 3
+        },
+        "sampleReply": "Faculty whose official profiles list Database Management Systems related interests: \n• **D. R. RAJ** — Assistant Professor — CSM (AI & ML) (A5INT00T35)\n• **M. Varalakshmi** — Assistant Professor — CSE (A5INT00T58)\n• **JAYAVARDHANARAO SAHUKARU** — Assistant Professor — CSD (Data Science) (A5CSE00T91)\n• **Dr. Naresh Tangudu** — Professor & HOD — CSD (Data Science) (A5INT00T31)\n• **Ch.Suneetha** — Assistant Professor — CSE (A5CSE00T134)\n• **Dr. Eswara Rao Koppala** — Associate Professor — CSE (A5CS"
+      },
+      {
+        "question": "EAPCET cutoff",
+        "normalizedQuestion": "eapcet cutoff",
+        "count": 3,
+        "lowConfidence": 0,
+        "noSource": 0,
+        "lastSeen": "2026-12-14T16:30:08.934Z",
+        "answerModes": {
+          "llm": 3
+        },
+        "sampleReply": "The information regarding EAPCET cutoffs is not available on the college website. For admission inquiries, you can contact the admissions team at 92466 57908 or 92466 57913.\n\nSource: https://adityatekkali.edu.in/admissions.php"
+      },
+      {
+        "question": "hall ticket",
+        "normalizedQuestion": "hall ticket",
+        "count": 3,
+        "lowConfidence": 0,
+        "noSource": 0,
+        "lastSeen": "2026-12-14T16:25:59.259Z",
+        "answerModes": {
+          "llm": 3
+        },
+        "sampleReply": "The information about hall tickets is not available on the college website. \n\nFor assistance regarding hall tickets or exams, please contact the admissions office at 92466 57908 or 92466 57913, or email info@adityatekkali.edu.in.\n\nSource: https://adityatekkali.edu.in/examcell.php"
+      },
+      {
+        "question": "lateral entry",
+        "normalizedQuestion": "lateral entry",
+        "count": 3,
+        "lowConfidence": 0,
+        "noSource": 0,
+        "lastSeen": "2026-12-14T16:30:40.228Z",
+        "answerModes": {
+          "llm": 3
+        },
+        "sampleReply": "* The specific information about lateral entry admissions is not available on the college website.\n* For admissions details, you can contact the admissions team at 92466 57908 or 92466 57913.\n\nSource: https://adityatekkali.edu.in/admissions.php"
+      },
+      {
+        "question": "wifi campus",
+        "normalizedQuestion": "wifi campus",
+        "count": 3,
+        "lowConfidence": 0,
+        "noSource": 0,
+        "lastSeen": "2026-12-14T16:29:06.373Z",
+        "answerModes": {
+          "llm": 3
+        },
+        "sampleReply": "The information regarding \"wifi campus\" is not available on the college website. For any inquiries, please contact admissions at +91 - 92466 57908 / +91 - 92466 57913 or email info@adityatekkali.edu.in.\n\nSource: https://adityatekkali.edu.in/nssspecialcamp.php"
+      },
+      {
+        "question": "admission last date",
+        "normalizedQuestion": "admission last date",
+        "count": 2,
+        "lowConfidence": 0,
+        "noSource": 0,
+        "lastSeen": "2026-12-14T16:19:38.127Z",
+        "answerModes": {
+          "llm": 2
+        },
+        "sampleReply": "* The information regarding the admission last date is currently not available on the college website.\n* For admission details and queries, please contact admissions at 92466 57908 or 92466 57913.\n\nSource: https://adityatekkali.edu.in/admissions.php"
+      },
+      {
+        "question": "cafeteria menu today",
+        "normalizedQuestion": "cafeteria menu today",
+        "count": 2,
+        "lowConfidence": 0,
+        "noSource": 0,
+        "lastSeen": "2026-12-14T16:31:37.936Z",
+        "answerModes": {
+          "llm": 2
+        },
+        "sampleReply": "* The cafeteria menu is not available on the college website.\n* For further details, please contact admissions at 92466 57908 / 92466 57913 or info@adityatekkali.edu.in.\n\nSource: https://adityatekkali.edu.in/events.php"
+      },
+      {
+        "question": "convener quota",
+        "normalizedQuestion": "convener quota",
+        "count": 2,
+        "lowConfidence": 0,
+        "noSource": 0,
+        "lastSeen": "2026-12-14T16:14:05.167Z",
+        "answerModes": {
+          "llm": 2
+        },
+        "sampleReply": "* Information regarding convener quota admissions is not available on the college website.\n* For admission details, please contact admissions contacts Sri. T. Naga Seshu at 92466 57908 or Sri. B.V.G. Murali Krishna at 92466 57913.\n\nSource: https://adityatekkali.edu.in/admissions.php"
+      },
+      {
+        "question": "EAPCET code enta",
+        "normalizedQuestion": "eapcet code enta",
+        "count": 2,
+        "lowConfidence": 0,
+        "noSource": 0,
+        "lastSeen": "2026-12-14T16:00:21.794Z",
+        "answerModes": {
+          "llm": 2
+        },
+        "sampleReply": "The information you are looking for is not available on the college website. Please contact admissions at 92466 57908 or 92466 57913 for assistance.\n\nSource: https://adityatekkali.edu.in/admissions.php"
+      },
+      {
+        "question": "hostel room rent in nearby lodge",
+        "normalizedQuestion": "hostel room rent in nearby lodge",
+        "count": 2,
+        "lowConfidence": 0,
+        "noSource": 0,
+        "lastSeen": "2026-12-14T16:31:51.371Z",
+        "answerModes": {
+          "llm": 2
+        },
+        "sampleReply": "* Information about hostel room rent in nearby lodges is not available on the college website.\n* For official queries or admissions assistance, please contact the college at +91 - 92466 57908 / 92466 57913 or email info@adityatekkali.edu.in.\n\nSource: https://adityatekkali.edu.in/hostels.php"
+      },
+      {
+        "question": "k.srinivasarao",
+        "normalizedQuestion": "k srinivasarao",
+        "count": 2,
+        "lowConfidence": 2,
+        "noSource": 0,
+        "lastSeen": "2026-12-14T20:13:06.202Z",
+        "answerModes": {
+          "clarify": 2
+        },
+        "sampleReply": "I found 6 faculty matching \"k.srinivasarao\". Which person did you mean?\n• Srinivasa Rao Konni — Assistant Professor, CSE (Artificial Intelligence & Machine Learning) (CSM)\n• Mr. Kmidi Srinivasa Rao — Assistant Professor, Computer Applications (BCA)\n• Mr. Kakarla Srinivasa Rao — Assistant Professor, Basic Sciences & Humanities (BSH)\n• Srinivasa Rao Pathangi — Assistant Professor, Computer Applications (BCA)\n• G. Srinivasa Rao — Assistant Professor, Basic Sciences & Humanities (BSH)\n• Mr.Srinivasa"
+      },
+      {
+        "question": "xyzabcd",
+        "normalizedQuestion": "xyzabcd",
+        "count": 2,
+        "lowConfidence": 2,
+        "noSource": 1,
+        "lastSeen": "2026-12-14T20:13:06.764Z",
+        "answerModes": {
+          "extractive": 1,
+          "no-data": 1
+        },
+        "sampleReply": "I could not find a clear answer to this on the AITAM website right now.\n• Try asking about admissions, fees, programmes, departments, faculty, hostel, transport, placements, exams or contact details.\n• AITAM office: 92466 57913 / 94401 21465\n\nSource: https://adityatekkali.edu.in/contact.php"
+      },
+      {
+        "question": "AR20 regulations",
+        "normalizedQuestion": "ar20 regulations",
+        "count": 1,
+        "lowConfidence": 0,
+        "noSource": 0,
+        "lastSeen": "2026-12-14T16:27:44.937Z",
+        "answerModes": {
+          "llm": 1
+        },
+        "sampleReply": "The information requested regarding AR20 regulations is not available on the college website. For further details, please contact admissions at 92466 57908 / 92466 57913.\n\nSource: https://adityatekkali.edu.in/Files/Autonomous/AR-20%20Syllabus%20(AIML).pdf"
+      },
+      {
+        "question": "CSE faculty names list",
+        "normalizedQuestion": "cse faculty names list",
+        "count": 1,
+        "lowConfidence": 1,
+        "noSource": 1,
+        "lastSeen": "2026-12-14T12:56:32.476Z",
+        "answerModes": {
+          "error-fallback": 1
+        },
+        "sampleReply": "I hit a temporary problem answering that. Please try again, or contact AITAM admissions at 92466 57908 / 92466 57913.\n\nSource: https://adityatekkali.edu.in/contact.php"
+      },
+      {
+        "question": "How does the library support students preparing for competitive exams?",
+        "normalizedQuestion": "how does the library support students preparing for competitive exams",
+        "count": 1,
+        "lowConfidence": 0,
+        "noSource": 0,
+        "lastSeen": "2026-12-14T17:04:12.023Z",
+        "answerModes": {
+          "llm": 1
+        },
+        "sampleReply": "* The information regarding how the library supports students preparing for competitive exams is not available on the college website.\n* For further details, please contact the admissions office at 92466 57908 / 92466 57913 or email info@adityatekkali.edu.in.\n\nSource: https://adityatekkali.edu.in/library.php"
+      },
+      {
+        "question": "How many faculty members are in CSE?",
+        "normalizedQuestion": "how many faculty members are in cse",
+        "count": 1,
+        "lowConfidence": 1,
+        "noSource": 1,
+        "lastSeen": "2026-12-14T12:56:32.456Z",
+        "answerModes": {
+          "error-fallback": 1
+        },
+        "sampleReply": "I hit a temporary problem answering that. Please try again, or contact AITAM admissions at 92466 57908 / 92466 57913.\n\nSource: https://adityatekkali.edu.in/contact.php"
+      },
+      {
+        "question": "mid 1 papers ece",
+        "normalizedQuestion": "mid 1 papers ece",
+        "count": 1,
+        "lowConfidence": 0,
+        "noSource": 0,
+        "lastSeen": "2026-12-14T15:37:35.390Z",
+        "answerModes": {
+          "llm": 1
+        },
+        "sampleReply": "* The specific information about mid 1 question papers for ECE is not available on the college website.\n* For further assistance regarding examination papers or academic resources, please contact the admissions office at 92466 57908 / 92466 57913 or email info@adityatekkali.edu.in.\n\nSource: https://adityatekkali.edu.in/ecevision.php"
+      },
+      {
+        "question": "NAAC rating",
+        "normalizedQuestion": "naac rating",
+        "count": 1,
+        "lowConfidence": 0,
+        "noSource": 0,
+        "lastSeen": "2026-12-14T15:33:33.657Z",
+        "answerModes": {
+          "llm": 1
+        },
+        "sampleReply": "The specific NAAC rating/grade details are not available on the college website. For further information, you may contact admissions at 92466 57908 / 92466 57913 or email info@adityatekkali.edu.in.\n\nSource: https://adityatekkali.edu.in/naac.php"
+      },
+      {
+        "question": "office timings",
+        "normalizedQuestion": "office timings",
+        "count": 1,
+        "lowConfidence": 0,
+        "noSource": 0,
+        "lastSeen": "2026-12-14T16:29:40.443Z",
+        "answerModes": {
+          "llm": 1
+        },
+        "sampleReply": "* Information regarding general college office timings is not available on the college website. \n* For office timing inquiries, please contact admissions at 92466 57908 / 92466 57913 or email info@adityatekkali.edu.in.\n\nSource: https://adityatekkali.edu.in/librarytimes.php"
+      },
+      {
+        "question": "regular supplementary meaning",
+        "normalizedQuestion": "regular supplementary meaning",
+        "count": 1,
+        "lowConfidence": 0,
+        "noSource": 0,
+        "lastSeen": "2026-12-14T16:09:12.122Z",
+        "answerModes": {
+          "llm": 1
+        },
+        "sampleReply": "Based on the official AITAM website context, the answer is not available on the college website. For further assistance, please contact admissions at 92466 57908 / 92466 57913.\n\nSource: https://adityatekkali.edu.in/autonomous.php"
+      },
+      {
+        "question": "supplementary exam fee",
+        "normalizedQuestion": "supplementary exam fee",
+        "count": 1,
+        "lowConfidence": 0,
+        "noSource": 0,
+        "lastSeen": "2026-12-14T16:25:17.285Z",
+        "answerModes": {
+          "llm": 1
+        },
+        "sampleReply": "It appears that the specific supplementary exam fee details are not available on the college website. \n\nFor fee-related queries, you may contact the admissions office at 92466 57908 / 92466 57913 or email info@adityatekkali.edu.in.\n\nSource: https://adityatekkali.edu.in/collegefee.php"
+      },
+      {
+        "question": "syllabus PDF",
+        "normalizedQuestion": "syllabus pdf",
+        "count": 1,
+        "lowConfidence": 0,
+        "noSource": 0,
+        "lastSeen": "2026-12-14T15:37:45.941Z",
+        "answerModes": {
+          "llm": 1
+        },
+        "sampleReply": "It is not available on the college website. For further details, please contact admissions at 92466 57908 / 92466 57913."
+      },
+      {
+        "question": "tuition fee waiver",
+        "normalizedQuestion": "tuition fee waiver",
+        "count": 1,
+        "lowConfidence": 0,
+        "noSource": 0,
+        "lastSeen": "2026-12-14T16:20:32.364Z",
+        "answerModes": {
+          "llm": 1
+        },
+        "sampleReply": "* Information regarding tuition fee waivers is not available on the college website.\n* For further details, please contact admissions at 92466 57908 or 92466 57913.\n\nSource: https://adityatekkali.edu.in/collegefee.php"
+      }
+    ],
+    "trafficSummaryGroups": [
+      {
+        "question": "xyzzy nonsense qq",
+        "normalizedQuestion": "xyzzy nonsense qq",
+        "count": 14,
+        "downvotes": 0,
+        "lowConfidence": 11,
+        "noSource": 5,
+        "lastSeen": "2026-12-14T21:04:53.162Z",
+        "sampleReply": "I could not find a clear answer to this on the AITAM website right now.\n• Try asking about admissions, fees, programmes, departments, faculty, hostel, transport, placements, exams or contact details.\n• AITAM office: 92466 57913 / 94401 21465\n\nSource: https://adityatekkali.edu.in/contact.php",
+        "sourceIds": [
+          "web:principalmessage",
+          "web:collegeinfrastructure",
+          "web:apssdc",
+          "web:examcellpreviousquestionpapers",
+          "web:examcell",
+          "pdf:b-tech-ii-ii-mid-quiz-time-table-06-06-2014",
+          "pdf:mid-online-postponed"
+        ]
+      },
+      {
+        "question": "zzzzqq unknownpersonxyz",
+        "normalizedQuestion": "zzzzqq unknownpersonxyz",
+        "count": 5,
+        "downvotes": 0,
+        "lowConfidence": 5,
+        "noSource": 3,
+        "lastSeen": "2026-12-14T20:22:21.166Z",
+        "sampleReply": "I could not find a clear answer to this on the AITAM website right now.\n• Try asking about admissions, fees, programmes, departments, faculty, hostel, transport, placements, exams or contact details.\n• AITAM office: 92466 57913 / 94401 21465\n\nSource: https://adityatekkali.edu.in/contact.php",
+        "sourceIds": [
+          "web:admissions",
+          "web:tpcteam",
+          "web:placementdetails"
+        ]
+      },
+      {
+        "question": "Kiran sir details",
+        "normalizedQuestion": "kiran sir details",
+        "count": 5,
+        "downvotes": 0,
+        "lowConfidence": 5,
+        "noSource": 0,
+        "lastSeen": "2026-12-14T21:04:53.198Z",
+        "sampleReply": "I found 5 faculty matching \"Kiran sir details\". Which person did you mean?\n• Dr. Boddepalli Kiran Kumar — Professor, CSE (Artificial Intelligence & Machine Learning) (CSM)\n• Nemalapuri Saikiran — Assistant Professor, CSE (Artificial Intelligence & Machine Learning) (CSM)\n• Dr. Kiran Kumar Patro — Associate Professor, Electronics & Communication Engineering (ECE)\n• Dr. KIRAN KUMAR KALYANA — Professor, Electrical & Electronics Engineering (EEE)\n• Mr. VanapalliKiran Kumar — Assistant Professor, Com",
+        "sourceIds": [
+          "web:csmfaculty"
+        ]
+      },
+      {
+        "question": "Kiran Kumar",
+        "normalizedQuestion": "kiran kumar",
+        "count": 4,
+        "downvotes": 0,
+        "lowConfidence": 4,
+        "noSource": 0,
+        "lastSeen": "2026-12-14T20:22:20.928Z",
+        "sampleReply": "I found 6 faculty matching \"Kiran Kumar\". Which person did you mean?\n• Mr. VanapalliKiran Kumar — Assistant Professor, Computer Science & Engineering (CSE)\n• Dr. Boddepalli Kiran Kumar — Professor, CSE (Artificial Intelligence & Machine Learning) (CSM)\n• Dr. Kiran Kumar Patro — Associate Professor, Electronics & Communication Engineering (ECE)\n• Dr. KIRAN KUMAR KALYANA — Professor, Electrical & Electronics Engineering (EEE)\n• Dr.R.Santhi Kumar — Professor & Dean (SA), Basic Sciences & Humanities",
+        "sourceIds": [
+          "web:csefaculty"
+        ]
+      },
+      {
+        "question": "xyzabcd",
+        "normalizedQuestion": "xyzabcd",
+        "count": 2,
+        "downvotes": 0,
+        "lowConfidence": 2,
+        "noSource": 1,
+        "lastSeen": "2026-12-14T20:13:06.764Z",
+        "sampleReply": "I could not find a clear answer to this on the AITAM website right now.\n• Try asking about admissions, fees, programmes, departments, faculty, hostel, transport, placements, exams or contact details.\n• AITAM office: 92466 57913 / 94401 21465\n\nSource: https://adityatekkali.edu.in/contact.php",
+        "sourceIds": [
+          "web:externalfunding",
+          "web:admissions",
+          "web:startup_support"
+        ]
+      },
+      {
+        "question": "CSE faculty names list",
+        "normalizedQuestion": "cse faculty names list",
+        "count": 13,
+        "downvotes": 0,
+        "lowConfidence": 1,
+        "noSource": 1,
+        "lastSeen": "2026-12-14T17:04:54.673Z",
+        "sampleReply": "I hit a temporary problem answering that. Please try again, or contact AITAM admissions at 92466 57908 / 92466 57913.\n\nSource: https://adityatekkali.edu.in/contact.php",
+        "sourceIds": [
+          "web:csefaculty",
+          "web:cseachievements",
+          "web:mcafaculty"
+        ]
+      },
+      {
+        "question": "k.srinivasarao",
+        "normalizedQuestion": "k srinivasarao",
+        "count": 2,
+        "downvotes": 0,
+        "lowConfidence": 2,
+        "noSource": 0,
+        "lastSeen": "2026-12-14T20:13:06.202Z",
+        "sampleReply": "I found 6 faculty matching \"k.srinivasarao\". Which person did you mean?\n• Srinivasa Rao Konni — Assistant Professor, CSE (Artificial Intelligence & Machine Learning) (CSM)\n• Mr. Kmidi Srinivasa Rao — Assistant Professor, Computer Applications (BCA)\n• Mr. Kakarla Srinivasa Rao — Assistant Professor, Basic Sciences & Humanities (BSH)\n• Srinivasa Rao Pathangi — Assistant Professor, Computer Applications (BCA)\n• G. Srinivasa Rao — Assistant Professor, Basic Sciences & Humanities (BSH)\n• Mr.Srinivasa",
+        "sourceIds": [
+          "web:csmfaculty",
+          "web:bcafaculty"
+        ]
+      },
+      {
+        "question": "How many faculty members are in CSE?",
+        "normalizedQuestion": "how many faculty members are in cse",
+        "count": 2,
+        "downvotes": 0,
+        "lowConfidence": 1,
+        "noSource": 1,
+        "lastSeen": "2026-12-14T12:57:22.505Z",
+        "sampleReply": "I hit a temporary problem answering that. Please try again, or contact AITAM admissions at 92466 57908 / 92466 57913.\n\nSource: https://adityatekkali.edu.in/contact.php",
+        "sourceIds": [
+          "web:csefaculty"
+        ]
+      }
+    ]
+  },
+  "scenarios": [
+    {
+      "name": "acceptance: dr b kiran kumar",
+      "turns": [
+        "dr b kiran kumar"
+      ],
+      "statusCode": 200,
+      "latencyMs": 114,
+      "answerMode": "entity",
+      "confidence": 0.94,
+      "lowConfidence": false,
+      "blank": false,
+      "noData": false,
+      "clarify": null,
+      "sources": [
+        {
+          "id": "",
+          "url": "https://adityatekkali.edu.in/faculty/profiles/csm/A5AIML00T20.pdf",
+          "title": "Dr. Boddepalli Kiran Kumar — faculty profile",
+          "section": "",
+          "summary": ""
+        },
+        {
+          "id": "web:csmfaculty",
+          "url": "https://adityatekkali.edu.in/csmfaculty.php",
+          "title": "Aitam - CSM Faculty",
+          "section": "faculty",
+          "summary": "CSE (Artificial Intelligence & Machine Learning) (CSM) faculty directory with 22 listed members; HOD Dr. M.V.B.Chandrasekhar; includes Dr. M.V.B.Chandrasekhar, Dr.B.Kiran Kumar, Dr.Kinjarapu Ananda Kumar, Dr. Meesala Sudhir Kumar."
+        }
+      ],
+      "sourceUrls": [
+        "https://adityatekkali.edu.in/faculty/profiles/csm/A5AIML00T20.pdf",
+        "https://adityatekkali.edu.in/csmfaculty.php"
+      ],
+      "suggestions": [
+        "Who is the HOD of CSM (AI & ML)?",
+        "Who are the faculty in CSM (AI & ML)?",
+        "CSM (AI & ML) department details"
+      ],
+      "papers": [],
+      "replyPreview": "**Dr. Boddepalli Kiran Kumar** — Professor, CSE (Artificial Intelligence & Machine Learning) (CSM).\nEmployee ID: A5AIML00T20\nQualification: QUALIFICATION BOARD / UNIVERSITY DIVISION YEAR Ph. D(CSE) ANU, Nagarjuna Nagar - 2021 M. Tech (CSE) Andhra University, Visakhapatnam FIRST Class 2008 B. Tech JNTUH, Hyderabad SECOND Class 2004\nExperience: 17 Years\nJoined AITAM: 07-05-2025\nAreas of interest: 1. Formal Languages and Automata Theory 2. Compiler Design 3. Computer Organization and Architecture 4. Operating Systems 5. Data structures 6. Computer networks Ph.D Guiding: 02 Academic Projects Guided: i) Masters Projects 05 ii) Bachelor Projects 24 Memberships of Professional Societies: ISTE, CSI , IE, IAENG\nResponsibilities: 1. NBA Department Coordinator 2. NAAC C-1 Coordinator 3. Exam cell Incharge\nPublications: Total journal publications - 11 (SCOPUS-08, SCI-05) Conference publications - 03"
+    },
+    {
+      "name": "acceptance: kiran kumar sir",
+      "turns": [
+        "kiran kumar sir"
+      ],
+      "statusCode": 200,
+      "latencyMs": 18,
+      "answerMode": "clarify",
+      "confidence": 0.45,
+      "lowConfidence": true,
+      "blank": false,
+      "noData": false,
+      "clarify": {
+        "question": "Which person did you mean?",
+        "buttons": [
+          {
+            "label": "Mr. VanapalliKiran Kumar — CSE",
+            "value": "A5CSE00T105"
+          },
+          {
+            "label": "Dr. Boddepalli Kiran Kumar — CSM (AI & ML)",
+            "value": "A5AIML00T20"
+          },
+          {
+            "label": "Dr. Kiran Kumar Patro — ECE",
+            "value": "A5ECE00T72"
+          },
+          {
+            "label": "Dr. KIRAN KUMAR KALYANA — EEE",
+            "value": "A5EEE00T06"
+          },
+          {
+            "label": "Dr.R.Santhi Kumar — BSH",
+            "value": "A5BSH00T09"
+          },
+          {
+            "label": "Dr. Santhosh Kumar Alla — BSH",
+            "value": "A5BSH00T109"
+          }
+        ]
+      },
+      "sources": [
+        {
+          "id": "",
+          "url": "https://adityatekkali.edu.in/faculty/profiles/cse/A5CSE00T105.pdf",
+          "title": "Mr. VanapalliKiran Kumar — faculty profile",
+          "section": "",
+          "summary": ""
+        },
+        {
+          "id": "web:csefaculty",
+          "url": "https://adityatekkali.edu.in/csefaculty.php",
+          "title": "Aitam - CSE Faculty",
+          "section": "faculty",
+          "summary": "Computer Science & Engineering (CSE) faculty directory with 50 listed members; HOD Dr. Yegireddi Ramesh; includes Dr.Ch.Ramesh, Dr.U D Prasan, Dr.G.Prasanna Lakshmi, Dr. Yegireddi Ramesh."
+        },
+        {
+          "id": "",
+          "url": "https://adityatekkali.edu.in/faculty/profiles/csm/A5AIML00T20.pdf",
+          "title": "Dr. Boddepalli Kiran Kumar — faculty profile",
+          "section": "",
+          "summary": ""
+        }
+      ],
+      "sourceUrls": [
+        "https://adityatekkali.edu.in/faculty/profiles/cse/A5CSE00T105.pdf",
+        "https://adityatekkali.edu.in/csefaculty.php",
+        "https://adityatekkali.edu.in/faculty/profiles/csm/A5AIML00T20.pdf"
+      ],
+      "suggestions": [],
+      "papers": [],
+      "replyPreview": "I found 6 faculty matching \"kiran kumar sir\". Which person did you mean?\n• Mr. VanapalliKiran Kumar — Assistant Professor, Computer Science & Engineering (CSE)\n• Dr. Boddepalli Kiran Kumar — Professor, CSE (Artificial Intelligence & Machine Learning) (CSM)\n• Dr. Kiran Kumar Patro — Associate Professor, Electronics & Communication Engineering (ECE)\n• Dr. KIRAN KUMAR KALYANA — Professor, Electrical & Electronics Engineering (EEE)\n• Dr.R.Santhi Kumar — Professor & Dean (SA), Basic Sciences & Humanities (BSH)\n• Dr. Santhosh Kumar Alla — Professor / Asst. HoD, Basic Sciences & Humanities (BSH)"
+    },
+    {
+      "name": "acceptance: B Kiran Kumar cse",
+      "turns": [
+        "B Kiran Kumar cse"
+      ],
+      "statusCode": 200,
+      "latencyMs": 48,
+      "answerMode": "entity",
+      "confidence": 0.94,
+      "lowConfidence": false,
+      "blank": false,
+      "noData": false,
+      "clarify": null,
+      "sources": [
+        {
+          "id": "",
+          "url": "https://adityatekkali.edu.in/faculty/profiles/csm/A5AIML00T20.pdf",
+          "title": "Dr. Boddepalli Kiran Kumar — faculty profile",
+          "section": "",
+          "summary": ""
+        },
+        {
+          "id": "web:csmfaculty",
+          "url": "https://adityatekkali.edu.in/csmfaculty.php",
+          "title": "Aitam - CSM Faculty",
+          "section": "faculty",
+          "summary": "CSE (Artificial Intelligence & Machine Learning) (CSM) faculty directory with 22 listed members; HOD Dr. M.V.B.Chandrasekhar; includes Dr. M.V.B.Chandrasekhar, Dr.B.Kiran Kumar, Dr.Kinjarapu Ananda Kumar, Dr. Meesala Sudhir Kumar."
+        }
+      ],
+      "sourceUrls": [
+        "https://adityatekkali.edu.in/faculty/profiles/csm/A5AIML00T20.pdf",
+        "https://adityatekkali.edu.in/csmfaculty.php"
+      ],
+      "suggestions": [
+        "Who is the HOD of CSM (AI & ML)?",
+        "Who are the faculty in CSM (AI & ML)?",
+        "CSM (AI & ML) department details"
+      ],
+      "papers": [
+        {
+          "subjectName": "View Profile",
+          "subjectCode": null,
+          "branch": "CSE",
+          "regulation": null,
+          "downloadUrl": "https://adityatekkali.edu.in/ece/profiles/2021/22.%20Dr%20Kiran%20Kumar%20Patro.pdf"
+        },
+        {
+          "subjectName": "AR-19",
+          "subjectCode": null,
+          "branch": "CSE",
+          "regulation": "AR-19",
+          "downloadUrl": "https://adityatekkali.edu.in/autonomous/AR19-M.Tech-CSE-SYLLABUS.pdf"
+        },
+        {
+          "subjectName": "Sri.K.V. Chandra Sekhar",
+          "subjectCode": null,
+          "branch": "CSE",
+          "regulation": null,
+          "downloadUrl": "https://adityatekkali.edu.in/faculty/profiles/csm/A5CSE00T75.pdf"
+        },
+        {
+          "subjectName": "Fees for CSE B. TECH AND M. TECH (2020-20221)",
+          "subjectCode": null,
+          "branch": "CSE",
+          "regulation": null,
+          "downloadUrl": "https://adityatekkali.edu.in/circulars/office/Fees for CSE B. TECH AND M. TECH (2020-20221).pdf"
+        },
+        {
+          "subjectName": "B.Tech_CSE_Attendance_List (As on 22-10-2020)",
+          "subjectCode": null,
+          "branch": "CSE",
+          "regulation": null,
+          "downloadUrl": "https://adityatekkali.edu.in/circulars/office/CSE_ Cumulatve Attendance.pdf"
+        },
+        {
+          "subjectName": "AR-13",
+          "subjectCode": null,
+          "branch": "CSE",
+          "regulation": "AR-13",
+          "downloadUrl": "https://adityatekkali.edu.in/autonomous/AR13-CSE-B.TECH-FINAL-13.7.2017.pdf"
+        }
+      ],
+      "replyPreview": "**Dr. Boddepalli Kiran Kumar** — Professor, CSE (Artificial Intelligence & Machine Learning) (CSM).\nEmployee ID: A5AIML00T20\nQualification: QUALIFICATION BOARD / UNIVERSITY DIVISION YEAR Ph. D(CSE) ANU, Nagarjuna Nagar - 2021 M. Tech (CSE) Andhra University, Visakhapatnam FIRST Class 2008 B. Tech JNTUH, Hyderabad SECOND Class 2004\nExperience: 17 Years\nJoined AITAM: 07-05-2025\nAreas of interest: 1. Formal Languages and Automata Theory 2. Compiler Design 3. Computer Organization and Architecture 4. Operating Systems 5. Data structures 6. Computer networks Ph.D Guiding: 02 Academic Projects Guided: i) Masters Projects 05 ii) Bachelor Projects 24 Memberships of Professional Societies: ISTE, CSI , IE, IAENG\nResponsibilities: 1. NBA Department Coordinator 2. NAAC C-1 Coordinator 3. Exam cell Incharge\nPublications: Total journal publications - 11 (SCOPUS-08, SCI-05) Conference publications - 03"
+    },
+    {
+      "name": "acceptance: Telugu Kiran Kumar",
+      "turns": [
+        "కిరణ్ కుమార్"
+      ],
+      "statusCode": 200,
+      "latencyMs": 25,
+      "answerMode": "no-data",
+      "confidence": 0.25,
+      "lowConfidence": true,
+      "blank": false,
+      "noData": true,
+      "clarify": null,
+      "sources": [
+        {
+          "id": "",
+          "url": "https://adityatekkali.edu.in/contact.php",
+          "title": "Contact",
+          "section": "",
+          "summary": ""
+        }
+      ],
+      "sourceUrls": [
+        "https://adityatekkali.edu.in/contact.php"
+      ],
+      "suggestions": [
+        "What is Academic Calendars?",
+        "Tell me about Academic Calendars",
+        "Academic Calendars details"
+      ],
+      "papers": [],
+      "replyPreview": "I could not find a clear answer to this on the AITAM website right now.\n• Try asking about admissions, fees, programmes, departments, faculty, hostel, transport, placements, exams or contact details.\n• AITAM office: 92466 57913 / 94401 21465\n\nSource: https://adityatekkali.edu.in/contact.php"
+    },
+    {
+      "name": "acceptance: joined dr.b.kirankumar",
+      "turns": [
+        "dr.b.kirankumar"
+      ],
+      "statusCode": 200,
+      "latencyMs": 17,
+      "answerMode": "entity",
+      "confidence": 0.94,
+      "lowConfidence": false,
+      "blank": false,
+      "noData": false,
+      "clarify": null,
+      "sources": [
+        {
+          "id": "",
+          "url": "https://adityatekkali.edu.in/faculty/profiles/csm/A5AIML00T20.pdf",
+          "title": "Dr. Boddepalli Kiran Kumar — faculty profile",
+          "section": "",
+          "summary": ""
+        },
+        {
+          "id": "web:csmfaculty",
+          "url": "https://adityatekkali.edu.in/csmfaculty.php",
+          "title": "Aitam - CSM Faculty",
+          "section": "faculty",
+          "summary": "CSE (Artificial Intelligence & Machine Learning) (CSM) faculty directory with 22 listed members; HOD Dr. M.V.B.Chandrasekhar; includes Dr. M.V.B.Chandrasekhar, Dr.B.Kiran Kumar, Dr.Kinjarapu Ananda Kumar, Dr. Meesala Sudhir Kumar."
+        }
+      ],
+      "sourceUrls": [
+        "https://adityatekkali.edu.in/faculty/profiles/csm/A5AIML00T20.pdf",
+        "https://adityatekkali.edu.in/csmfaculty.php"
+      ],
+      "suggestions": [
+        "Who is the HOD of CSM (AI & ML)?",
+        "Who are the faculty in CSM (AI & ML)?",
+        "CSM (AI & ML) department details"
+      ],
+      "papers": [],
+      "replyPreview": "**Dr. Boddepalli Kiran Kumar** — Professor, CSE (Artificial Intelligence & Machine Learning) (CSM).\nEmployee ID: A5AIML00T20\nQualification: QUALIFICATION BOARD / UNIVERSITY DIVISION YEAR Ph. D(CSE) ANU, Nagarjuna Nagar - 2021 M. Tech (CSE) Andhra University, Visakhapatnam FIRST Class 2008 B. Tech JNTUH, Hyderabad SECOND Class 2004\nExperience: 17 Years\nJoined AITAM: 07-05-2025\nAreas of interest: 1. Formal Languages and Automata Theory 2. Compiler Design 3. Computer Organization and Architecture 4. Operating Systems 5. Data structures 6. Computer networks Ph.D Guiding: 02 Academic Projects Guided: i) Masters Projects 05 ii) Bachelor Projects 24 Memberships of Professional Societies: ISTE, CSI , IE, IAENG\nResponsibilities: 1. NBA Department Coordinator 2. NAAC C-1 Coordinator 3. Exam cell Incharge\nPublications: Total journal publications - 11 (SCOPUS-08, SCI-05) Conference publications - 03"
+    },
+    {
+      "name": "acceptance: bare Kiran Kumar",
+      "turns": [
+        "Kiran Kumar"
+      ],
+      "statusCode": 200,
+      "latencyMs": 20,
+      "answerMode": "clarify",
+      "confidence": 0.45,
+      "lowConfidence": true,
+      "blank": false,
+      "noData": false,
+      "clarify": {
+        "question": "Which person did you mean?",
+        "buttons": [
+          {
+            "label": "Mr. VanapalliKiran Kumar — CSE",
+            "value": "A5CSE00T105"
+          },
+          {
+            "label": "Dr. Boddepalli Kiran Kumar — CSM (AI & ML)",
+            "value": "A5AIML00T20"
+          },
+          {
+            "label": "Dr. Kiran Kumar Patro — ECE",
+            "value": "A5ECE00T72"
+          },
+          {
+            "label": "Dr. KIRAN KUMAR KALYANA — EEE",
+            "value": "A5EEE00T06"
+          },
+          {
+            "label": "Dr.R.Santhi Kumar — BSH",
+            "value": "A5BSH00T09"
+          },
+          {
+            "label": "Dr. Santhosh Kumar Alla — BSH",
+            "value": "A5BSH00T109"
+          }
+        ]
+      },
+      "sources": [
+        {
+          "id": "",
+          "url": "https://adityatekkali.edu.in/faculty/profiles/cse/A5CSE00T105.pdf",
+          "title": "Mr. VanapalliKiran Kumar — faculty profile",
+          "section": "",
+          "summary": ""
+        },
+        {
+          "id": "web:csefaculty",
+          "url": "https://adityatekkali.edu.in/csefaculty.php",
+          "title": "Aitam - CSE Faculty",
+          "section": "faculty",
+          "summary": "Computer Science & Engineering (CSE) faculty directory with 50 listed members; HOD Dr. Yegireddi Ramesh; includes Dr.Ch.Ramesh, Dr.U D Prasan, Dr.G.Prasanna Lakshmi, Dr. Yegireddi Ramesh."
+        },
+        {
+          "id": "",
+          "url": "https://adityatekkali.edu.in/faculty/profiles/csm/A5AIML00T20.pdf",
+          "title": "Dr. Boddepalli Kiran Kumar — faculty profile",
+          "section": "",
+          "summary": ""
+        }
+      ],
+      "sourceUrls": [
+        "https://adityatekkali.edu.in/faculty/profiles/cse/A5CSE00T105.pdf",
+        "https://adityatekkali.edu.in/csefaculty.php",
+        "https://adityatekkali.edu.in/faculty/profiles/csm/A5AIML00T20.pdf"
+      ],
+      "suggestions": [],
+      "papers": [],
+      "replyPreview": "I found 6 faculty matching \"Kiran Kumar\". Which person did you mean?\n• Mr. VanapalliKiran Kumar — Assistant Professor, Computer Science & Engineering (CSE)\n• Dr. Boddepalli Kiran Kumar — Professor, CSE (Artificial Intelligence & Machine Learning) (CSM)\n• Dr. Kiran Kumar Patro — Associate Professor, Electronics & Communication Engineering (ECE)\n• Dr. KIRAN KUMAR KALYANA — Professor, Electrical & Electronics Engineering (EEE)\n• Dr.R.Santhi Kumar — Professor & Dean (SA), Basic Sciences & Humanities (BSH)\n• Dr. Santhosh Kumar Alla — Professor / Asst. HoD, Basic Sciences & Humanities (BSH)"
+    },
+    {
+      "name": "followup: subjects after person",
+      "turns": [
+        "dr b kiran kumar",
+        "subjects"
+      ],
+      "statusCode": 200,
+      "latencyMs": 24,
+      "answerMode": "entity",
+      "confidence": 0.94,
+      "lowConfidence": false,
+      "blank": false,
+      "noData": false,
+      "clarify": null,
+      "sources": [
+        {
+          "id": "",
+          "url": "https://adityatekkali.edu.in/faculty/profiles/csm/A5AIML00T20.pdf",
+          "title": "Dr. Boddepalli Kiran Kumar — faculty profile",
+          "section": "",
+          "summary": ""
+        },
+        {
+          "id": "web:csmfaculty",
+          "url": "https://adityatekkali.edu.in/csmfaculty.php",
+          "title": "Aitam - CSM Faculty",
+          "section": "faculty",
+          "summary": "CSE (Artificial Intelligence & Machine Learning) (CSM) faculty directory with 22 listed members; HOD Dr. M.V.B.Chandrasekhar; includes Dr. M.V.B.Chandrasekhar, Dr.B.Kiran Kumar, Dr.Kinjarapu Ananda Kumar, Dr. Meesala Sudhir Kumar."
+        }
+      ],
+      "sourceUrls": [
+        "https://adityatekkali.edu.in/faculty/profiles/csm/A5AIML00T20.pdf",
+        "https://adityatekkali.edu.in/csmfaculty.php"
+      ],
+      "suggestions": [
+        "Who is the HOD of CSM (AI & ML)?",
+        "Who are the faculty in CSM (AI & ML)?",
+        "CSM (AI & ML) department details"
+      ],
+      "papers": [],
+      "replyPreview": "**Dr. Boddepalli Kiran Kumar** — Professor, CSE (Artificial Intelligence & Machine Learning) (CSM).\nEmployee ID: A5AIML00T20\nQualification: QUALIFICATION BOARD / UNIVERSITY DIVISION YEAR Ph. D(CSE) ANU, Nagarjuna Nagar - 2021 M. Tech (CSE) Andhra University, Visakhapatnam FIRST Class 2008 B. Tech JNTUH, Hyderabad SECOND Class 2004\nExperience: 17 Years\nJoined AITAM: 07-05-2025\nAreas of interest: 1. Formal Languages and Automata Theory 2. Compiler Design 3. Computer Organization and Architecture 4. Operating Systems 5. Data structures 6. Computer networks Ph.D Guiding: 02 Academic Projects Guided: i) Masters Projects 05 ii) Bachelor Projects 24 Memberships of Professional Societies: ISTE, CSI , IE, IAENG\nResponsibilities: 1. NBA Department Coordinator 2. NAAC C-1 Coordinator 3. Exam cell Incharge\nPublications: Total journal publications - 11 (SCOPUS-08, SCI-05) Conference publications - 03"
+    },
+    {
+      "name": "followup: papers after person",
+      "turns": [
+        "dr b kiran kumar",
+        "papers"
+      ],
+      "statusCode": 200,
+      "latencyMs": 31,
+      "answerMode": "entity",
+      "confidence": 0.94,
+      "lowConfidence": false,
+      "blank": false,
+      "noData": false,
+      "clarify": null,
+      "sources": [
+        {
+          "id": "",
+          "url": "https://adityatekkali.edu.in/faculty/profiles/csm/A5AIML00T20.pdf",
+          "title": "Dr. Boddepalli Kiran Kumar — faculty profile",
+          "section": "",
+          "summary": ""
+        },
+        {
+          "id": "web:csmfaculty",
+          "url": "https://adityatekkali.edu.in/csmfaculty.php",
+          "title": "Aitam - CSM Faculty",
+          "section": "faculty",
+          "summary": "CSE (Artificial Intelligence & Machine Learning) (CSM) faculty directory with 22 listed members; HOD Dr. M.V.B.Chandrasekhar; includes Dr. M.V.B.Chandrasekhar, Dr.B.Kiran Kumar, Dr.Kinjarapu Ananda Kumar, Dr. Meesala Sudhir Kumar."
+        }
+      ],
+      "sourceUrls": [
+        "https://adityatekkali.edu.in/faculty/profiles/csm/A5AIML00T20.pdf",
+        "https://adityatekkali.edu.in/csmfaculty.php"
+      ],
+      "suggestions": [
+        "Who is the HOD of CSM (AI & ML)?",
+        "Who are the faculty in CSM (AI & ML)?",
+        "CSM (AI & ML) department details"
+      ],
+      "papers": [
+        {
+          "subjectName": "View Profile",
+          "subjectCode": null,
+          "branch": null,
+          "regulation": null,
+          "downloadUrl": "https://adityatekkali.edu.in/ece/profiles/2021/22.%20Dr%20Kiran%20Kumar%20Patro.pdf"
+        },
+        {
+          "subjectName": "Dr.V.Ashok Kumar, B.E., M.Tech.,Ph.D.- Head of the Department",
+          "subjectCode": null,
+          "branch": null,
+          "regulation": null,
+          "downloadUrl": "https://adityatekkali.edu.in/faculty/profiles/ece/A5ECE00T13.pdf"
+        },
+        {
+          "subjectName": "Dr. D. Vijaya Kumar ,Ph.D - Head of the Department",
+          "subjectCode": null,
+          "branch": null,
+          "regulation": null,
+          "downloadUrl": "https://adityatekkali.edu.in/faculty/profiles/eee/A5EEE00T29.pdf"
+        },
+        {
+          "subjectName": "Dr.Sateesh Kumar Gudla , President Institutions Innovation Council E-mail: iic@adityatekkali.edu.in",
+          "subjectCode": null,
+          "branch": null,
+          "regulation": null,
+          "downloadUrl": "https://adityatekkali.edu.in/faculty/profiles/ece/A5ECE00T48.pdf"
+        },
+        {
+          "subjectName": "Sri.J. Suresh Kumar",
+          "subjectCode": null,
+          "branch": null,
+          "regulation": null,
+          "downloadUrl": "https://adityatekkali.edu.in/faculty/profiles/bsh/A5BSH00T51.pdf"
+        },
+        {
+          "subjectName": "Sri.R.Pavan Kumar",
+          "subjectCode": null,
+          "branch": null,
+          "regulation": null,
+          "downloadUrl": "https://adityatekkali.edu.in/faculty/profiles/mech/A5MEC00T67.pdf"
+        }
+      ],
+      "replyPreview": "**Dr. Boddepalli Kiran Kumar** — Professor, CSE (Artificial Intelligence & Machine Learning) (CSM).\nEmployee ID: A5AIML00T20\nQualification: QUALIFICATION BOARD / UNIVERSITY DIVISION YEAR Ph. D(CSE) ANU, Nagarjuna Nagar - 2021 M. Tech (CSE) Andhra University, Visakhapatnam FIRST Class 2008 B. Tech JNTUH, Hyderabad SECOND Class 2004\nExperience: 17 Years\nJoined AITAM: 07-05-2025\nAreas of interest: 1. Formal Languages and Automata Theory 2. Compiler Design 3. Computer Organization and Architecture 4. Operating Systems 5. Data structures 6. Computer networks Ph.D Guiding: 02 Academic Projects Guided: i) Masters Projects 05 ii) Bachelor Projects 24 Memberships of Professional Societies: ISTE, CSI , IE, IAENG\nResponsibilities: 1. NBA Department Coordinator 2. NAAC C-1 Coordinator 3. Exam cell Incharge\nPublications: Total journal publications - 11 (SCOPUS-08, SCI-05) Conference publications - 03"
+    },
+    {
+      "name": "compound: DBMS teacher + paper",
+      "turns": [
+        "who teaches DBMS in CSE 3-2 and where is last year's paper"
+      ],
+      "statusCode": 200,
+      "latencyMs": 39,
+      "answerMode": "clarify",
+      "confidence": 0.45,
+      "lowConfidence": true,
+      "blank": false,
+      "noData": false,
+      "clarify": {
+        "question": "Which person did you mean?",
+        "buttons": [
+          {
+            "label": "S.Aruna — CSE",
+            "value": "S.Aruna (CSE)"
+          },
+          {
+            "label": "Surya Pavan Kumar Gudla — CSE",
+            "value": "A5CSE00T67"
+          },
+          {
+            "label": "Dr N S R Phanindra Kumar — CSE",
+            "value": "A5INT00T52"
+          },
+          {
+            "label": "of Refereed Journal National / International Title of the Paper Year of — CSE",
+            "value": "A5CSE00T06"
+          },
+          {
+            "label": "Kalyan Savalapurapu — CSD (Data Science)",
+            "value": "A5AIML00T08"
+          },
+          {
+            "label": "JAYAVARDHANARAO SAHUKARU — CSD (Data Science)",
+            "value": "A5CSE00T91"
+          }
+        ]
+      },
+      "sources": [
+        {
+          "id": "",
+          "url": "https://adityatekkali.edu.in/faculty/profiles/cse/A5CSE0NT37.pdf",
+          "title": "S.Aruna — faculty profile",
+          "section": "",
+          "summary": ""
+        },
+        {
+          "id": "web:csefaculty",
+          "url": "https://adityatekkali.edu.in/csefaculty.php",
+          "title": "Aitam - CSE Faculty",
+          "section": "faculty",
+          "summary": "Computer Science & Engineering (CSE) faculty directory with 50 listed members; HOD Dr. Yegireddi Ramesh; includes Dr.Ch.Ramesh, Dr.U D Prasan, Dr.G.Prasanna Lakshmi, Dr. Yegireddi Ramesh."
+        },
+        {
+          "id": "",
+          "url": "https://adityatekkali.edu.in/faculty/profiles/cse/A5CSE00T67.pdf",
+          "title": "Surya Pavan Kumar Gudla — faculty profile",
+          "section": "",
+          "summary": ""
+        }
+      ],
+      "sourceUrls": [
+        "https://adityatekkali.edu.in/faculty/profiles/cse/A5CSE0NT37.pdf",
+        "https://adityatekkali.edu.in/csefaculty.php",
+        "https://adityatekkali.edu.in/faculty/profiles/cse/A5CSE00T67.pdf"
+      ],
+      "suggestions": [],
+      "papers": [
+        {
+          "subjectName": "Database Management Systems",
+          "subjectCode": "23CST208",
+          "branch": "CSE",
+          "regulation": "AR23",
+          "downloadUrl": "https://sashi299.github.io/aitam-qp-data/papers/qp_100b0efde7af5bac/paper.pdf"
+        },
+        {
+          "subjectName": "Database Management Systems",
+          "subjectCode": "23CST208",
+          "branch": "CSE",
+          "regulation": "AR23",
+          "downloadUrl": "https://sashi299.github.io/aitam-qp-data/papers/qp_7298c63b98fc3ab8/paper.pdf"
+        },
+        {
+          "subjectName": "Database Management Systems",
+          "subjectCode": "23CST208",
+          "branch": "CSE",
+          "regulation": "AR23",
+          "downloadUrl": "https://sashi299.github.io/aitam-qp-data/papers/qp_f97e8565a667733e/paper.pdf"
+        },
+        {
+          "subjectName": "DATABASE MANAGEMENT SYSTEMS",
+          "subjectCode": "20CST206",
+          "branch": "CSE/IT",
+          "regulation": "AR20",
+          "downloadUrl": "https://sashi299.github.io/aitam-qp-data/papers/qp_098bcb97f8065c38/paper.pdf"
+        },
+        {
+          "subjectName": "DataBase Management Systems",
+          "subjectCode": "23CST208",
+          "branch": "CSE",
+          "regulation": "AR23",
+          "downloadUrl": "https://sashi299.github.io/aitam-qp-data/papers/qp_b62867077832083b/paper.pdf"
+        },
+        {
+          "subjectName": "DATABASE MANAGEMENT SYSTEMS",
+          "subjectCode": "20CST206",
+          "branch": "CSE/CSM",
+          "regulation": "AR20",
+          "downloadUrl": "https://sashi299.github.io/aitam-qp-data/papers/qp_89e467dfc662116f/paper.pdf"
+        }
+      ],
+      "replyPreview": "I found 6 faculty matching \"who teaches DBMS in CSE 3-2 and where is last year's paper\". Which person did you mean?\n• S.Aruna — Assistant Professor, Computer Science & Engineering (CSE)\n• Surya Pavan Kumar Gudla — Assistant Professor, Computer Science & Engineering (CSE)\n• Dr N S R Phanindra Kumar — Associate Professor, Computer Science & Engineering (CSE)\n• of Refereed Journal National / International Title of the Paper Year of — Professor & HOD, Computer Science & Engineering (CSE)\n• Kalyan Savalapurapu — Assistant Professor, CSE (Data Science) (CSD)\n• JAYAVARDHANARAO SAHUKARU — Assistant Professor, CSE (Data Science) (CSD)\n\nVerified question papers found:\n• Database Management Systems (23CST208) — CSE, 2025-26, Regular & Supplementary\n• Database Management Systems (23CST208) — CSE, 2025-26, Supplementary\n• Database Management Systems (23CST208) — CSE, 2025-26, Regular & Supplementary\n"
+    },
+    {
+      "name": "one-word: faculty",
+      "turns": [
+        "faculty"
+      ],
+      "statusCode": 200,
+      "latencyMs": 22,
+      "answerMode": "extractive",
+      "confidence": 0.45,
+      "lowConfidence": false,
+      "blank": false,
+      "noData": false,
+      "clarify": {
+        "question": "Which department's faculty list do you need?",
+        "buttons": [
+          {
+            "label": "CSE",
+            "value": "CSE"
+          },
+          {
+            "label": "ECE",
+            "value": "ECE"
+          },
+          {
+            "label": "EEE",
+            "value": "EEE"
+          },
+          {
+            "label": "Mechanical",
+            "value": "Mechanical"
+          },
+          {
+            "label": "Civil",
+            "value": "Civil"
+          },
+          {
+            "label": "IT",
+            "value": "IT"
+          },
+          {
+            "label": "CSM (AI & ML)",
+            "value": "CSM (AI & ML)"
+          },
+          {
+            "label": "CSD (Data Science)",
+            "value": "CSD (Data Science)"
+          },
+          {
+            "label": "CSC (Cyber Security)",
+            "value": "CSC (Cyber Security)"
+          }
+        ]
+      },
+      "sources": [
+        {
+          "id": "pdf:bsh",
+          "url": "https://adityatekkali.edu.in/faculty/bsh.pdf",
+          "title": "Faculty",
+          "section": "faculty",
+          "summary": "PDF document: Faculty."
+        },
+        {
+          "id": "web:faculty",
+          "url": "https://adityatekkali.edu.in/faculty.php",
+          "title": "Faculty | Tekkali",
+          "section": "faculty",
+          "summary": "Faculty | Tekkali faculty directory."
+        },
+        {
+          "id": "web:itfaculty",
+          "url": "https://adityatekkali.edu.in/itfaculty.php",
+          "title": "Aitam - IT Faculty",
+          "section": "faculty",
+          "summary": "Information Technology (IT) faculty directory with 24 listed members; HOD Dr Balaka Ramesh Naidu; includes Dr.D.Bhattacharyya, Dr. B. Venkata Ramana, Dr Balaka Ramesh Naidu, Dr. G.Nageswara Rao."
+        }
+      ],
+      "sourceUrls": [
+        "https://adityatekkali.edu.in/faculty/bsh.pdf",
+        "https://adityatekkali.edu.in/faculty.php",
+        "https://adityatekkali.edu.in/itfaculty.php"
+      ],
+      "suggestions": [
+        "Faculty PDF",
+        "What does Faculty contain?",
+        "Faculty details download"
+      ],
+      "papers": [],
+      "replyPreview": "PDF document: Faculty.\n\nSource: https://adityatekkali.edu.in/faculty/bsh.pdf"
+    },
+    {
+      "name": "one-word: hod",
+      "turns": [
+        "hod"
+      ],
+      "statusCode": 200,
+      "latencyMs": 17,
+      "answerMode": "extractive",
+      "confidence": 0.45,
+      "lowConfidence": false,
+      "blank": false,
+      "noData": false,
+      "clarify": null,
+      "sources": [
+        {
+          "id": "web:csd",
+          "url": "https://adityatekkali.edu.in/csd.php",
+          "title": "Department of CSD",
+          "section": "departments",
+          "summary": "Department of CSD: department overview, intake, HOD, programmes and faculty. Department of CSD Home Academics Department of CSD Department of Data Science Students Intake 120 Head of the Department Dr."
+        },
+        {
+          "id": "web:departments",
+          "url": "https://adityatekkali.edu.in/departments.php",
+          "title": "Departments",
+          "section": "departments",
+          "summary": "Departments: department overview, intake, HOD, programmes and faculty. Departments Home Quick Links Departments Aitam Departments SNo Name of the Department 1 Department of Civil Engineering 2 Department of Electrical And Electronics Engineering 3 Department of Electroni…"
+        },
+        {
+          "id": "web:csc",
+          "url": "https://adityatekkali.edu.in/csc.php",
+          "title": "Department of Cyber Security",
+          "section": "departments",
+          "summary": "Department of Cyber Security: department overview, intake, HOD, programmes and faculty. Department of Cyber Security Home Academics Department of Cyber Security Department of Cyber Security Cyber Security 60 Head of the Department Dr."
+        }
+      ],
+      "sourceUrls": [
+        "https://adityatekkali.edu.in/csd.php",
+        "https://adityatekkali.edu.in/departments.php",
+        "https://adityatekkali.edu.in/csc.php"
+      ],
+      "suggestions": [
+        "What departments are there at AITAM?",
+        "List of departments",
+        "CSD (Data Science) department details"
+      ],
+      "papers": [],
+      "replyPreview": "Department of CSD: department overview, intake, HOD, programmes and faculty. Department of CSD Home Academics Department of CSD Department of Data Science Students Intake 120 Head of the Department Dr.\n• Academics Department of CSD Department of Data Science Students Intake 120 Head of the Department Dr.\n\nSource: https://adityatekkali.edu.in/csd.php"
+    },
+    {
+      "name": "one-word: fos question papers",
+      "turns": [
+        "fos question papers"
+      ],
+      "statusCode": 200,
+      "latencyMs": 23,
+      "answerMode": "papers-direct",
+      "confidence": 0.85,
+      "lowConfidence": false,
+      "blank": false,
+      "noData": false,
+      "clarify": null,
+      "sources": [
+        {
+          "title": "Free Open Source Software (18CST204)",
+          "url": "https://sashi299.github.io/aitam-qp-data/papers/qp_b0f5d630576ac3ab/paper.pdf"
+        }
+      ],
+      "sourceUrls": [
+        "https://sashi299.github.io/aitam-qp-data/papers/qp_b0f5d630576ac3ab/paper.pdf"
+      ],
+      "suggestions": [
+        "AITAM exam timetable",
+        "Latest exam circulars",
+        "Results and hall tickets"
+      ],
+      "papers": [
+        {
+          "subjectName": "Free Open Source Software",
+          "subjectCode": "18CST204",
+          "branch": "CSE/IT",
+          "regulation": "AR18",
+          "downloadUrl": "https://sashi299.github.io/aitam-qp-data/papers/qp_b0f5d630576ac3ab/paper.pdf"
+        }
+      ],
+      "replyPreview": "Here is the matching question paper I found:\n• Free Open Source Software (18CST204) — CSE/IT, II-I, AR18, 2025-26, Supplementary | Pages: 1\n\nUse the paper card below to preview the page image(s) and open the original PDF."
+    },
+    {
+      "name": "one-word: dbms",
+      "turns": [
+        "dbms"
+      ],
+      "statusCode": 200,
+      "latencyMs": 17,
+      "answerMode": "extractive",
+      "confidence": 0.36,
+      "lowConfidence": false,
+      "blank": false,
+      "noData": false,
+      "clarify": null,
+      "sources": [
+        {
+          "id": "web:accreditationsapprovals",
+          "url": "https://adityatekkali.edu.in/accreditationsapprovals.php",
+          "title": "Accreditations / Approvals",
+          "section": "accreditation",
+          "summary": "Accreditations / Approvals Home Quick Links Accreditations / Approvals AITAM Accreditations / Approvals Autonomous Cycle-1 Cycle-2 Cycle-3 National Board of Accreditation (NBA) Cycle-1 Cycle-2 Cycle-3 Cycle-4 Cycle-5 Cycle-6 Cycle-7 Cycle-8 All India Council for Technical Education (AICTE) 2001-2002…"
+        },
+        {
+          "id": "pdf:dbs-campus-hack-circular",
+          "url": "https://adityatekkali.edu.in/circulars/DBS CAMPUS HACK CIRCULAR.pdf",
+          "title": "DBS CampusHack'17 - Game of Codes",
+          "section": "circulars",
+          "summary": "PDF document: DBS CampusHack'17 - Game of Codes."
+        },
+        {
+          "id": "web:naac",
+          "url": "https://adityatekkali.edu.in/naac.php",
+          "title": "NAAC",
+          "section": "accreditation",
+          "summary": "NAAC Home Quick Links NAAC AITAM National Assessment and Accreditation Council NAAC-Accreditations 1st Cycle 2nd Cycle 3rd Cycle AQAR Annual Reports 2011-12 2012-13 2013-14 2014-15 2015-16 2016-17 2017-18 2018-19 2019-20 2020-21 2021-22 AQAR Web Links 2018-19 2019-20 2018-19 (2."
+        }
+      ],
+      "sourceUrls": [
+        "https://adityatekkali.edu.in/accreditationsapprovals.php",
+        "https://adityatekkali.edu.in/circulars/DBS CAMPUS HACK CIRCULAR.pdf",
+        "https://adityatekkali.edu.in/naac.php"
+      ],
+      "suggestions": [
+        "AITAM NAAC NBA accreditation",
+        "NIRF ranking",
+        "AICTE approval and autonomous status"
+      ],
+      "papers": [],
+      "replyPreview": "Accreditations / Approvals Home Quick Links Accreditations / Approvals AITAM Accreditations / Approvals Autonomous Cycle-1 Cycle-2 Cycle-3 National Board of Accreditation (NBA) Cycle-1 Cycle-2 Cycle-3 Cycle-4 Cycle-5 Cycle-6 Cycle-7 Cycle-8 All India Council for Technical Education (AICTE) 2001-2002…\n\nSource: https://adityatekkali.edu.in/accreditationsapprovals.php"
+    },
+    {
+      "name": "one-word: principal",
+      "turns": [
+        "principal"
+      ],
+      "statusCode": 200,
+      "latencyMs": 16,
+      "answerMode": "entity",
+      "confidence": 0.92,
+      "lowConfidence": false,
+      "blank": false,
+      "noData": false,
+      "clarify": null,
+      "sources": [
+        {
+          "id": "web:contact",
+          "url": "https://adityatekkali.edu.in/contact.php",
+          "title": "Important Contacts",
+          "section": "contact",
+          "summary": "Important Contacts: key AITAM contacts, phone 9440195534, 9440121465, 9903682993, email director@adityatekkali.edu.in, principal@adityatekkali.edu.in, debnathb@adityatekkali.edu.in."
+        }
+      ],
+      "sourceUrls": [
+        "https://adityatekkali.edu.in/contact.php"
+      ],
+      "suggestions": [
+        "Who is the Principal of AITAM?",
+        "Principal Message name and contact",
+        "AITAM principal director chairman details"
+      ],
+      "papers": [],
+      "replyPreview": "PRINCIPAL: **A.S.Srinivasa Rao** — phone 94401 21465, email principal@adityatekkali.edu.in.\n\nSource: https://adityatekkali.edu.in/contact.php"
+    },
+    {
+      "name": "one-word: fees",
+      "turns": [
+        "fees"
+      ],
+      "statusCode": 200,
+      "latencyMs": 21,
+      "answerMode": "entity",
+      "confidence": 0.9,
+      "lowConfidence": false,
+      "blank": false,
+      "noData": false,
+      "clarify": null,
+      "sources": [
+        {
+          "id": "web:collegefee",
+          "url": "https://adityatekkali.edu.in/collegefee.php",
+          "title": "College Fee",
+          "section": "fees",
+          "summary": "Fee structure: B.Tech ₹79,600; BBA ₹18,600; MBA ₹41,600; MCA ₹35,000; M.Tech ₹90,000; Polytechnic ₹25,000."
+        },
+        {
+          "id": "pdf:hostel-fee-hike-02-06-2014",
+          "url": "https://adityatekkali.edu.in/downloads/Hostel Fee Hike 02-06-2014.pdf",
+          "title": "Hostel Fee Hike 02 06 2014",
+          "section": "fees",
+          "summary": "ADITYA Institute of Technology And Management (An Autonomous Institution) Approved by AicTE,Permanently affiliated to JNTu,Kakinada AITAM Accredited by NBA & NAAC,Recognised by UGC under 2(f) 12(b) K."
+        },
+        {
+          "id": "web:fees",
+          "url": "https://adityatekkali.edu.in/Fees.php",
+          "title": "AITAM - Best Autonomous College in AP | Best Engineering College in AP",
+          "section": "fees",
+          "summary": "Study Engineering at the best autonomous college in AP with scholarships and full faculty support with high quality education and professional career support."
+        }
+      ],
+      "sourceUrls": [
+        "https://adityatekkali.edu.in/collegefee.php",
+        "https://adityatekkali.edu.in/downloads/Hostel Fee Hike 02-06-2014.pdf",
+        "https://adityatekkali.edu.in/Fees.php"
+      ],
+      "suggestions": [
+        "Hostel Fee Hike 02 06 2014 PDF",
+        "What does Hostel Fee Hike 02 06 2014 contain?",
+        "Hostel Fee Hike 02 06 2014 details download"
+      ],
+      "papers": [],
+      "replyPreview": "AITAM fee structure:\n• B.Tech (4 years): A-category ₹79,600\n• BBA (3 years): A-category ₹18,600\n• BCA (3 years): A-category ₹18,600\n• MBA (2 years): A-category ₹41,600: B-category ₹65,000\n• MCA (2 years): A-category ₹35,000\n• M.Tech (2 years): A-category ₹90,000: B-category ₹60,000\n\nSource: https://adityatekkali.edu.in/collegefee.php"
+    },
+    {
+      "name": "one-word: hostel",
+      "turns": [
+        "hostel"
+      ],
+      "statusCode": 200,
+      "latencyMs": 20,
+      "answerMode": "entity",
+      "confidence": 0.84,
+      "lowConfidence": false,
+      "blank": false,
+      "noData": false,
+      "clarify": null,
+      "sources": [
+        {
+          "id": "web:hostels",
+          "url": "https://adityatekkali.edu.in/hostels.php",
+          "title": "Hostels",
+          "section": "hostel",
+          "summary": "Separate boys and girls hostels with mess, internet, water, power and warden facilities. Hostels Home Quick Links Hostels Aitam Hostels Our Institute has on-campus boarding houses for boys and girls separately,…"
+        }
+      ],
+      "sourceUrls": [
+        "https://adityatekkali.edu.in/hostels.php"
+      ],
+      "suggestions": [
+        "AITAM hostel facilities",
+        "Are there separate boys and girls hostels?",
+        "Hostel fee and mess details"
+      ],
+      "papers": [],
+      "replyPreview": "AITAM hostel facilities:\n• Our Institute has on-campus boarding houses for boys and girls separately, provided with all the amenities to ensure utmost comfort and convenience to the inmates.\n• For the continuation of education, learning and practice, the hostels are provided with Internet facility round the clock.\n• Uninterrupted power and aqua guard water supply is assured on the campus with the help of a heavy-duty Power Generator.\n\nSource: https://adityatekkali.edu.in/hostels.php"
+    },
+    {
+      "name": "one-word: bus",
+      "turns": [
+        "bus"
+      ],
+      "statusCode": 200,
+      "latencyMs": 16,
+      "answerMode": "entity",
+      "confidence": 0.84,
+      "lowConfidence": false,
+      "blank": false,
+      "noData": false,
+      "clarify": null,
+      "sources": [
+        {
+          "id": "web:transport",
+          "url": "https://adityatekkali.edu.in/transport.php",
+          "title": "Transport",
+          "section": "transport",
+          "summary": "AITAM bus routes include Srikakulam, Tekkali, Palasa, Amadalavalasa, Rajam, Pathapatnam, Narasannapeta, Sompeta, Palakonda. Fleet and route/contact details are listed on this page."
+        },
+        {
+          "id": "pdf:transport-24-06-2014",
+          "url": "https://adityatekkali.edu.in/downloads/Transport 24-06-2014.pdf",
+          "title": "Transport 24 06 2014",
+          "section": "transport",
+          "summary": "Date:24."
+        },
+        {
+          "id": "pdf:eee-m-tech-sylabus-ar-16",
+          "url": "https://adityatekkali.edu.in/autonomous/EEE%20M.Tech%20Sylabus%20AR%20-16.pdf",
+          "title": "EEE M.Tech Sylabus AR 16",
+          "section": "transport",
+          "summary": "AITAM – EEE – M."
+        }
+      ],
+      "sourceUrls": [
+        "https://adityatekkali.edu.in/transport.php",
+        "https://adityatekkali.edu.in/downloads/Transport 24-06-2014.pdf",
+        "https://adityatekkali.edu.in/autonomous/EEE%20M.Tech%20Sylabus%20AR%20-16.pdf"
+      ],
+      "suggestions": [
+        "AITAM bus routes",
+        "Which towns are covered by college buses?",
+        "College bus fee and contact"
+      ],
+      "papers": [],
+      "replyPreview": "AITAM transport:\n• College buses cover: Srikakulam, Tekkali, Palasa, Amadalavalasa, Singupuram, Komanapalli, Pathapatnam, Rajam, Narasannapeta, Parlakimudi, Sompeta, Palakonda, Haripuram, Challapeta, Ranastalam, Nandigam.\n• Transport contact: 97010 57490 / 73962 49250 / 93906 20307\n\nSource: https://adityatekkali.edu.in/transport.php"
+    },
+    {
+      "name": "one-word: placements",
+      "turns": [
+        "placements"
+      ],
+      "statusCode": 200,
+      "latencyMs": 17,
+      "answerMode": "entity",
+      "confidence": 0.84,
+      "lowConfidence": false,
+      "blank": false,
+      "noData": false,
+      "clarify": null,
+      "sources": [
+        {
+          "id": "web:placements",
+          "url": "https://adityatekkali.edu.in/placements.php",
+          "title": "Training & Placement Cell",
+          "section": "placements",
+          "summary": "2026 placements: 2026+ placed. Recruiters, packages and training details. Training & Placement Cell Home Quick Links Training & Placement Cell Department of Training & Placement Cell Year 2026 Placed 800+ Head of the Department Dr."
+        },
+        {
+          "id": "pdf:placements-2025-26",
+          "url": "https://adityatekkali.edu.in/Files/placements/PLACEMENTS-2025-26.pdf",
+          "title": "Placements",
+          "section": "placements",
+          "summary": "PDF document: Placements."
+        },
+        {
+          "id": "pdf:placements-2024-25",
+          "url": "https://adityatekkali.edu.in/Files/placements/PLACEMENTS-2024-25.pdf",
+          "title": "Placements",
+          "section": "placements",
+          "summary": "PDF document: Placements."
+        }
+      ],
+      "sourceUrls": [
+        "https://adityatekkali.edu.in/placements.php",
+        "https://adityatekkali.edu.in/Files/placements/PLACEMENTS-2025-26.pdf",
+        "https://adityatekkali.edu.in/Files/placements/PLACEMENTS-2024-25.pdf"
+      ],
+      "suggestions": [
+        "Placements PDF",
+        "What does Placements contain?",
+        "Placements details download"
+      ],
+      "papers": [],
+      "replyPreview": "AITAM placements:\n• 2026: 800+ students placed\n• Recruiters include Infosys, Wipro, TCS\n• The Training & Placement Cell handles training, internships and campus recruitment.\n\nSource: https://adityatekkali.edu.in/placements.php"
+    },
+    {
+      "name": "one-word: silver jubilee",
+      "turns": [
+        "silver jubilee"
+      ],
+      "statusCode": 200,
+      "latencyMs": 17,
+      "answerMode": "extractive",
+      "confidence": 0.45,
+      "lowConfidence": false,
+      "blank": false,
+      "noData": false,
+      "clarify": null,
+      "sources": [
+        {
+          "id": "pdf:07122601",
+          "url": "https://adityatekkali.edu.in/circulars/2026/12/07122601.pdf",
+          "title": "SILVER JUBILEE CELEBRATIONS REVISED SCHEDULE",
+          "section": "circulars",
+          "summary": "aitam Approvedby AICTE,NewDelhi AffiliatedtoJNTUGV-VIZIANAGARAM AccreditedbyNBA(UG:CSE,ECE,EEE,MEC,CIV,INF&PG:MBA) 25 altam Accredited by NAAC(UGC)withA+Grade ADITYAINSTITUTEOF Recognised by UGCunder section 2(f)&12(B) TEQIPParticipated College TECHNOLOGYANDMANAGEMENT SILVER JUBILEE Recognised by Scientific&Industrial…"
+        },
+        {
+          "id": "web:programs",
+          "url": "https://adityatekkali.edu.in/programs.php",
+          "title": "PROGRAMS",
+          "section": "programs",
+          "summary": "PROGRAMS Home Academics PROGRAMS U."
+        },
+        {
+          "id": "web:mbastaff",
+          "url": "https://adityatekkali.edu.in/mbastaff.php",
+          "title": "MBA Staff",
+          "section": "programs",
+          "summary": "MBA Staff Home MBA MBA Staff About MBA Staff Bhavani Anantu Junior Assistant Date of Joining: 13-04-2026 EMP Id: A5ADM0NT96 About Management Studies EDP & MDP Programmes Faculty Staff Placements Gallery Vision & Mission Infrastructure Workshops & FDPs Achievements Lesson Plans News Letters PEOs POs…"
+        }
+      ],
+      "sourceUrls": [
+        "https://adityatekkali.edu.in/circulars/2026/12/07122601.pdf",
+        "https://adityatekkali.edu.in/programs.php",
+        "https://adityatekkali.edu.in/mbastaff.php"
+      ],
+      "suggestions": [
+        "SILVER JUBILEE CELEBRATIONS REVISED SCHEDULE PDF",
+        "What does SILVER JUBILEE CELEBRATIONS REVISED SCHEDULE contain?",
+        "SILVER JUBILEE CELEBRATIONS REVISED SCHEDULE details download"
+      ],
+      "papers": [],
+      "replyPreview": "aitam Approvedby AICTE,NewDelhi AffiliatedtoJNTUGV-VIZIANAGARAM AccreditedbyNBA(UG:CSE,ECE,EEE,MEC,CIV,INF&PG:MBA) 25 altam Accredited by NAAC(UGC)withA+Grade ADITYAINSTITUTEOF Recognised by UGCunder section 2(f)&12(B) TEQIPParticipated College TECHNOLOGYANDMANAGEMENT SILVER JUBILEE Recognised by Scientific&Industrial…\n\nSource: https://adityatekkali.edu.in/circulars/2026/12/07122601.pdf"
+    },
+    {
+      "name": "followup: MFCS papers",
+      "turns": [
+        "MFCS papers"
+      ],
+      "statusCode": 200,
+      "latencyMs": 21,
+      "answerMode": "papers-direct",
+      "confidence": 0.85,
+      "lowConfidence": false,
+      "blank": false,
+      "noData": false,
+      "clarify": null,
+      "sources": [
+        {
+          "title": "MATHEMATICAL FOUNDATION TO COMPUTER SCIENCE (25BCA1006)",
+          "url": "https://sashi299.github.io/aitam-qp-data/papers/qp_684308b7e22bb67e/paper.pdf"
+        },
+        {
+          "title": "Mathematical Foundation in Computer Science (23CST202)",
+          "url": "https://sashi299.github.io/aitam-qp-data/papers/qp_10e906b532a34ac9/paper.pdf"
+        },
+        {
+          "title": "Mathematical Foundation in Computer Science (23CST202)",
+          "url": "https://sashi299.github.io/aitam-qp-data/papers/qp_771ff28c5bfa78f1/paper.pdf"
+        }
+      ],
+      "sourceUrls": [
+        "https://sashi299.github.io/aitam-qp-data/papers/qp_684308b7e22bb67e/paper.pdf",
+        "https://sashi299.github.io/aitam-qp-data/papers/qp_10e906b532a34ac9/paper.pdf",
+        "https://sashi299.github.io/aitam-qp-data/papers/qp_771ff28c5bfa78f1/paper.pdf"
+      ],
+      "suggestions": [
+        "Papers Notified On UGC Website PDF",
+        "What does Papers Notified On UGC Website contain?",
+        "Papers Notified On UGC Website details download"
+      ],
+      "papers": [
+        {
+          "subjectName": "MATHEMATICAL FOUNDATION TO COMPUTER SCIENCE",
+          "subjectCode": "25BCA1006",
+          "branch": "BCA",
+          "regulation": "AR25",
+          "downloadUrl": "https://sashi299.github.io/aitam-qp-data/papers/qp_684308b7e22bb67e/paper.pdf"
+        },
+        {
+          "subjectName": "Mathematical Foundation in Computer Science",
+          "subjectCode": "23CST202",
+          "branch": "CSE/IT",
+          "regulation": "AR23",
+          "downloadUrl": "https://sashi299.github.io/aitam-qp-data/papers/qp_10e906b532a34ac9/paper.pdf"
+        },
+        {
+          "subjectName": "Mathematical Foundation in Computer Science",
+          "subjectCode": "23CST202",
+          "branch": "CSE/IT",
+          "regulation": "AR23",
+          "downloadUrl": "https://sashi299.github.io/aitam-qp-data/papers/qp_771ff28c5bfa78f1/paper.pdf"
+        },
+        {
+          "subjectName": "Mathematical Foundation in Computer Science",
+          "subjectCode": "23CST202",
+          "branch": "CSE/IT",
+          "regulation": "AR23",
+          "downloadUrl": "https://sashi299.github.io/aitam-qp-data/papers/qp_33f01246c5700db8/paper.pdf"
+        }
+      ],
+      "replyPreview": "Here are the matching question papers I found:\n• MATHEMATICAL FOUNDATION TO COMPUTER SCIENCE (25BCA1006) — BCA, I-II, AR25, 2026-27, Regular | Pages: 1\n• Mathematical Foundation in Computer Science (23CST202) — CSE/IT, II-I, AR23, 2025-26, Supplementary | Pages: 2\n• Mathematical Foundation in Computer Science (23CST202) — CSE/IT, II-I, AR23, 2025-26, Regular & Supplementary | Pages: 2\n• Mathematical Foundation in Computer Science (23CST202) — CSE/IT, II-I, AR23, 2024-25, Supplementary | Pages: 2\n\nUse the paper card below to preview the page image(s) and open the original PDF."
+    },
+    {
+      "name": "followup: show page 2",
+      "turns": [
+        "MFCS papers",
+        "show page 2"
+      ],
+      "statusCode": 200,
+      "latencyMs": 22,
+      "answerMode": "papers-direct",
+      "confidence": 0.85,
+      "lowConfidence": false,
+      "blank": false,
+      "noData": false,
+      "clarify": null,
+      "sources": [
+        {
+          "title": "MATHEMATICAL FOUNDATION TO COMPUTER SCIENCE (25BCA1006)",
+          "url": "https://sashi299.github.io/aitam-qp-data/papers/qp_684308b7e22bb67e/paper.pdf"
+        },
+        {
+          "title": "Mathematical Foundation in Computer Science (23CST202)",
+          "url": "https://sashi299.github.io/aitam-qp-data/papers/qp_10e906b532a34ac9/paper.pdf"
+        },
+        {
+          "title": "Mathematical Foundation in Computer Science (23CST202)",
+          "url": "https://sashi299.github.io/aitam-qp-data/papers/qp_771ff28c5bfa78f1/paper.pdf"
+        }
+      ],
+      "sourceUrls": [
+        "https://sashi299.github.io/aitam-qp-data/papers/qp_684308b7e22bb67e/paper.pdf",
+        "https://sashi299.github.io/aitam-qp-data/papers/qp_10e906b532a34ac9/paper.pdf",
+        "https://sashi299.github.io/aitam-qp-data/papers/qp_771ff28c5bfa78f1/paper.pdf"
+      ],
+      "suggestions": [
+        "Papers Notified On UGC Website PDF",
+        "What does Papers Notified On UGC Website contain?",
+        "Papers Notified On UGC Website details download"
+      ],
+      "papers": [
+        {
+          "subjectName": "MATHEMATICAL FOUNDATION TO COMPUTER SCIENCE",
+          "subjectCode": "25BCA1006",
+          "branch": "BCA",
+          "regulation": "AR25",
+          "downloadUrl": "https://sashi299.github.io/aitam-qp-data/papers/qp_684308b7e22bb67e/paper.pdf"
+        },
+        {
+          "subjectName": "Mathematical Foundation in Computer Science",
+          "subjectCode": "23CST202",
+          "branch": "CSE/IT",
+          "regulation": "AR23",
+          "downloadUrl": "https://sashi299.github.io/aitam-qp-data/papers/qp_10e906b532a34ac9/paper.pdf"
+        },
+        {
+          "subjectName": "Mathematical Foundation in Computer Science",
+          "subjectCode": "23CST202",
+          "branch": "CSE/IT",
+          "regulation": "AR23",
+          "downloadUrl": "https://sashi299.github.io/aitam-qp-data/papers/qp_771ff28c5bfa78f1/paper.pdf"
+        },
+        {
+          "subjectName": "Mathematical Foundation in Computer Science",
+          "subjectCode": "23CST202",
+          "branch": "CSE/IT",
+          "regulation": "AR23",
+          "downloadUrl": "https://sashi299.github.io/aitam-qp-data/papers/qp_33f01246c5700db8/paper.pdf"
+        }
+      ],
+      "replyPreview": "Here are the matching question papers I found:\n• MATHEMATICAL FOUNDATION TO COMPUTER SCIENCE (25BCA1006) — BCA, I-II, AR25, 2026-27, Regular | Pages: 1\n• Mathematical Foundation in Computer Science (23CST202) — CSE/IT, II-I, AR23, 2025-26, Supplementary | Pages: 2\n• Mathematical Foundation in Computer Science (23CST202) — CSE/IT, II-I, AR23, 2025-26, Regular & Supplementary | Pages: 2\n• Mathematical Foundation in Computer Science (23CST202) — CSE/IT, II-I, AR23, 2024-25, Supplementary | Pages: 2\n\nUse the paper card below to preview the page image(s) and open the original PDF."
+    },
+    {
+      "name": "followup: download PDF",
+      "turns": [
+        "MFCS papers",
+        "download PDF"
+      ],
+      "statusCode": 200,
+      "latencyMs": 25,
+      "answerMode": "papers-direct",
+      "confidence": 0.85,
+      "lowConfidence": false,
+      "blank": false,
+      "noData": false,
+      "clarify": null,
+      "sources": [
+        {
+          "title": "MATHEMATICAL FOUNDATION TO COMPUTER SCIENCE (25BCA1006)",
+          "url": "https://sashi299.github.io/aitam-qp-data/papers/qp_684308b7e22bb67e/paper.pdf"
+        },
+        {
+          "title": "Mathematical Foundation in Computer Science (23CST202)",
+          "url": "https://sashi299.github.io/aitam-qp-data/papers/qp_10e906b532a34ac9/paper.pdf"
+        },
+        {
+          "title": "Mathematical Foundation in Computer Science (23CST202)",
+          "url": "https://sashi299.github.io/aitam-qp-data/papers/qp_771ff28c5bfa78f1/paper.pdf"
+        }
+      ],
+      "sourceUrls": [
+        "https://sashi299.github.io/aitam-qp-data/papers/qp_684308b7e22bb67e/paper.pdf",
+        "https://sashi299.github.io/aitam-qp-data/papers/qp_10e906b532a34ac9/paper.pdf",
+        "https://sashi299.github.io/aitam-qp-data/papers/qp_771ff28c5bfa78f1/paper.pdf"
+      ],
+      "suggestions": [
+        "Papers Notified On UGC Website PDF",
+        "What does Papers Notified On UGC Website contain?",
+        "Papers Notified On UGC Website details download"
+      ],
+      "papers": [
+        {
+          "subjectName": "MATHEMATICAL FOUNDATION TO COMPUTER SCIENCE",
+          "subjectCode": "25BCA1006",
+          "branch": "BCA",
+          "regulation": "AR25",
+          "downloadUrl": "https://sashi299.github.io/aitam-qp-data/papers/qp_684308b7e22bb67e/paper.pdf"
+        },
+        {
+          "subjectName": "Mathematical Foundation in Computer Science",
+          "subjectCode": "23CST202",
+          "branch": "CSE/IT",
+          "regulation": "AR23",
+          "downloadUrl": "https://sashi299.github.io/aitam-qp-data/papers/qp_10e906b532a34ac9/paper.pdf"
+        },
+        {
+          "subjectName": "Mathematical Foundation in Computer Science",
+          "subjectCode": "23CST202",
+          "branch": "CSE/IT",
+          "regulation": "AR23",
+          "downloadUrl": "https://sashi299.github.io/aitam-qp-data/papers/qp_771ff28c5bfa78f1/paper.pdf"
+        },
+        {
+          "subjectName": "Mathematical Foundation in Computer Science",
+          "subjectCode": "23CST202",
+          "branch": "CSE/IT",
+          "regulation": "AR23",
+          "downloadUrl": "https://sashi299.github.io/aitam-qp-data/papers/qp_33f01246c5700db8/paper.pdf"
+        }
+      ],
+      "replyPreview": "Here are the matching question papers I found:\n• MATHEMATICAL FOUNDATION TO COMPUTER SCIENCE (25BCA1006) — BCA, I-II, AR25, 2026-27, Regular | Pages: 1\n• Mathematical Foundation in Computer Science (23CST202) — CSE/IT, II-I, AR23, 2025-26, Supplementary | Pages: 2\n• Mathematical Foundation in Computer Science (23CST202) — CSE/IT, II-I, AR23, 2025-26, Regular & Supplementary | Pages: 2\n• Mathematical Foundation in Computer Science (23CST202) — CSE/IT, II-I, AR23, 2024-25, Supplementary | Pages: 2\n\nUse the paper card below to preview the page image(s) and open the original PDF."
+    },
+    {
+      "name": "previous failure: CSE faculty names list",
+      "turns": [
+        "CSE faculty names list"
+      ],
+      "statusCode": 200,
+      "latencyMs": 29,
+      "answerMode": "entity",
+      "confidence": 0.88,
+      "lowConfidence": false,
+      "blank": false,
+      "noData": false,
+      "clarify": null,
+      "sources": [
+        {
+          "id": "web:csefaculty",
+          "url": "https://adityatekkali.edu.in/csefaculty.php",
+          "title": "Aitam - CSE Faculty",
+          "section": "faculty",
+          "summary": "Computer Science & Engineering (CSE) faculty directory with 50 listed members; HOD Dr. Yegireddi Ramesh; includes Dr.Ch.Ramesh, Dr.U D Prasan, Dr.G.Prasanna Lakshmi, Dr. Yegireddi Ramesh."
+        }
+      ],
+      "sourceUrls": [
+        "https://adityatekkali.edu.in/csefaculty.php"
+      ],
+      "suggestions": [
+        "Who are the faculty in CSE?",
+        "CSE faculty names list",
+        "Who is the HOD of CSE?"
+      ],
+      "papers": [],
+      "replyPreview": "CSE has **50 faculty members**; HOD: **Dr T. Ravikumar**.\n• Dr. Chappa Ramesh — Professor & Dean(IQAC)\n• Dr. U. D. PRASAN — Professor & Dean(D & P)\n• Dr. G. Prasanna Lakshmi — Professor & Dean (Admin)\n• of Refereed Journal National / International Title of the Paper Year of — Professor & HOD\n• Dr T. Ravikumar — Professor & Asst.HOD (A)\n• Dr.T Panduranga Vital — Professor\n• Dr. M. JAYANTHI RAO — Professor\n• Dr.Goddu Ramakrishna — Professor\n• Dr. Eswara Rao Koppala — Associate Professor\n• Dr N S R Phanindra Kumar — Associate Professor\n• Promod Kumar Sahu — Associate Professor\n• Rachakonda Srinivas — Associate Professor & Assoc Co-ordinator (IQAC)\n• T. Chalapathi Rao — Sr.Asst.Professor\n• Bendalam Vijay — Sr.Asst.Professor\n• Ch. Ravi Kishore — Sr.Asst. Professor\n• Sri.Bandaru Ramesh — Assistant Professor\n• …and 34 more\n\nSource: https://adityatekkali.edu.in/cse.php"
+    },
+    {
+      "name": "previous failure: how many CSE faculty",
+      "turns": [
+        "How many faculty members are in CSE?"
+      ],
+      "statusCode": 200,
+      "latencyMs": 30,
+      "answerMode": "entity",
+      "confidence": 0.88,
+      "lowConfidence": false,
+      "blank": false,
+      "noData": false,
+      "clarify": null,
+      "sources": [
+        {
+          "id": "web:csefaculty",
+          "url": "https://adityatekkali.edu.in/csefaculty.php",
+          "title": "Aitam - CSE Faculty",
+          "section": "faculty",
+          "summary": "Computer Science & Engineering (CSE) faculty directory with 50 listed members; HOD Dr. Yegireddi Ramesh; includes Dr.Ch.Ramesh, Dr.U D Prasan, Dr.G.Prasanna Lakshmi, Dr. Yegireddi Ramesh."
+        }
+      ],
+      "sourceUrls": [
+        "https://adityatekkali.edu.in/csefaculty.php"
+      ],
+      "suggestions": [
+        "Who are the faculty in CSE?",
+        "CSE faculty names list",
+        "Who is the HOD of CSE?"
+      ],
+      "papers": [],
+      "replyPreview": "CSE has **50 faculty members**; HOD: **Dr T. Ravikumar**.\n• Dr. Chappa Ramesh — Professor & Dean(IQAC)\n• Dr. U. D. PRASAN — Professor & Dean(D & P)\n• Dr. G. Prasanna Lakshmi — Professor & Dean (Admin)\n• of Refereed Journal National / International Title of the Paper Year of — Professor & HOD\n• Dr T. Ravikumar — Professor & Asst.HOD (A)\n• Dr.T Panduranga Vital — Professor\n• Dr. M. JAYANTHI RAO — Professor\n• Dr.Goddu Ramakrishna — Professor\n• Dr. Eswara Rao Koppala — Associate Professor\n• Dr N S R Phanindra Kumar — Associate Professor\n• Promod Kumar Sahu — Associate Professor\n• Rachakonda Srinivas — Associate Professor & Assoc Co-ordinator (IQAC)\n• T. Chalapathi Rao — Sr.Asst.Professor\n• Bendalam Vijay — Sr.Asst.Professor\n• Ch. Ravi Kishore — Sr.Asst. Professor\n• Sri.Bandaru Ramesh — Assistant Professor\n• …and 34 more\n\nSource: https://adityatekkali.edu.in/cse.php"
+    },
+    {
+      "name": "messy: eligibility Tanglish",
+      "turns": [
+        "eligible avvalante entha percentage"
+      ],
+      "statusCode": 200,
+      "latencyMs": 17,
+      "answerMode": "entity",
+      "confidence": 0.85,
+      "lowConfidence": false,
+      "blank": false,
+      "noData": false,
+      "clarify": null,
+      "sources": [
+        {
+          "id": "web:admissions",
+          "url": "https://adityatekkali.edu.in/admissions.php",
+          "title": "Admissions",
+          "section": "admissions",
+          "summary": "Admissions: admission procedure, eligibility, counselling/Category-B details and quick contacts. Admissions Home Admissions AITAM Admission Form Admission Procedure Admission Statistics Internationalisation Policy Admissions CAT-B B."
+        },
+        {
+          "id": "",
+          "url": "https://adityatekkali.edu.in/admissions_nri.php",
+          "title": "NRI admissions",
+          "section": "",
+          "summary": ""
+        }
+      ],
+      "sourceUrls": [
+        "https://adityatekkali.edu.in/admissions.php",
+        "https://adityatekkali.edu.in/admissions_nri.php"
+      ],
+      "suggestions": [
+        "What is the B.Tech fee at AITAM?",
+        "AITAM fee structure",
+        "MBA MCA M.Tech fees"
+      ],
+      "papers": [],
+      "replyPreview": "AITAM admission eligibility:\n• Free-seat / Category-A (counselling) admission is allotted through the AP EAPCET counselling process based on entrance rank — the AITAM admissions page does not publish a single minimum percentage cutoff for this route, so eligibility depends on your EAPCET rank and the counselling schedule/closing ranks for that year.\n• Category-B NRI seats: the official NRI admissions page states candidates must have passed the qualifying examination with not less than 50% marks in the prescribed group subjects, or 50% aggregate marks, or a CGPA equivalent to 5 on a 10-point scale (this page references the AICTE/affiliation intake for AY 2022-23, so confirm the current year's notification).\n• Admission procedure, counselling and category details are on the Admissions page linked below.\n• For the current year's exact criteria, contact the admissions office: AITAM office: 9"
+    },
+    {
+      "name": "messy: all-years syllabus",
+      "turns": [
+        "all 4 years CSE syllabus"
+      ],
+      "statusCode": 200,
+      "latencyMs": 499,
+      "answerMode": "syllabus-direct",
+      "confidence": 0.8,
+      "lowConfidence": false,
+      "blank": false,
+      "noData": false,
+      "clarify": null,
+      "sources": [
+        {
+          "title": "AR 25 CSE",
+          "url": "https://adityatekkali.edu.in/Files/Autonomous/AR-25_CSE.pdf"
+        },
+        {
+          "title": "AR18 B.Tech CSE III YEAR SYLLABUS FINAL 09.3.20",
+          "url": "https://adityatekkali.edu.in/autonomous/AR18-B.Tech-CSE-%20III%20YEAR%20SYLLABUS-FINAL-09.3.20.pdf"
+        }
+      ],
+      "sourceUrls": [
+        "https://adityatekkali.edu.in/Files/Autonomous/AR-25_CSE.pdf",
+        "https://adityatekkali.edu.in/autonomous/AR18-B.Tech-CSE-%20III%20YEAR%20SYLLABUS-FINAL-09.3.20.pdf"
+      ],
+      "suggestions": [
+        "ECE AR 18 Final Syllabus For 1,2,3 & 4 Years (06 03 2021) PDF",
+        "What does ECE AR 18 Final Syllabus For 1,2,3 & 4 Years (06 03 2021) contain?",
+        "ECE AR 18 Final Syllabus For 1,2,3 & 4 Years (06 03 2021) details download"
+      ],
+      "papers": [],
+      "replyPreview": "Subjects for CSE all years (from the official syllabus document):\nI Year I Semester:\n• Induction Program Weeks (25MCS101)\n• Communicative English (25BHT101)\n• Linear Algebra & Calculus (25BHT102)\n• Chemistry (25BHT106)\n• Computer Programming (25EST106)\n• IT Workshop (25ESL106)\n• Communicative English Lab (25BHL101)\n• Chemistry Lab (25BHL104)\n• Computer Programming Lab (25ESL105)\n• Health and Wellness, Yoga and Sports (25MCS103)\nI Year II Semester:\n• Differential Equations and Vector Calculus (25BHT103)\n• Engineering Physics (25BHT104)\n• Data Structures (25CST101)\n• Basic Electrical and Electronics Engineering (25EST102)\n• CAED Lab (25ESL103)\n• Data Structures Lab (25CSL101)\n• Engineering Physics Lab (25BHL102)\n• AI Tools Lab (25CSL102)\n• Basic Electrical and Electronics Engineering Lab (25ESL102)\n• NSS/NCC/Scouts &Guides/Community Service (25MCS102)\n• Design Thinking and Sustainable Deve"
+    },
+    {
+      "name": "messy: DBMS units",
+      "turns": [
+        "DBMS units"
+      ],
+      "statusCode": 200,
+      "latencyMs": 64,
+      "answerMode": "syllabus-direct",
+      "confidence": 0.8,
+      "lowConfidence": false,
+      "blank": false,
+      "noData": false,
+      "clarify": null,
+      "sources": [
+        {
+          "title": "AR 25 CSE",
+          "url": "https://adityatekkali.edu.in/Files/Autonomous/AR-25_CSE.pdf"
+        }
+      ],
+      "sourceUrls": [
+        "https://adityatekkali.edu.in/Files/Autonomous/AR-25_CSE.pdf"
+      ],
+      "suggestions": [
+        "AITAM NAAC NBA accreditation",
+        "NIRF ranking",
+        "AICTE approval and autonomous status"
+      ],
+      "papers": [],
+      "replyPreview": "Units for Database Management Systems (from the official syllabus document, page 52):\nUNIT-I: Introduction: Database Systems versus file Systems, Database System Applications, Purpose of Database Systems, View of Data, Database Design, Da tabase Engine, Database and Application Architecture, Database Users and Administrators. (Korth) SQL: Overview of the SQL Query Language, Data Types, Data Definition Language,\nUNIT-II: Relational Model: Structure of Relational Database, Database Schema, Keys, Schema Diagrams. Relational Algebra: Select Operation, Project Operation, Composition of Relational Operations, Cartesian-Product Operation, Join Operation, Set Operations, (Korth) SQL: Integrity Constraints, Set Operations, Groupby and Having, \nUNIT-III: Database Design Using the E -R Model: Overview of the Design Process, The Entity Relationship Model, Complex Attributes, Mapping Cardinalities. ("
+    },
+    {
+      "name": "gibberish",
+      "turns": [
+        "xyzzy nonsense qq"
+      ],
+      "statusCode": 200,
+      "latencyMs": 16,
+      "answerMode": "no-data",
+      "confidence": 0.25,
+      "lowConfidence": true,
+      "blank": false,
+      "noData": true,
+      "clarify": null,
+      "sources": [
+        {
+          "id": "",
+          "url": "https://adityatekkali.edu.in/contact.php",
+          "title": "Contact",
+          "section": "",
+          "summary": ""
+        }
+      ],
+      "sourceUrls": [
+        "https://adityatekkali.edu.in/contact.php"
+      ],
+      "suggestions": [
+        "Who is the Principal of AITAM?",
+        "Principal Message name and contact",
+        "AITAM principal director chairman details"
+      ],
+      "papers": [],
+      "replyPreview": "I could not find a clear answer to this on the AITAM website right now.\n• Try asking about admissions, fees, programmes, departments, faculty, hostel, transport, placements, exams or contact details.\n• AITAM office: 92466 57913 / 94401 21465\n\nSource: https://adityatekkali.edu.in/contact.php"
+    },
+    {
+      "name": "previous miss: professors database subject",
+      "turns": [
+        "professors database subject"
+      ],
+      "statusCode": 200,
+      "latencyMs": 29,
+      "answerMode": "entity",
+      "confidence": 0.8,
+      "lowConfidence": false,
+      "blank": false,
+      "noData": false,
+      "clarify": null,
+      "sources": [
+        {
+          "id": "",
+          "url": "https://adityatekkali.edu.in/Files/Faculty/IT/profiles/A5INT00T35.pdf",
+          "title": "D. R. RAJ — faculty profile",
+          "section": "",
+          "summary": ""
+        },
+        {
+          "id": "web:csmfaculty",
+          "url": "https://adityatekkali.edu.in/csmfaculty.php",
+          "title": "Faculty — CSM (AI & ML)",
+          "section": "",
+          "summary": ""
+        },
+        {
+          "id": "",
+          "url": "https://adityatekkali.edu.in/Files/Faculty/IT/profiles/A5INT00T58.pdf",
+          "title": "M. Varalakshmi AITAM — faculty profile",
+          "section": "",
+          "summary": ""
+        }
+      ],
+      "sourceUrls": [
+        "https://adityatekkali.edu.in/Files/Faculty/IT/profiles/A5INT00T35.pdf",
+        "https://adityatekkali.edu.in/csmfaculty.php",
+        "https://adityatekkali.edu.in/Files/Faculty/IT/profiles/A5INT00T58.pdf"
+      ],
+      "suggestions": [],
+      "papers": [],
+      "replyPreview": "Faculty whose official profiles list Database related interests: \n• **D. R. RAJ** — Assistant Professor — CSM (AI & ML) (A5INT00T35)\n• **M. Varalakshmi** — Assistant Professor — CSE (A5INT00T58)\n• **Laxman Rao Maredla** — Assistant Professor — CSD (Data Science) (A5CSD00T05)\n• **JAYAVARDHANARAO SAHUKARU** — Assistant Professor — CSD (Data Science) (A5CSE00T91)\n• **Dr.Smita Rani Sahu** — Associate Professor — CSD (Data Science) (A5INT00T29)\n• **Dr. Naresh Tangudu** — Professor & HOD — CSD (Data Science) (A5INT00T31)\n\nNote: listing a subject as an area of interest is not the same as an official course allocation. I could not find an official document assigning who teaches Database to a specific branch/batch, so please confirm the timetable/allocation with the department office (AITAM office: 92466 57913 / 94401 21465)."
+    },
+    {
+      "name": "previous miss: Kiran sir details",
+      "turns": [
+        "Kiran sir details"
+      ],
+      "statusCode": 200,
+      "latencyMs": 15,
+      "answerMode": "clarify",
+      "confidence": 0.45,
+      "lowConfidence": true,
+      "blank": false,
+      "noData": false,
+      "clarify": {
+        "question": "Which person did you mean?",
+        "buttons": [
+          {
+            "label": "Dr. Boddepalli Kiran Kumar — CSM (AI & ML)",
+            "value": "A5AIML00T20"
+          },
+          {
+            "label": "Nemalapuri Saikiran — CSM (AI & ML)",
+            "value": "A5AIML00T11"
+          },
+          {
+            "label": "Dr. Kiran Kumar Patro — ECE",
+            "value": "A5ECE00T72"
+          },
+          {
+            "label": "Dr. KIRAN KUMAR KALYANA — EEE",
+            "value": "A5EEE00T06"
+          },
+          {
+            "label": "Mr. VanapalliKiran Kumar — CSE",
+            "value": "A5CSE00T105"
+          }
+        ]
+      },
+      "sources": [
+        {
+          "id": "",
+          "url": "https://adityatekkali.edu.in/faculty/profiles/csm/A5AIML00T20.pdf",
+          "title": "Dr. Boddepalli Kiran Kumar — faculty profile",
+          "section": "",
+          "summary": ""
+        },
+        {
+          "id": "web:csmfaculty",
+          "url": "https://adityatekkali.edu.in/csmfaculty.php",
+          "title": "Aitam - CSM Faculty",
+          "section": "faculty",
+          "summary": "CSE (Artificial Intelligence & Machine Learning) (CSM) faculty directory with 22 listed members; HOD Dr. M.V.B.Chandrasekhar; includes Dr. M.V.B.Chandrasekhar, Dr.B.Kiran Kumar, Dr.Kinjarapu Ananda Kumar, Dr. Meesala Sudhir Kumar."
+        },
+        {
+          "id": "",
+          "url": "https://adityatekkali.edu.in/faculty/profiles/csm/A5AIML00T11.pdf",
+          "title": "Nemalapuri Saikiran — faculty profile",
+          "section": "",
+          "summary": ""
+        }
+      ],
+      "sourceUrls": [
+        "https://adityatekkali.edu.in/faculty/profiles/csm/A5AIML00T20.pdf",
+        "https://adityatekkali.edu.in/csmfaculty.php",
+        "https://adityatekkali.edu.in/faculty/profiles/csm/A5AIML00T11.pdf"
+      ],
+      "suggestions": [],
+      "papers": [],
+      "replyPreview": "I found 5 faculty matching \"Kiran sir details\". Which person did you mean?\n• Dr. Boddepalli Kiran Kumar — Professor, CSE (Artificial Intelligence & Machine Learning) (CSM)\n• Nemalapuri Saikiran — Assistant Professor, CSE (Artificial Intelligence & Machine Learning) (CSM)\n• Dr. Kiran Kumar Patro — Associate Professor, Electronics & Communication Engineering (ECE)\n• Dr. KIRAN KUMAR KALYANA — Professor, Electrical & Electronics Engineering (EEE)\n• Mr. VanapalliKiran Kumar — Assistant Professor, Computer Science & Engineering (CSE)"
+    },
+    {
+      "name": "previous miss: zzzzqq unknownpersonxyz",
+      "turns": [
+        "zzzzqq unknownpersonxyz"
+      ],
+      "statusCode": 200,
+      "latencyMs": 16,
+      "answerMode": "no-data",
+      "confidence": 0.25,
+      "lowConfidence": true,
+      "blank": false,
+      "noData": true,
+      "clarify": null,
+      "sources": [
+        {
+          "id": "",
+          "url": "https://adityatekkali.edu.in/contact.php",
+          "title": "Contact",
+          "section": "",
+          "summary": ""
+        }
+      ],
+      "sourceUrls": [
+        "https://adityatekkali.edu.in/contact.php"
+      ],
+      "suggestions": [
+        "AITAM admission process",
+        "How to join B.Tech at AITAM?",
+        "EAPCET counselling and Category-B admission"
+      ],
+      "papers": [],
+      "replyPreview": "I could not find a clear answer to this on the AITAM website right now.\n• Try asking about admissions, fees, programmes, departments, faculty, hostel, transport, placements, exams or contact details.\n• AITAM office: 92466 57913 / 94401 21465\n\nSource: https://adityatekkali.edu.in/contact.php"
+    },
+    {
+      "name": "previous miss: 1-1 resuts",
+      "turns": [
+        "1-1 resuts"
+      ],
+      "statusCode": 200,
+      "latencyMs": 28,
+      "answerMode": "papers-direct",
+      "confidence": 0.85,
+      "lowConfidence": false,
+      "blank": false,
+      "noData": false,
+      "clarify": null,
+      "sources": [
+        {
+          "title": "AR-20",
+          "url": "https://adityatekkali.edu.in/Files/Autonomous/AR-20_Syllabus%20Book_15-05-2023.pdf"
+        },
+        {
+          "title": "AR-13",
+          "url": "https://adityatekkali.edu.in/autonomous/ECE%20AR-13%20SYLLABUS.pdf"
+        },
+        {
+          "title": "AR-16",
+          "url": "https://adityatekkali.edu.in/autonomous/ECE%20AR-16%20SYLLABUS.pdf"
+        }
+      ],
+      "sourceUrls": [
+        "https://adityatekkali.edu.in/Files/Autonomous/AR-20_Syllabus%20Book_15-05-2023.pdf",
+        "https://adityatekkali.edu.in/autonomous/ECE%20AR-13%20SYLLABUS.pdf",
+        "https://adityatekkali.edu.in/autonomous/ECE%20AR-16%20SYLLABUS.pdf"
+      ],
+      "suggestions": [
+        "1st Year academic calendor PDF",
+        "What does 1st Year academic calendor contain?",
+        "1st Year academic calendor details download"
+      ],
+      "papers": [
+        {
+          "subjectName": "AR-20",
+          "subjectCode": null,
+          "branch": null,
+          "regulation": "AR-20",
+          "downloadUrl": "https://adityatekkali.edu.in/Files/Autonomous/AR-20_Syllabus%20Book_15-05-2023.pdf"
+        },
+        {
+          "subjectName": "AR-13",
+          "subjectCode": null,
+          "branch": null,
+          "regulation": "AR-13",
+          "downloadUrl": "https://adityatekkali.edu.in/autonomous/ECE%20AR-13%20SYLLABUS.pdf"
+        },
+        {
+          "subjectName": "AR-16",
+          "subjectCode": null,
+          "branch": null,
+          "regulation": "AR-16",
+          "downloadUrl": "https://adityatekkali.edu.in/autonomous/ECE%20AR-16%20SYLLABUS.pdf"
+        },
+        {
+          "subjectName": "AR-18",
+          "subjectCode": null,
+          "branch": null,
+          "regulation": "AR-18",
+          "downloadUrl": "https://adityatekkali.edu.in/Files/Autonomous/ECE%20AR-18%20Final%20Syllabus%20For_1,2,3%20&%204%20Years%20(06-03-2021).pdf"
+        },
+        {
+          "subjectName": "AR-20",
+          "subjectCode": null,
+          "branch": null,
+          "regulation": "AR-20",
+          "downloadUrl": "https://adityatekkali.edu.in/Files/Autonomous/IT_AR-20Syllabus.pdf"
+        },
+        {
+          "subjectName": "AR-16",
+          "subjectCode": null,
+          "branch": null,
+          "regulation": "AR-16",
+          "downloadUrl": "https://adityatekkali.edu.in/autonomous/AR-16%20Civil%20Syllabus.pdf"
+        }
+      ],
+      "replyPreview": "Here are the matching question papers I found:\n• AR-20 — I-I, AR-20\n• AR-13 — I-I, AR-13\n• AR-16 — I-I, AR-16\n• AR-18 — I-I, AR-18\n\nUse the paper card below to preview the page image(s) and open the original PDF."
+    },
+    {
+      "name": "previous miss: canteen prices list",
+      "turns": [
+        "canteen prices list"
+      ],
+      "statusCode": 200,
+      "latencyMs": 17,
+      "answerMode": "extractive",
+      "confidence": 0.45,
+      "lowConfidence": false,
+      "blank": false,
+      "noData": false,
+      "clarify": null,
+      "sources": [
+        {
+          "id": "web:environmental_sustainability",
+          "url": "https://adityatekkali.edu.in/environmental_sustainability.php",
+          "title": "Environmental Sustainability| AITAM",
+          "section": "general",
+          "summary": "Environmental Sustainability Home Quick Links Environmental Sustainability AITAM Environmental Sustainability Energy Conservation: Solar power generation in campus buildings."
+        },
+        {
+          "id": "web:aview",
+          "url": "https://adityatekkali.edu.in/aview.php",
+          "title": "Industry Training",
+          "section": "general",
+          "summary": "Industry Training Home Quick Links A-View About A-View A-VIEW is an advanced multi-modal, multi-platform, collaborative e-learning solution which allows geographies on a real-time basis through live audio video streaming and synchronized content sharing."
+        },
+        {
+          "id": "web:virtuallabs",
+          "url": "https://adityatekkali.edu.in/virtuallabs.php",
+          "title": "Industry Training",
+          "section": "general",
+          "summary": "Industry Training Home Quick Links Virtual Labs About Virtual Labs Program Aditya Institute of Technology and Management are hosting virtual labs as a nodal centre with the collaboration of Amrita University since 2015 With the advent of the concept of Digital India,…"
+        }
+      ],
+      "sourceUrls": [
+        "https://adityatekkali.edu.in/environmental_sustainability.php",
+        "https://adityatekkali.edu.in/aview.php",
+        "https://adityatekkali.edu.in/virtuallabs.php"
+      ],
+      "suggestions": [
+        "What is Environmental Sustainability?",
+        "Tell me about Environmental Sustainability",
+        "Environmental Sustainability details"
+      ],
+      "papers": [],
+      "replyPreview": "Environmental Sustainability Home Quick Links Environmental Sustainability AITAM Environmental Sustainability Energy Conservation: Solar power generation in campus buildings.\n\nSource: https://adityatekkali.edu.in/environmental_sustainability.php"
+    },
+    {
+      "name": "previous miss: Database Management Systems faculty",
+      "turns": [
+        "Database Management Systems faculty"
+      ],
+      "statusCode": 200,
+      "latencyMs": 36,
+      "answerMode": "entity",
+      "confidence": 0.8,
+      "lowConfidence": false,
+      "blank": false,
+      "noData": false,
+      "clarify": null,
+      "sources": [
+        {
+          "id": "",
+          "url": "https://adityatekkali.edu.in/Files/Faculty/IT/profiles/A5INT00T35.pdf",
+          "title": "D. R. RAJ — faculty profile",
+          "section": "",
+          "summary": ""
+        },
+        {
+          "id": "web:csmfaculty",
+          "url": "https://adityatekkali.edu.in/csmfaculty.php",
+          "title": "Faculty — CSM (AI & ML)",
+          "section": "",
+          "summary": ""
+        },
+        {
+          "id": "",
+          "url": "https://adityatekkali.edu.in/Files/Faculty/IT/profiles/A5INT00T58.pdf",
+          "title": "M. Varalakshmi AITAM — faculty profile",
+          "section": "",
+          "summary": ""
+        }
+      ],
+      "sourceUrls": [
+        "https://adityatekkali.edu.in/Files/Faculty/IT/profiles/A5INT00T35.pdf",
+        "https://adityatekkali.edu.in/csmfaculty.php",
+        "https://adityatekkali.edu.in/Files/Faculty/IT/profiles/A5INT00T58.pdf"
+      ],
+      "suggestions": [],
+      "papers": [],
+      "replyPreview": "Faculty whose official profiles list Database Management Systems related interests: \n• **D. R. RAJ** — Assistant Professor — CSM (AI & ML) (A5INT00T35)\n• **M. Varalakshmi** — Assistant Professor — CSE (A5INT00T58)\n• **JAYAVARDHANARAO SAHUKARU** — Assistant Professor — CSD (Data Science) (A5CSE00T91)\n• **Dr. Naresh Tangudu** — Professor & HOD — CSD (Data Science) (A5INT00T31)\n• **Ch.Suneetha** — Assistant Professor — CSE (A5CSE00T134)\n• **Dr. Eswara Rao Koppala** — Associate Professor — CSE (A5CSE00T15)\n\nNote: listing a subject as an area of interest is not the same as an official course allocation. I could not find an official document assigning who teaches Database Management Systems to a specific branch/batch, so please confirm the timetable/allocation with the department office (AITAM office: 92466 57913 / 94401 21465)."
+    },
+    {
+      "name": "previous miss: EAPCET cutoff",
+      "turns": [
+        "EAPCET cutoff"
+      ],
+      "statusCode": 200,
+      "latencyMs": 18,
+      "answerMode": "extractive",
+      "confidence": 0.45,
+      "lowConfidence": false,
+      "blank": false,
+      "noData": false,
+      "clarify": null,
+      "sources": [
+        {
+          "id": "pdf:duplicate-marks-memo-application",
+          "url": "https://adityatekkali.edu.in/examcell/application/Duplicate Marks Memo Application.pdf",
+          "title": "Duplicate Marks Memo Application",
+          "section": "examinations",
+          "summary": "PDF document: Duplicate Marks Memo Application."
+        },
+        {
+          "id": "web:admissions",
+          "url": "https://adityatekkali.edu.in/admissions.php",
+          "title": "Admissions",
+          "section": "admissions",
+          "summary": "Admissions: admission procedure, eligibility, counselling/Category-B details and quick contacts. Admissions Home Admissions AITAM Admission Form Admission Procedure Admission Statistics Internationalisation Policy Admissions CAT-B B."
+        },
+        {
+          "id": "pdf:procedure",
+          "url": "https://adityatekkali.edu.in/Files/admissions/procedure.pdf",
+          "title": "Admission Procedure",
+          "section": "admissions",
+          "summary": "Admission Procedure B."
+        }
+      ],
+      "sourceUrls": [
+        "https://adityatekkali.edu.in/examcell/application/Duplicate Marks Memo Application.pdf",
+        "https://adityatekkali.edu.in/admissions.php",
+        "https://adityatekkali.edu.in/Files/admissions/procedure.pdf"
+      ],
+      "suggestions": [
+        "Duplicate Marks Memo Application PDF",
+        "What does Duplicate Marks Memo Application contain?",
+        "Duplicate Marks Memo Application details download"
+      ],
+      "papers": [],
+      "replyPreview": "PDF document: Duplicate Marks Memo Application.\n\nSource: https://adityatekkali.edu.in/examcell/application/Duplicate Marks Memo Application.pdf"
+    },
+    {
+      "name": "previous miss: hall ticket",
+      "turns": [
+        "hall ticket"
+      ],
+      "statusCode": 200,
+      "latencyMs": 17,
+      "answerMode": "extractive",
+      "confidence": 0.45,
+      "lowConfidence": false,
+      "blank": false,
+      "noData": false,
+      "clarify": null,
+      "sources": [
+        {
+          "id": "web:examcelltimetables",
+          "url": "https://adityatekkali.edu.in/examcelltimetables.php",
+          "title": "AITAM - Examination Cell",
+          "section": "examinations",
+          "summary": "AITAM - An Autonomous Institution"
+        },
+        {
+          "id": "web:examcellpreviousquestionpapers",
+          "url": "https://adityatekkali.edu.in/examcellpreviousquestionpapers.php",
+          "title": "AITAM - Previous Question Papers",
+          "section": "examinations",
+          "summary": "AITAM - An Autonomous Institution"
+        },
+        {
+          "id": "web:examcell",
+          "url": "https://adityatekkali.edu.in/examcell.php",
+          "title": "AITAM - Examination Cell",
+          "section": "examinations",
+          "summary": "AITAM - An Autonomous Institution"
+        }
+      ],
+      "sourceUrls": [
+        "https://adityatekkali.edu.in/examcelltimetables.php",
+        "https://adityatekkali.edu.in/examcellpreviousquestionpapers.php",
+        "https://adityatekkali.edu.in/examcell.php"
+      ],
+      "suggestions": [
+        "AITAM exam timetable",
+        "Latest exam circulars",
+        "Results and hall tickets"
+      ],
+      "papers": [],
+      "replyPreview": "AITAM - An Autonomous Institution\n\nSource: https://adityatekkali.edu.in/examcelltimetables.php"
+    },
+    {
+      "name": "previous miss: lateral entry",
+      "turns": [
+        "lateral entry"
+      ],
+      "statusCode": 200,
+      "latencyMs": 16,
+      "answerMode": "extractive",
+      "confidence": 0.45,
+      "lowConfidence": false,
+      "blank": false,
+      "noData": false,
+      "clarify": null,
+      "sources": [
+        {
+          "id": "pdf:2-1-b-tech-for-le-mid-i-tt-nov2022",
+          "url": "https://adityatekkali.edu.in/Files/Circulars/2-1 B.Tech (for LE) Mid-I TT, Nov2022.pdf",
+          "title": "2-1 B.Tech (For Lateral Entry Students) Mid-1 Time Table, Nov-2022",
+          "section": "circulars",
+          "summary": "ADITYA INSTITUTE OF TECHNOLOGY AND MANAGEMENT (AN AUTONOMOUS INSTITUTION) EXAMINATIONBRANCH IIB."
+        },
+        {
+          "id": "pdf:revised-schedule-mid-exam-oct-14",
+          "url": "https://adityatekkali.edu.in/downloads/examcell/Revised Schedule Mid Exam Oct-14.pdf",
+          "title": "Revised Schedule of 2-1 Mid Exam(Lateral Entry)",
+          "section": "examinations",
+          "summary": "PDF document: Revised Schedule of 2-1 Mid Exam(Lateral Entry)."
+        },
+        {
+          "id": "pdf:ii-i-b-tech-_ar13_-i-mid-time-table-_lateral-entry",
+          "url": "https://adityatekkali.edu.in/downloads/examcell/II-I B.Tech _AR13_ I Mid Time Table _Lateral Entry.pdf",
+          "title": "II-I Mid-I Timetable for Lateral Entry Students",
+          "section": "syllabus",
+          "summary": "PDF document: II-I Mid-I Timetable for Lateral Entry Students."
+        }
+      ],
+      "sourceUrls": [
+        "https://adityatekkali.edu.in/Files/Circulars/2-1 B.Tech (for LE) Mid-I TT, Nov2022.pdf",
+        "https://adityatekkali.edu.in/downloads/examcell/Revised Schedule Mid Exam Oct-14.pdf",
+        "https://adityatekkali.edu.in/downloads/examcell/II-I B.Tech _AR13_ I Mid Time Table _Lateral Entry.pdf"
+      ],
+      "suggestions": [
+        "2-1 B.Tech (For Lateral Entry Students) Mid-1 Time Table, Nov-2022 PDF",
+        "What does 2-1 B.Tech (For Lateral Entry Students) Mid-1 Time Table, Nov-2022 contain?",
+        "2-1 B.Tech (For Lateral Entry Students) Mid-1 Time Table, Nov-2022 details download"
+      ],
+      "papers": [],
+      "replyPreview": "ADITYA INSTITUTE OF TECHNOLOGY AND MANAGEMENT (AN AUTONOMOUS INSTITUTION) EXAMINATIONBRANCH IIB.\n\nSource: https://adityatekkali.edu.in/Files/Circulars/2-1 B.Tech (for LE) Mid-I TT, Nov2022.pdf"
+    },
+    {
+      "name": "previous miss: wifi campus",
+      "turns": [
+        "wifi campus"
+      ],
+      "statusCode": 200,
+      "latencyMs": 17,
+      "answerMode": "extractive",
+      "confidence": 0.45,
+      "lowConfidence": false,
+      "blank": false,
+      "noData": false,
+      "clarify": null,
+      "sources": [
+        {
+          "id": "web:nssspecialcamp",
+          "url": "https://adityatekkali.edu.in/nssspecialcamp.php",
+          "title": "NSS Special Camp",
+          "section": "campus",
+          "summary": "NSS Special Camp Home NSS NSS Special Camp NSS Special Camp AITAM National Service Scheme (NSS) 2022-2023 View 2021-2022 View 2017-2018 View 2016-2017 View 2014-2015 View 2013-2014 View NSS ACTIVITIES Committee Members CSR Engagements Press Coverage NSS Special Camp HAR GHAR TIRANGA NSS Regular Acti…"
+        },
+        {
+          "id": "web:environmental_sustainability",
+          "url": "https://adityatekkali.edu.in/environmental_sustainability.php",
+          "title": "Environmental Sustainability| AITAM",
+          "section": "general",
+          "summary": "Environmental Sustainability Home Quick Links Environmental Sustainability AITAM Environmental Sustainability Energy Conservation: Solar power generation in campus buildings."
+        },
+        {
+          "id": "web:aview",
+          "url": "https://adityatekkali.edu.in/aview.php",
+          "title": "Industry Training",
+          "section": "general",
+          "summary": "Industry Training Home Quick Links A-View About A-View A-VIEW is an advanced multi-modal, multi-platform, collaborative e-learning solution which allows geographies on a real-time basis through live audio video streaming and synchronized content sharing."
+        }
+      ],
+      "sourceUrls": [
+        "https://adityatekkali.edu.in/nssspecialcamp.php",
+        "https://adityatekkali.edu.in/environmental_sustainability.php",
+        "https://adityatekkali.edu.in/aview.php"
+      ],
+      "suggestions": [
+        "What is NSS Special Camp?",
+        "Tell me about NSS Special Camp",
+        "NSS Special Camp details"
+      ],
+      "papers": [],
+      "replyPreview": "NSS Special Camp Home NSS NSS Special Camp NSS Special Camp AITAM National Service Scheme (NSS) 2022-2023 View 2021-2022 View 2017-2018 View 2016-2017 View 2014-2015 View 2013-2014 View NSS ACTIVITIES Committee Members CSR Engagements Press Coverage NSS Special Camp HAR GHAR TIRANGA NSS Regular Acti…\n\nSource: https://adityatekkali.edu.in/nssspecialcamp.php"
+    },
+    {
+      "name": "previous miss: admission last date",
+      "turns": [
+        "admission last date"
+      ],
+      "statusCode": 200,
+      "latencyMs": 18,
+      "answerMode": "extractive",
+      "confidence": 0.45,
+      "lowConfidence": false,
+      "blank": false,
+      "noData": false,
+      "clarify": null,
+      "sources": [
+        {
+          "id": "web:admissions",
+          "url": "https://adityatekkali.edu.in/admissions.php",
+          "title": "Admissions",
+          "section": "admissions",
+          "summary": "Admissions: admission procedure, eligibility, counselling/Category-B details and quick contacts. Admissions Home Admissions AITAM Admission Form Admission Procedure Admission Statistics Internationalisation Policy Admissions CAT-B B."
+        },
+        {
+          "id": "web:internationalisation_policy",
+          "url": "https://adityatekkali.edu.in/internationalisation_policy.php",
+          "title": "Aitam | Admissions",
+          "section": "admissions",
+          "summary": "Aitam | Admissions: admission procedure, eligibility, counselling/Category-B details and quick contacts. Department of Admissions Home Admissions Internationalisation Policy Internationalisation Policy PIO cardholders can seek admission to Indian institutions under the PERSON FROM IND…"
+        },
+        {
+          "id": "web:admission_statistics",
+          "url": "https://adityatekkali.edu.in/admission_statistics.php",
+          "title": "Aitam | Admissions",
+          "section": "admissions",
+          "summary": "Aitam | Admissions: admission procedure, eligibility, counselling/Category-B details and quick contacts. Department of Admissions Home Admissions Admission Statistics Admission Statistics Academic Year Intake with EWS Applications Received Admitted Student Demograph(Male+Female) Mento…"
+        }
+      ],
+      "sourceUrls": [
+        "https://adityatekkali.edu.in/admissions.php",
+        "https://adityatekkali.edu.in/internationalisation_policy.php",
+        "https://adityatekkali.edu.in/admission_statistics.php"
+      ],
+      "suggestions": [
+        "AITAM admission process",
+        "How to join B.Tech at AITAM?",
+        "EAPCET counselling and Category-B admission"
+      ],
+      "papers": [],
+      "replyPreview": "Admissions: admission procedure, eligibility, counselling/Category-B details and quick contacts. Admissions Home Admissions AITAM Admission Form Admission Procedure Admission Statistics Internationalisation Policy Admissions CAT-B B.\n• Last date to apply for revaluation/recounting is 10th December 2026.\n• Admissions AITAM Admission Form Admission Procedure Admission Statistics Internationalisation Policy Admissions CAT-B B.\n• in/Files/admissions/procurement_policy_1225.\n• pdf) Admission Procedure (https://adityatekkali.\n\nSource: https://adityatekkali.edu.in/admissions.php"
+    },
+    {
+      "name": "previous miss: cafeteria menu today",
+      "turns": [
+        "cafeteria menu today"
+      ],
+      "statusCode": 200,
+      "latencyMs": 16,
+      "answerMode": "extractive",
+      "confidence": 0.45,
+      "lowConfidence": false,
+      "blank": false,
+      "noData": false,
+      "clarify": null,
+      "sources": [
+        {
+          "id": "web:isteevents",
+          "url": "https://adityatekkali.edu.in/isteevents.php",
+          "title": "ISTE EVENTS",
+          "section": "circulars",
+          "summary": "ISTE EVENTS: latest AITAM notices/circulars with dates and PDF download links. ISTE EVENTS Home Quick Links ISTE ISTE Events 2014-2015 S."
+        },
+        {
+          "id": "web:iipc",
+          "url": "https://adityatekkali.edu.in/iipc.php",
+          "title": "IIPC",
+          "section": "general",
+          "summary": "IIPC Home Industry Institute Partnership Cell About IIPC Department Today, it is globally acclaimed that scientific and technological capability of Human Resource is the major source of strength in nation building."
+        },
+        {
+          "id": "web:csievents",
+          "url": "https://adityatekkali.edu.in/csievents.php",
+          "title": "CSI Events",
+          "section": "circulars",
+          "summary": "CSI Events: latest AITAM notices/circulars with dates and PDF download links. CSI Events Home Quick Links CSI CSI Events 2012-2013 S."
+        }
+      ],
+      "sourceUrls": [
+        "https://adityatekkali.edu.in/isteevents.php",
+        "https://adityatekkali.edu.in/iipc.php",
+        "https://adityatekkali.edu.in/csievents.php"
+      ],
+      "suggestions": [
+        "Latest AITAM circulars",
+        "Recent notices and announcements",
+        "Today's college notice"
+      ],
+      "papers": [],
+      "replyPreview": "ISTE EVENTS: latest AITAM notices/circulars with dates and PDF download links. ISTE EVENTS Home Quick Links ISTE ISTE Events 2014-2015 S.\n\nSource: https://adityatekkali.edu.in/isteevents.php"
+    },
+    {
+      "name": "previous miss: convener quota",
+      "turns": [
+        "convener quota"
+      ],
+      "statusCode": 200,
+      "latencyMs": 18,
+      "answerMode": "extractive",
+      "confidence": 0.45,
+      "lowConfidence": false,
+      "blank": false,
+      "noData": false,
+      "clarify": null,
+      "sources": [
+        {
+          "id": "web:admissions",
+          "url": "https://adityatekkali.edu.in/admissions.php",
+          "title": "Admissions",
+          "section": "admissions",
+          "summary": "Admissions: admission procedure, eligibility, counselling/Category-B details and quick contacts. Admissions Home Admissions AITAM Admission Form Admission Procedure Admission Statistics Internationalisation Policy Admissions CAT-B B."
+        },
+        {
+          "id": "web:admissions_nri",
+          "url": "https://adityatekkali.edu.in/admissions_nri.php",
+          "title": "NRI Admissions",
+          "section": "admissions",
+          "summary": "NRI Admissions: admission procedure, eligibility, counselling/Category-B details and quick contacts. NRI Admissions Home Admissions AITAM Admission Form Category 'B' NRI Seates NRI seats in various branches of B."
+        },
+        {
+          "id": "web:internationalisation_policy",
+          "url": "https://adityatekkali.edu.in/internationalisation_policy.php",
+          "title": "Aitam | Admissions",
+          "section": "admissions",
+          "summary": "Aitam | Admissions: admission procedure, eligibility, counselling/Category-B details and quick contacts. Department of Admissions Home Admissions Internationalisation Policy Internationalisation Policy PIO cardholders can seek admission to Indian institutions under the PERSON FROM IND…"
+        }
+      ],
+      "sourceUrls": [
+        "https://adityatekkali.edu.in/admissions.php",
+        "https://adityatekkali.edu.in/admissions_nri.php",
+        "https://adityatekkali.edu.in/internationalisation_policy.php"
+      ],
+      "suggestions": [
+        "AITAM admission process",
+        "How to join B.Tech at AITAM?",
+        "EAPCET counselling and Category-B admission"
+      ],
+      "papers": [],
+      "replyPreview": "Admissions: admission procedure, eligibility, counselling/Category-B details and quick contacts. Admissions Home Admissions AITAM Admission Form Admission Procedure Admission Statistics Internationalisation Policy Admissions CAT-B B.\n\nSource: https://adityatekkali.edu.in/admissions.php"
+    },
+    {
+      "name": "previous miss: EAPCET code enta",
+      "turns": [
+        "EAPCET code enta"
+      ],
+      "statusCode": 200,
+      "latencyMs": 18,
+      "answerMode": "extractive",
+      "confidence": 0.45,
+      "lowConfidence": false,
+      "blank": false,
+      "noData": false,
+      "clarify": null,
+      "sources": [
+        {
+          "id": "pdf:duplicate-marks-memo-application",
+          "url": "https://adityatekkali.edu.in/examcell/application/Duplicate Marks Memo Application.pdf",
+          "title": "Duplicate Marks Memo Application",
+          "section": "examinations",
+          "summary": "PDF document: Duplicate Marks Memo Application."
+        },
+        {
+          "id": "web:admissions",
+          "url": "https://adityatekkali.edu.in/admissions.php",
+          "title": "Admissions",
+          "section": "admissions",
+          "summary": "Admissions: admission procedure, eligibility, counselling/Category-B details and quick contacts. Admissions Home Admissions AITAM Admission Form Admission Procedure Admission Statistics Internationalisation Policy Admissions CAT-B B."
+        },
+        {
+          "id": "pdf:procedure",
+          "url": "https://adityatekkali.edu.in/Files/admissions/procedure.pdf",
+          "title": "Admission Procedure",
+          "section": "admissions",
+          "summary": "Admission Procedure B."
+        }
+      ],
+      "sourceUrls": [
+        "https://adityatekkali.edu.in/examcell/application/Duplicate Marks Memo Application.pdf",
+        "https://adityatekkali.edu.in/admissions.php",
+        "https://adityatekkali.edu.in/Files/admissions/procedure.pdf"
+      ],
+      "suggestions": [
+        "Duplicate Marks Memo Application PDF",
+        "What does Duplicate Marks Memo Application contain?",
+        "Duplicate Marks Memo Application details download"
+      ],
+      "papers": [],
+      "replyPreview": "PDF document: Duplicate Marks Memo Application.\n\nSource: https://adityatekkali.edu.in/examcell/application/Duplicate Marks Memo Application.pdf"
+    },
+    {
+      "name": "previous miss: hostel room rent in nearby lodge",
+      "turns": [
+        "hostel room rent in nearby lodge"
+      ],
+      "statusCode": 200,
+      "latencyMs": 18,
+      "answerMode": "extractive",
+      "confidence": 0.45,
+      "lowConfidence": false,
+      "blank": false,
+      "noData": false,
+      "clarify": null,
+      "sources": [
+        {
+          "id": "web:hostels",
+          "url": "https://adityatekkali.edu.in/hostels.php",
+          "title": "Hostels",
+          "section": "hostel",
+          "summary": "Separate boys and girls hostels with mess, internet, water, power and warden facilities. Hostels Home Quick Links Hostels Aitam Hostels Our Institute has on-campus boarding houses for boys and girls separately,…"
+        },
+        {
+          "id": "web:nssspecialcamp",
+          "url": "https://adityatekkali.edu.in/nssspecialcamp.php",
+          "title": "NSS Special Camp",
+          "section": "campus",
+          "summary": "NSS Special Camp Home NSS NSS Special Camp NSS Special Camp AITAM National Service Scheme (NSS) 2022-2023 View 2021-2022 View 2017-2018 View 2016-2017 View 2014-2015 View 2013-2014 View NSS ACTIVITIES Committee Members CSR Engagements Press Coverage NSS Special Camp HAR GHAR TIRANGA NSS Regular Acti…"
+        },
+        {
+          "id": "web:grievances",
+          "url": "https://adityatekkali.edu.in/grievances.php",
+          "title": "AITAM Grievances",
+          "section": "campus",
+          "summary": "AITAM Grievances Home Quick Links Grievances AITAM Grievances About Grievance Form Grievance Redressal Mechanism About Grievance Cell Our organization has a Grievance Redressal Cell / Faculty Feedback to redress the grievances / Faculty Feedback of its students/Faculty regarding academic matters,…"
+        }
+      ],
+      "sourceUrls": [
+        "https://adityatekkali.edu.in/hostels.php",
+        "https://adityatekkali.edu.in/nssspecialcamp.php",
+        "https://adityatekkali.edu.in/grievances.php"
+      ],
+      "suggestions": [
+        "AITAM hostel facilities",
+        "Are there separate boys and girls hostels?",
+        "Hostel fee and mess details"
+      ],
+      "papers": [],
+      "replyPreview": "Separate boys and girls hostels with mess, internet, water, power and warden facilities. Hostels Home Quick Links Hostels Aitam Hostels Our Institute has on-campus boarding houses for boys and girls separately,…\n• Hostels Aitam Hostels Our Institute has on-campus boarding houses for boys and girls separately, provided with all the amenities to ensure utmost comfort and convenience to the inmates.\n• For the continuation of education, learning and practice, the hostels are provided with Internet facility round the clock.\n• There are two Boys Hostels and two Girls Hostels.\n• Each hostel is having a telephone, T.\n\nSource: https://adityatekkali.edu.in/hostels.php"
+    },
+    {
+      "name": "previous miss: k.srinivasarao",
+      "turns": [
+        "k.srinivasarao"
+      ],
+      "statusCode": 200,
+      "latencyMs": 15,
+      "answerMode": "clarify",
+      "confidence": 0.45,
+      "lowConfidence": true,
+      "blank": false,
+      "noData": false,
+      "clarify": {
+        "question": "Which person did you mean?",
+        "buttons": [
+          {
+            "label": "Srinivasa Rao Konni — CSM (AI & ML)",
+            "value": "A5AIML00T10"
+          },
+          {
+            "label": "Mr. Kmidi Srinivasa Rao — BCA",
+            "value": "A5MCA00T24"
+          },
+          {
+            "label": "Mr. Kakarla Srinivasa Rao — BSH",
+            "value": "A5BSH00T160"
+          },
+          {
+            "label": "Srinivasa Rao Pathangi — BCA",
+            "value": "A5MCA00T32"
+          },
+          {
+            "label": "G. Srinivasa Rao — BSH",
+            "value": "A5BSH00T138"
+          },
+          {
+            "label": "Mr.SrinivasaraoDesetti — ECE",
+            "value": "A5ECE00T82"
+          }
+        ]
+      },
+      "sources": [
+        {
+          "id": "",
+          "url": "https://adityatekkali.edu.in/faculty/profiles/csm/A5AIML00T10.pdf",
+          "title": "Srinivasa Rao Konni — faculty profile",
+          "section": "",
+          "summary": ""
+        },
+        {
+          "id": "web:csmfaculty",
+          "url": "https://adityatekkali.edu.in/csmfaculty.php",
+          "title": "Aitam - CSM Faculty",
+          "section": "faculty",
+          "summary": "CSE (Artificial Intelligence & Machine Learning) (CSM) faculty directory with 22 listed members; HOD Dr. M.V.B.Chandrasekhar; includes Dr. M.V.B.Chandrasekhar, Dr.B.Kiran Kumar, Dr.Kinjarapu Ananda Kumar, Dr. Meesala Sudhir Kumar."
+        },
+        {
+          "id": "web:bcafaculty",
+          "url": "https://adityatekkali.edu.in/bcafaculty.php",
+          "title": "Aitam - Department of BCA",
+          "section": "faculty",
+          "summary": "Computer Applications (BCA) faculty directory with 6 listed members; HOD Dr.Sivala Vishunumurty; includes Dr.Sivala Vishunumurty, Mr. Karri Prasadbabu, Ms. Guna Sruthi, Mr. Kmidi Srinivasa Rao."
+        }
+      ],
+      "sourceUrls": [
+        "https://adityatekkali.edu.in/faculty/profiles/csm/A5AIML00T10.pdf",
+        "https://adityatekkali.edu.in/csmfaculty.php",
+        "https://adityatekkali.edu.in/bcafaculty.php"
+      ],
+      "suggestions": [],
+      "papers": [],
+      "replyPreview": "I found 6 faculty matching \"k.srinivasarao\". Which person did you mean?\n• Srinivasa Rao Konni — Assistant Professor, CSE (Artificial Intelligence & Machine Learning) (CSM)\n• Mr. Kmidi Srinivasa Rao — Assistant Professor, Computer Applications (BCA)\n• Mr. Kakarla Srinivasa Rao — Assistant Professor, Basic Sciences & Humanities (BSH)\n• Srinivasa Rao Pathangi — Assistant Professor, Computer Applications (BCA)\n• G. Srinivasa Rao — Assistant Professor, Basic Sciences & Humanities (BSH)\n• Mr.SrinivasaraoDesetti — Assistant Professor, Electronics & Communication Engineering (ECE)"
+    },
+    {
+      "name": "previous miss: xyzabcd",
+      "turns": [
+        "xyzabcd"
+      ],
+      "statusCode": 200,
+      "latencyMs": 15,
+      "answerMode": "no-data",
+      "confidence": 0.25,
+      "lowConfidence": true,
+      "blank": false,
+      "noData": true,
+      "clarify": null,
+      "sources": [
+        {
+          "id": "",
+          "url": "https://adityatekkali.edu.in/contact.php",
+          "title": "Contact",
+          "section": "",
+          "summary": ""
+        }
+      ],
+      "sourceUrls": [
+        "https://adityatekkali.edu.in/contact.php"
+      ],
+      "suggestions": [
+        "What is External Funding?",
+        "Tell me about External Funding",
+        "External Funding details"
+      ],
+      "papers": [],
+      "replyPreview": "I could not find a clear answer to this on the AITAM website right now.\n• Try asking about admissions, fees, programmes, departments, faculty, hostel, transport, placements, exams or contact details.\n• AITAM office: 92466 57913 / 94401 21465\n\nSource: https://adityatekkali.edu.in/contact.php"
+    },
+    {
+      "name": "previous miss: AR20 regulations",
+      "turns": [
+        "AR20 regulations"
+      ],
+      "statusCode": 200,
+      "latencyMs": 38,
+      "answerMode": "papers-direct",
+      "confidence": 0.85,
+      "lowConfidence": false,
+      "blank": false,
+      "noData": false,
+      "clarify": null,
+      "sources": [
+        {
+          "title": "AR-20",
+          "url": "https://adityatekkali.edu.in/Files/Autonomous/AR-20_Syllabus%20Book_15-05-2023.pdf"
+        },
+        {
+          "title": "AR-20",
+          "url": "https://adityatekkali.edu.in/Files/Autonomous/IT_AR-20Syllabus.pdf"
+        },
+        {
+          "title": "AR-20",
+          "url": "https://adityatekkali.edu.in/Files/Autonomous/AR-20%20Syllabus%20(AIML).pdf"
+        }
+      ],
+      "sourceUrls": [
+        "https://adityatekkali.edu.in/Files/Autonomous/AR-20_Syllabus%20Book_15-05-2023.pdf",
+        "https://adityatekkali.edu.in/Files/Autonomous/IT_AR-20Syllabus.pdf",
+        "https://adityatekkali.edu.in/Files/Autonomous/AR-20%20Syllabus%20(AIML).pdf"
+      ],
+      "suggestions": [
+        "AR20 B PDF",
+        "What does AR20 B contain?",
+        "AR20 B details download"
+      ],
+      "papers": [
+        {
+          "subjectName": "AR-20",
+          "subjectCode": null,
+          "branch": null,
+          "regulation": "AR-20",
+          "downloadUrl": "https://adityatekkali.edu.in/Files/Autonomous/AR-20_Syllabus%20Book_15-05-2023.pdf"
+        },
+        {
+          "subjectName": "AR-20",
+          "subjectCode": null,
+          "branch": null,
+          "regulation": "AR-20",
+          "downloadUrl": "https://adityatekkali.edu.in/Files/Autonomous/IT_AR-20Syllabus.pdf"
+        },
+        {
+          "subjectName": "AR-20",
+          "subjectCode": null,
+          "branch": null,
+          "regulation": "AR-20",
+          "downloadUrl": "https://adityatekkali.edu.in/Files/Autonomous/AR-20%20Syllabus%20(AIML).pdf"
+        },
+        {
+          "subjectName": "AR-22",
+          "subjectCode": null,
+          "branch": null,
+          "regulation": "AR-22",
+          "downloadUrl": "https://adityatekkali.edu.in/Files/Autonomous/AR-22_MBA_Regulations.pdf"
+        },
+        {
+          "subjectName": "AR-25",
+          "subjectCode": null,
+          "branch": null,
+          "regulation": "AR-25",
+          "downloadUrl": "https://adityatekkali.edu.in/Files/Autonomous/AR-25_MBA_Regulations.pdf"
+        },
+        {
+          "subjectName": "AR-26",
+          "subjectCode": null,
+          "branch": null,
+          "regulation": "AR-26",
+          "downloadUrl": "https://adityatekkali.edu.in/Files/Autonomous/AR26_MCA_Regulations.pdf"
+        }
+      ],
+      "replyPreview": "Here are the matching question papers I found:\n• AR-20 — AR-20\n• AR-20 — AR-20\n• AR-20 — AR-20\n• AR-22 — AR-22\n\nUse the paper card below to preview the page image(s) and open the original PDF."
+    },
+    {
+      "name": "previous miss: How does the library support students preparing for competitive exams?",
+      "turns": [
+        "How does the library support students preparing for competitive exams?"
+      ],
+      "statusCode": 200,
+      "latencyMs": 25,
+      "answerMode": "extractive",
+      "confidence": 0.45,
+      "lowConfidence": false,
+      "blank": false,
+      "noData": false,
+      "clarify": null,
+      "sources": [
+        {
+          "id": "web:libraryrules",
+          "url": "https://adityatekkali.edu.in/libraryrules.php",
+          "title": "Library Rules",
+          "section": "library",
+          "summary": "Library Rules: library resources, timings, rules and digital access. Library Rules Home Quick Links Central Library Library Rules About Library Rules Membership All the students,…"
+        },
+        {
+          "id": "web:library",
+          "url": "https://adityatekkali.edu.in/library.php",
+          "title": "Central Library",
+          "section": "library",
+          "summary": "Central Library: library resources, timings, rules and digital access. Central Library Home Quick Links Central Library About Central Library AITAM Central Library is well equipped with reference books, textbooks, journals, periodicals and newspapers etc."
+        },
+        {
+          "id": "pdf:examination-rules-and-evaluation-system",
+          "url": "https://adityatekkali.edu.in/autonomous/Examination%20Rules%20and%20Evaluation%20System.pdf",
+          "title": "Examination Rules and Evaluation System",
+          "section": "examinations",
+          "summary": "Rules and Regulations for Examinations and Evaluation System of U."
+        }
+      ],
+      "sourceUrls": [
+        "https://adityatekkali.edu.in/libraryrules.php",
+        "https://adityatekkali.edu.in/library.php",
+        "https://adityatekkali.edu.in/autonomous/Examination%20Rules%20and%20Evaluation%20System.pdf"
+      ],
+      "suggestions": [
+        "AITAM library timings",
+        "Library rules and books",
+        "Digital library and journals"
+      ],
+      "papers": [],
+      "replyPreview": "Library Rules: library resources, timings, rules and digital access. Library Rules Home Quick Links Central Library Library Rules About Library Rules Membership All the students,…\n• Central Library Library Rules About Library Rules Membership All the students, teachers and members of the governing body of the college are members of the library.\n• The principal, at his discretion, may permit any person to may use of the facilities of the library for short periods.\n• The privilege of borrowing books from the library is restricted to the members only.\n• Members shall be allowed to borrow books and periodicals (Journals & magazines) as follows: In addition, Faculty can borrow two periodicals for a period of one week and postgraduate student can borrow one periodical for a period of three days.\n\nSource: https://adityatekkali.edu.in/libraryrules.php"
+    },
+    {
+      "name": "previous miss: mid 1 papers ece",
+      "turns": [
+        "mid 1 papers ece"
+      ],
+      "statusCode": 200,
+      "latencyMs": 37,
+      "answerMode": "papers-direct",
+      "confidence": 0.85,
+      "lowConfidence": false,
+      "blank": false,
+      "noData": false,
+      "clarify": null,
+      "sources": [
+        {
+          "title": "Differential Equations (20BST102)",
+          "url": "https://sashi299.github.io/aitam-qp-data/papers/qp_3f2fb467ed8c4bec/paper.pdf"
+        },
+        {
+          "title": "Differential Equations and Vector Calculus (23BHT103)",
+          "url": "https://sashi299.github.io/aitam-qp-data/papers/qp_432877eae75ca6dd/paper.pdf"
+        },
+        {
+          "title": "Differential Equations and Vector Calculus (25BHT103)",
+          "url": "https://sashi299.github.io/aitam-qp-data/papers/qp_9ccb10e5e87a87dd/paper.pdf"
+        }
+      ],
+      "sourceUrls": [
+        "https://sashi299.github.io/aitam-qp-data/papers/qp_3f2fb467ed8c4bec/paper.pdf",
+        "https://sashi299.github.io/aitam-qp-data/papers/qp_432877eae75ca6dd/paper.pdf",
+        "https://sashi299.github.io/aitam-qp-data/papers/qp_9ccb10e5e87a87dd/paper.pdf"
+      ],
+      "suggestions": [
+        "1 2 B.Tech (A20 18 16) Suppl Notif & TT, Oct22 PDF",
+        "What does 1 2 B.Tech (A20 18 16) Suppl Notif & TT, Oct22 contain?",
+        "1 2 B.Tech (A20 18 16) Suppl Notif & TT, Oct22 details download"
+      ],
+      "papers": [
+        {
+          "subjectName": "Differential Equations",
+          "subjectCode": "20BST102",
+          "branch": "ALL",
+          "regulation": "AR20",
+          "downloadUrl": "https://sashi299.github.io/aitam-qp-data/papers/qp_3f2fb467ed8c4bec/paper.pdf"
+        },
+        {
+          "subjectName": "Differential Equations and Vector Calculus",
+          "subjectCode": "23BHT103",
+          "branch": "ALL",
+          "regulation": "AR23",
+          "downloadUrl": "https://sashi299.github.io/aitam-qp-data/papers/qp_432877eae75ca6dd/paper.pdf"
+        },
+        {
+          "subjectName": "Differential Equations and Vector Calculus",
+          "subjectCode": "25BHT103",
+          "branch": "ALL",
+          "regulation": "AR25",
+          "downloadUrl": "https://sashi299.github.io/aitam-qp-data/papers/qp_9ccb10e5e87a87dd/paper.pdf"
+        },
+        {
+          "subjectName": "CHEMISTRY",
+          "subjectCode": "25BHT106",
+          "branch": "CSC/ECE/EEE",
+          "regulation": "AR25",
+          "downloadUrl": "https://sashi299.github.io/aitam-qp-data/papers/qp_ff07d74c02a9777a/paper.pdf"
+        },
+        {
+          "subjectName": "COMMUNICATIVE ENGLISH",
+          "subjectCode": "25BHT101",
+          "branch": "CSC/ECE/EEE/MECH/CIVIL",
+          "regulation": "AR25",
+          "downloadUrl": "https://sashi299.github.io/aitam-qp-data/papers/qp_b2806e0767e1da63/paper.pdf"
+        },
+        {
+          "subjectName": "NETWORK ANALYSIS",
+          "subjectCode": "25ECT102",
+          "branch": "ECE",
+          "regulation": "AR25",
+          "downloadUrl": "https://sashi299.github.io/aitam-qp-data/papers/qp_f97a891964c8b699/paper.pdf"
+        }
+      ],
+      "replyPreview": "Here are the matching question papers I found:\n• Differential Equations (20BST102) — ALL, I-II, AR20, 2026-27, Regular & Supplementary | Pages: 1\n• Differential Equations and Vector Calculus (23BHT103) — ALL, I-II, AR23, 2026-27, Regular & Supplementary | Pages: 1\n• Differential Equations and Vector Calculus (25BHT103) — ALL, I-II, AR25, 2026-27, Regular & Supplementary | Pages: 1\n• CHEMISTRY (25BHT106) — CSC/ECE/EEE, I-II, AR25, 2026-27, Regular & Supplementary | Pages: 1\n\nUse the paper card below to preview the page image(s) and open the original PDF."
+    },
+    {
+      "name": "previous miss: NAAC rating",
+      "turns": [
+        "NAAC rating"
+      ],
+      "statusCode": 200,
+      "latencyMs": 17,
+      "answerMode": "entity",
+      "confidence": 0.86,
+      "lowConfidence": false,
+      "blank": false,
+      "noData": false,
+      "clarify": null,
+      "sources": [
+        {
+          "id": "web:about",
+          "url": "https://adityatekkali.edu.in/about.php",
+          "title": "About Aitam",
+          "section": "about",
+          "summary": "Make your engineering college days an affair to remember with consistent guidance from our Chairman at one of the Top engineering colleges in Srikakulam."
+        },
+        {
+          "id": "web:naac",
+          "url": "https://adityatekkali.edu.in/naac.php",
+          "title": "NAAC",
+          "section": "accreditation",
+          "summary": "NAAC Home Quick Links NAAC AITAM National Assessment and Accreditation Council NAAC-Accreditations 1st Cycle 2nd Cycle 3rd Cycle AQAR Annual Reports 2011-12 2012-13 2013-14 2014-15 2015-16 2016-17 2017-18 2018-19 2019-20 2020-21 2021-22 AQAR Web Links 2018-19 2019-20 2018-19 (2."
+        }
+      ],
+      "sourceUrls": [
+        "https://adityatekkali.edu.in/about.php",
+        "https://adityatekkali.edu.in/naac.php"
+      ],
+      "suggestions": [
+        "AITAM NAAC NBA accreditation",
+        "NIRF ranking",
+        "AICTE approval and autonomous status"
+      ],
+      "papers": [],
+      "replyPreview": "AITAM accreditation:\n• NAAC: accredited with grade **A+** (CGPA 3.30) in 2019.\n• AITAM publishes its AICTE mandatory disclosure (approval documents) on the website.\n• AITAM is an autonomous institution (see the Autonomous section of the website).\n\nSource: https://adityatekkali.edu.in/about.php"
+    }
+  ],
+  "summary": {
+    "scenarioCount": 49,
+    "blank": 0,
+    "noData": 4,
+    "clarify": 6,
+    "withSources": 49,
+    "withPapers": 10
+  }
+}
