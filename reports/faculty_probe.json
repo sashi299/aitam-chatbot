@@ -1,0 +1,27 @@
+{
+  "generatedAt": "2026-12-14T20:13:02.531Z",
+  "totalPass": 1141,
+  "totalAll": 1141,
+  "categories": {
+    "fullname": {
+      "pass": 332,
+      "total": 332,
+      "failures": []
+    },
+    "employeeid": {
+      "pass": 322,
+      "total": 322,
+      "failures": []
+    },
+    "initials": {
+      "pass": 158,
+      "total": 158,
+      "failures": []
+    },
+    "joined": {
+      "pass": 329,
+      "total": 329,
+      "failures": []
+    }
+  }
+}

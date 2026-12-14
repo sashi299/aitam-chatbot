@@ -1,0 +1,127 @@
+{
+  "discovered": 317,
+  "fetchedNow": 317,
+  "okNow": 298,
+  "withTextNow": 297,
+  "failedNow": 19,
+  "profilePdfsInCrawl": 290,
+  "profilePdfsWithText": 289,
+  "totalPdfsInCrawl": 817,
+  "totalFailures": 95,
+  "failures": [
+    {
+      "url": "https://adityatekkali.edu.in/bcafaculty.php",
+      "kind": "pdf",
+      "error": "non-pdf text/html; charset=utf-8",
+      "status": 200
+    },
+    {
+      "url": "https://adityatekkali.edu.in/cse/profiles/2021/22-RameshBandaru.pdf",
+      "kind": "pdf",
+      "error": "HTTP 404",
+      "status": 404
+    },
+    {
+      "url": "https://adityatekkali.edu.in/csdfaculty.php",
+      "kind": "pdf",
+      "error": "non-pdf text/html; charset=utf-8",
+      "status": 200
+    },
+    {
+      "url": "https://adityatekkali.edu.in/bshfaculty.php",
+      "kind": "pdf",
+      "error": "non-pdf text/html; charset=utf-8",
+      "status": 200
+    },
+    {
+      "url": "https://adityatekkali.edu.in/cse/profiles/2021/A5CSET0059.pdf",
+      "kind": "pdf",
+      "error": "HTTP 404",
+      "status": 404
+    },
+    {
+      "url": "https://adityatekkali.edu.in/faculty/profiles/bca/A5BCA00T03.pdf",
+      "kind": "pdf",
+      "error": "HTTP 404",
+      "status": 404
+    },
+    {
+      "url": "https://adityatekkali.edu.in/eeefaculty.php",
+      "kind": "pdf",
+      "error": "non-pdf text/html; charset=utf-8",
+      "status": 200
+    },
+    {
+      "url": "https://adityatekkali.edu.in/csefaculty.php",
+      "kind": "pdf",
+      "error": "non-pdf text/html; charset=utf-8",
+      "status": 200
+    },
+    {
+      "url": "https://adityatekkali.edu.in/ecefaculty.php",
+      "kind": "pdf",
+      "error": "non-pdf text/html; charset=utf-8",
+      "status": 200
+    },
+    {
+      "url": "https://adityatekkali.edu.in/faculty/profiles/bsh/A5BSH00T122.pdf",
+      "kind": "pdf",
+      "error": "HTTP 404",
+      "status": 404
+    },
+    {
+      "url": "https://adityatekkali.edu.in/faculty/profiles/bsh/A5BSH00T142.pdf",
+      "kind": "pdf",
+      "error": "HTTP 404",
+      "status": 404
+    },
+    {
+      "url": "https://adityatekkali.edu.in/faculty/profiles/bsh/A5BSH00T146.pdf",
+      "kind": "pdf",
+      "error": "HTTP 404",
+      "status": 404
+    },
+    {
+      "url": "https://adityatekkali.edu.in/faculty/profiles/bsh/A5BSH00T156.pdf",
+      "kind": "pdf",
+      "error": "HTTP 404",
+      "status": 404
+    },
+    {
+      "url": "https://adityatekkali.edu.in/faculty/profiles/bsh/A5BSH00T158.pdf",
+      "kind": "pdf",
+      "error": "HTTP 404",
+      "status": 404
+    },
+    {
+      "url": "https://adityatekkali.edu.in/faculty/profiles/bsh/A5BSH00T160.pdf",
+      "kind": "pdf",
+      "error": "HTTP 404",
+      "status": 404
+    },
+    {
+      "url": "https://adityatekkali.edu.in/faculty/profiles/bsh/A5BSH00T85.pdf",
+      "kind": "pdf",
+      "error": "HTTP 404",
+      "status": 404
+    },
+    {
+      "url": "https://adityatekkali.edu.in/faculty/profiles/bsh/A5TPC00T23.pdf",
+      "kind": "pdf",
+      "error": "HTTP 404",
+      "status": 404
+    },
+    {
+      "url": "https://adityatekkali.edu.in/faculty/profiles/csm/A5CSE00T139.pdf",
+      "kind": "pdf",
+      "error": "HTTP 404",
+      "status": 404
+    },
+    {
+      "url": "https://adityatekkali.edu.in/mcafaculty.php",
+      "kind": "pdf",
+      "error": "non-pdf text/html; charset=utf-8",
+      "status": 200
+    }
+  ]
+}

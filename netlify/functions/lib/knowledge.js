@@ -220,10 +220,31 @@ function bm25(core, tokens, docFilter) {
   return scores;
 }
 
+/**
+ * Students often type joined words with no space ("kirankumar",
+ * "hostelfees"). If a query token is not in the vocabulary but splits cleanly
+ * into two vocabulary tokens, add both parts so BM25 can match them.
+ */
+function splitJoinedVocab(vocab, tok) {
+  if (!tok || tok.length < 6 || vocab.has(tok)) return [];
+  let best = null;
+  let bestScore = -1;
+  for (let i = 2; i <= tok.length - 2; i++) {
+    const l = tok.slice(0, i);
+    const r = tok.slice(i);
+    if (vocab.has(l) && vocab.has(r)) {
+      const s = Math.min(i, tok.length - i);
+      if (s > bestScore) { bestScore = s; best = [l, r]; }
+    }
+  }
+  return best || [];
+}
+
 function correctTokens(core, tokens) {
   const out = new Set();
   for (const tok of tokens) {
     out.add(tok);
+    for (const part of splitJoinedVocab(core.vocab, tok)) out.add(part);
     if (tok.length < 4 || /^\d+$/.test(tok) || /^ar\d+$/.test(tok)) continue;
     if (core.vocab.has(tok)) continue;
     let best = null;
@@ -395,7 +416,15 @@ async function searchCards(nq, opts = {}) {
  */
 async function searchDocs(nq, opts = {}) {
   const intentSet = new Set(nq.intents || []);
-  const allowed = intentSet.has("syllabus") || intentSet.has("circulars") || intentSet.has("fees") || intentSet.has("examinations") || intentSet.has("results");
+  // Person/profile questions and employee-ID lookups may need faculty profile
+  // chunks even when no generic "faculty" intent word was typed.
+  const looksPerson =
+    /\b(profile|publications?|qualifications?|experience|responsibilities|achievements?|employee)\b/i.test(nq.text || "") ||
+    (nq.tokens || []).some((t) => t.length >= 7 && /\d/.test(t) && /[a-z]/.test(t));
+  const allowed =
+    intentSet.has("syllabus") || intentSet.has("circulars") || intentSet.has("fees") ||
+    intentSet.has("examinations") || intentSet.has("results") || intentSet.has("faculty") ||
+    intentSet.has("departments") || looksPerson;
   if (!allowed && !opts.force) return [];
   const docs = await loadDocs();
   const chunks = docs.chunks || [];
@@ -407,7 +436,15 @@ async function searchDocs(nq, opts = {}) {
   const k1 = 1.3;
   const b = 0.72;
   const N = Math.max(chunks.length, 1);
-  const tokens = T.lemmaTokens(`${nq.text || ""} ${(nq.branches || []).join(" ")} ${(nq.regulations || []).join(" ")}`);
+  const dfVocab = new Set(Object.keys(df));
+  const expanded = new Set(
+    T.lemmaTokens(`${nq.text || ""} ${(nq.branches || []).join(" ")} ${(nq.regulations || []).join(" ")}`),
+  );
+  for (const t of [...(nq.tokens || []), ...(nq.expandedTokens || [])]) {
+    expanded.add(t);
+    for (const part of splitJoinedVocab(dfVocab, t)) expanded.add(part);
+  }
+  const tokens = [...expanded];
   const scores = new Float64Array(chunks.length);
   for (const t of new Set(tokens)) {
     const posting = postings[t];
@@ -428,6 +465,7 @@ async function searchDocs(nq, opts = {}) {
     const sec = chunk.section || "";
     let s = scores[idx] / max;
     if (intentSet.has(sec)) s += 0.25;
+    if (sec === "faculty" && (intentSet.has("faculty") || looksPerson)) s += 0.2;
     if (s < 0.08) continue;
     const n = perDoc.get(chunk.docId) || 0;
     if (n >= (opts.maxPerDoc || 2)) continue;
@@ -444,11 +482,283 @@ function norm(s) {
   return String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").replace(/\s+/g, " ").trim();
 }
 
-function nameTokens(name) {
-  return norm(name)
-    .replace(/\b(dr|prof|sri|mr|mrs|ms|phd|ph d)\b/g, " ")
+const NAME_HONORIFICS = new Set(["dr", "prof", "professor", "sri", "smt", "mr", "mrs", "ms", "miss", "kumari"]);
+const NAME_DEGREES = new Set(["phd", "ph", "mtech", "btech", "mba", "mca", "msc", "bsc", "miste", "miete", "fie"]);
+const NAME_FILLERS = new Set([
+  "who", "is", "what", "this", "that", "an", "the", "of", "about", "profile", "details", "detail",
+  "please", "tell", "me", "give", "show", "gurinchi", "cheppu", "cheppandi", "evaru", "evadu", "sir", "madam",
+  "faculty", "teacher", "teachers", "staff", "hod", "department", "aitam", "college", "pdf", "papers", "paper",
+]);
+
+/**
+ * Name parts keep single-letter initials (they are discriminating evidence,
+ * e.g. the "B" in Dr. B. Kiran Kumar), drop honorifics and trailing degrees.
+ */
+const NAME_LABEL_TOKENS = new Set([
+  "employee", "designation", "department", "address", "mobile", "email", "father", "mother",
+  "reservation", "category", "uan", "vidwan", "joining", "birth", "number", "details", "detail",
+  "aitam", "nationality", "gender", "mailing", "fathers", "mothers",
+]);
+
+function nameParts(name) {
+  const parts = norm(name)
     .split(" ")
-    .filter((t) => t.length > 1);
+    .filter((t) => t && !NAME_HONORIFICS.has(t) && !NAME_LABEL_TOKENS.has(t));
+  while (parts.length > 1 && NAME_DEGREES.has(parts[parts.length - 1])) parts.pop();
+  if (parts.length > 1 && parts[parts.length - 1] === "d" && parts[parts.length - 2] === "ph") {
+    parts.pop();
+    parts.pop();
+  }
+  return parts;
+}
+
+// Backwards-compatible helper (length>1 name tokens).
+function nameTokens(name) {
+  return nameParts(name).filter((t) => t.length > 1);
+}
+
+/**
+ * Meaningful query tokens for person matching, taken from the RAW text so
+ * dotted initials ("dr.b.kirankumar" -> dr, b, kirankumar) survive. Branch
+ * words, regulations and generic question filler are removed (branch is
+ * handled separately via nq.branches).
+ */
+function queryNameTokens(nq, raw) {
+  const branchToks = new Set();
+  for (const b of nq.branches || []) {
+    branchToks.add(b);
+    for (const a of T.BRANCH_ALIASES[b] || []) for (const t of norm(a).split(" ")) if (t) branchToks.add(t);
+  }
+  return norm(raw)
+    .split(" ")
+    .filter((t) => {
+      if (!t) return false;
+      if (NAME_HONORIFICS.has(t) || NAME_FILLERS.has(t) || branchToks.has(t)) return false;
+      if (/^ar\d{2}$/.test(t)) return false;
+      return true;
+    })
+    .map((t) => {
+      // Joined forms copied from card footers ("sahukaruaitam") carry a
+      // trailing college-name suffix that is not part of the person's name.
+      if (t.length > 7 && t.endsWith("aitam")) return t.slice(0, -5);
+      return t;
+    })
+    .filter((t) => t.length >= 1);
+}
+
+function facultyCodeOf(f) {
+  const id = String(f.employeeId || "").trim().toUpperCase();
+  // Placeholder IDs from listing pages ("A5BSH000T1XX") must never match.
+  if (!id || id.length < 7 || /X{2,}/.test(id) || !/\d/.test(id) || !/[A-Z]/.test(id)) return "";
+  return id;
+}
+
+function facultyVariants(f) {
+  const names = [f.name, f.listingName, f.profileName, f.profile && f.profile.name, ...(f.aliases || [])];
+  const seen = new Set();
+  const out = [];
+  for (const n of names) {
+    const parts = nameParts(n || "");
+    if (!parts.length) continue;
+    const key = parts.join(" ");
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(parts);
+  }
+  return out;
+}
+
+/**
+ * Score one name variant against the query tokens. Matches may be exact
+ * tokens, single-letter initials, fuzzy (typo) tokens, or joined tokens
+ * equal to the concatenation of two or more name parts in either order
+ * ("kirankumar" -> kiran+kumar).
+ */
+function scoreNameVariant(parts, qtoks, qset, denom) {
+  if (!parts.length) return null;
+  const den = Math.max(denom || parts.length, 1);
+  const usedQ = new Set(); // query token indexes consumed (each token matches once)
+  const matchW = new Array(parts.length).fill(0);
+  const matched = new Set();
+  let hasLongHit = false;
+  let longToken = "";
+  const noteLong = (tok) => {
+    if (tok.length >= 7) { hasLongHit = true; if (tok.length > longToken.length) longToken = tok; }
+  };
+  // 1) Joined tokens: a query token equal to a contiguous run of name parts
+  //    ("kirankumar", "drsivasantosh" = d+r+siva+santosh). Longest run wins.
+  qtoks.forEach((q, qi) => {
+    if (q.length < 4 || usedQ.has(qi)) return;
+    let bestRun = null;
+    for (let i = 0; i < parts.length; i++) {
+      let joinedStr = "";
+      for (let j = i; j < parts.length; j++) {
+        joinedStr += parts[j];
+        if (joinedStr.length > q.length) break;
+        if (j > i && joinedStr === q && (!bestRun || j - i > bestRun[1] - bestRun[0])) bestRun = [i, j];
+      }
+    }
+    if (bestRun) {
+      for (let k = bestRun[0]; k <= bestRun[1]; k++) { matchW[k] = Math.max(matchW[k], 1); matched.add(k); }
+      usedQ.add(qi);
+      noteLong(q);
+    }
+  });
+  // 2) Exact tokens (including single-letter initial parts, which are real
+  //    name parts when the student types them).
+  parts.forEach((p, i) => {
+    if (matched.has(i)) return;
+    const qi = qtoks.findIndex((t, idx) => !usedQ.has(idx) && t === p);
+    if (qi >= 0) {
+      usedQ.add(qi);
+      matchW[i] = Math.max(matchW[i], 1);
+      matched.add(i);
+      if (p.length > 1) noteLong(p);
+    }
+  });
+  // 3) Fuzzy (typo) tokens for long parts.
+  parts.forEach((p, i) => {
+    if (matched.has(i) || p.length < 5) return;
+    const max = p.length >= 9 ? 2 : 1;
+    const qi = qtoks.findIndex((t, idx) => !usedQ.has(idx) && t.length >= 5 && t[0] === p[0] && T.levenshtein(t, p, max) <= max);
+    if (qi >= 0) { usedQ.add(qi); matchW[i] = Math.max(matchW[i], 0.7); matched.add(i); }
+  });
+  // 4) Initial evidence: a lone letter standing for the first name part.
+  if (parts[0] && parts[0].length > 1 && !matched.has(0)) {
+    const qi = qtoks.findIndex((t, idx) => !usedQ.has(idx) && t.length === 1 && t === parts[0][0]);
+    if (qi >= 0) { usedQ.add(qi); matchW[0] = Math.max(matchW[0], 0.5); matched.add(0); }
+  }
+  const weighted = matchW.reduce((a, b) => a + b, 0);
+  if (weighted < 1) return null;
+  const coverage = weighted / den;
+  let score = coverage * 10 + weighted;
+  if (coverage >= 0.99) score += 4;
+  if (qtoks.some((t) => t.length >= 4 && usedQ.has(qtoks.indexOf(t)) && parts.some((p, i) => matched.has(i) && matchW[i] >= 1 && t.includes(p) && t !== p))) score += 1.5;
+  const qStr = ` ${qtoks.join(" ")} `;
+  // Phrase bonus: a contiguous full-name phrase is strong evidence, but a
+  // phrase containing initials only counts when at least two distinct
+  // initials in the query corroborate it — otherwise rivals matching the
+  // same long tokens plus that initial stay tied (genuinely ambiguous).
+  const singleParts = parts.filter((p) => p.length === 1).length;
+  const distinctSingleQtoks = new Set(qtoks.filter((t) => t.length === 1)).size;
+  if (
+    parts.length >= 2 &&
+    parts.every((_, idx) => matchW[idx] >= 1) &&
+    qStr.includes(` ${parts.join(" ")} `) &&
+    (singleParts === 0 || distinctSingleQtoks >= 2)
+  ) {
+    score += 5;
+  }
+  const lastIdx = parts.length - 1;
+  if (parts[lastIdx].length > 3 && matched.has(lastIdx) && matchW[lastIdx] >= 1) score += 1;
+  return { score, coverage, weighted, parts, hasLongHit, longToken, qMatched: usedQ.size };
+}
+
+/**
+ * Rank faculty candidates for a person query. Returns an exact employee-ID
+ * match immediately; otherwise scored candidates plus an ambiguity verdict
+ * so the caller can ask the student to choose instead of guessing.
+ */
+function facultyCandidates(entities, nq, raw) {
+  const qtoks = queryNameTokens(nq, raw);
+  const qset = new Set(qtoks);
+  const qUpper = new Set(qtoks.map((t) => t.toUpperCase()));
+  const scored = [];
+  for (const f of entities.faculty || []) {
+    const code = facultyCodeOf(f);
+    let codeHit = false;
+    if (code && qUpper.has(code)) codeHit = true;
+    if (!codeHit && f.profileUrl) {
+      const base = decodeURIComponent(String(f.profileUrl).split("/").pop() || "").replace(/\.pdf$/i, "").toUpperCase();
+      if (base && base.length >= 7 && qUpper.has(base)) codeHit = true;
+    }
+    if (codeHit) {
+      scored.push({ f, score: 100, coverage: 1, weighted: 99, employee: true });
+      continue;
+    }
+    let best = null;
+    const variants = facultyVariants(f);
+    // Coverage is measured against the person's fullest name form, so short
+    // alias subsets (e.g. first+last only) cannot inflate coverage.
+    const denom = variants.reduce((m, v) => Math.max(m, v.length), 1);
+    for (const parts of variants) {
+      const s = scoreNameVariant(parts, qtoks, qset, denom);
+      if (s && (!best || s.score > best.score)) best = s;
+    }
+    if (!best) continue;
+    let score = best.score;
+    // Prefer an exact branch-code token in the raw query ("CSM ...") over the
+    // expanded branch list (which also contains "cse" for a CSM question).
+    const rawToks = norm(raw).split(" ").filter(Boolean);
+    const specific = Object.keys(T.BRANCH_ALIASES || {}).filter((b) => rawToks.includes(b));
+    const branchSet = specific.length ? specific : nq.branches || [];
+    if (branchSet.length) {
+      score += branchSet.includes(String(f.department || "").toLowerCase()) ? 2 : -3;
+    }
+    if (score <= 0) continue;
+    scored.push({ f, score, coverage: best.coverage, weighted: best.weighted, hasLongHit: best.hasLongHit, longToken: best.longToken, qMatched: best.qMatched || 0, employee: false });
+  }
+  scored.sort((a, b) => b.score - a.score);
+  const top = scored[0] || null;
+  const second = scored[1] || null;
+  const margin = top && second ? top.score - second.score : Infinity;
+  // Duplicate records of the same person (same valid ID + same name parts)
+  // must not block a confident answer.
+  const samePersonSecond =
+    !!second && !!top &&
+    facultyCodeOf(second.f) !== "" &&
+    facultyCodeOf(second.f) === facultyCodeOf(top.f) &&
+    nameParts(second.f.name).join(" ") === nameParts(top.f.name).join(" ");
+  // If the runner-up matches the same distinctive long token(s) almost as
+  // completely as the top candidate (e.g. several "K. Srinivasa Rao"s where
+  // the initial is exact for one and an initial-of-word for the others), the
+  // query is genuinely ambiguous — ask the student instead of guessing.
+  const rivalMatchesTop =
+    !!second && !!top &&
+    !!top.longToken &&
+    second.longToken === top.longToken &&
+    second.weighted >= top.weighted - 0.5 &&
+    second.coverage >= top.coverage - 0.2 &&
+    (second.qMatched || 0) >= (top.qMatched || 0);
+  const unique =
+    !!top &&
+    (top.employee ||
+      samePersonSecond ||
+      (!rivalMatchesTop && top.score >= 8 && top.coverage >= 0.66 && margin >= 1.5) ||
+      // A single distinctive long name token (exact or joined) that no rival
+      // shares is enough evidence on its own (e.g. a rare surname typed alone).
+      (!rivalMatchesTop && top.hasLongHit && top.weighted >= 1 && margin >= 2.5 && (!second || second.longToken !== top.longToken)));
+  return { candidates: scored, top, second, unique, employee: !!top && top.employee, qtoks };
+}
+
+function matchFaculty(entities, nq, raw) {
+  const fc = facultyCandidates(entities, nq, raw);
+  return fc.unique ? fc.top.f : null;
+}
+
+function compactLine(s, n) {
+  const t = String(s || "").replace(/\s+/g, " ").trim();
+  return t.length <= n ? t : `${t.slice(0, n).trim()}…`;
+}
+
+function facultyReplyLines(fac) {
+  const lines = [
+    `**${fac.name}** — ${fac.designation || "Faculty"}${fac.departmentName ? `, ${fac.departmentName}` : ""}.`,
+  ];
+  const code = facultyCodeOf(fac) || fac.employeeId;
+  if (code) lines.push(`Employee ID: ${code}`);
+  const p = fac.profile || {};
+  const qualification = p.qualification || fac.qualification || "";
+  if (qualification) lines.push(`Qualification: ${compactLine(qualification, 420)}`);
+  if (p.experience) lines.push(`Experience: ${compactLine(p.experience, 200)}`);
+  if (fac.joiningDate) lines.push(`Joined AITAM: ${fac.joiningDate}`);
+  if (p.areasOfInterest) lines.push(`Areas of interest: ${compactLine(p.areasOfInterest, 420)}`);
+  if (p.responsibilities) lines.push(`Responsibilities: ${compactLine(p.responsibilities, 420)}`);
+  if (p.publications) lines.push(`Publications: ${compactLine(p.publications, 520)}`);
+  if (p.achievements) lines.push(`Achievements: ${compactLine(p.achievements, 420)}`);
+  if (p.email) lines.push(`Email: ${p.email}`);
+  if (fac.profileUrl) lines.push(`Profile PDF: ${fac.profileUrl}`);
+  return lines;
 }
 
 function cardFor(core, id, url, title) {
@@ -456,7 +766,8 @@ function cardFor(core, id, url, title) {
     const c = core.byId.get(id);
     return { id: c.id, url: c.url, title: c.title, section: c.section, summary: c.summary };
   }
-  return id ? { id, url: url || "", title: title || "", section: "", summary: "" } : null;
+  if (id || url) return { id: id || "", url: url || "", title: title || "", section: "", summary: "" };
+  return null;
 }
 
 function pickContact(entities, re) {
@@ -511,35 +822,6 @@ function deptLabel(dept) {
   );
 }
 
-function matchFaculty(entities, nq, raw) {
-  const question = ` ${norm(raw)} `;
-  const qTokens = new Set(nq.tokens || []);
-  const scored = [];
-  for (const f of entities.faculty || []) {
-    const toks = nameTokens(f.name);
-    if (!toks.length) continue;
-    let hits = 0;
-    for (const t of toks) if (qTokens.has(t)) hits += 1;
-    const full = norm(f.name);
-    const exact = full.length > 5 && question.includes(` ${full} `);
-    const surname = toks[toks.length - 1];
-    const surnameHit = surname.length > 3 && question.includes(` ${surname} `);
-    let score = 0;
-    if (exact) score = 10;
-    else if (hits >= 2) score = 6 + hits;
-    else if (surnameHit && toks.length === 1) score = 4;
-    else if (surnameHit && hits >= 1) score = 3 + hits;
-    if (!score) continue;
-    // A branch restriction in the question applies too.
-    if (nq.branches && nq.branches.length && !nq.branches.includes(f.department)) score -= 4;
-    if (score > 0) scored.push({ f, score });
-  }
-  scored.sort((a, b) => b.score - a.score);
-  if (!scored.length) return null;
-  if (scored.length > 1 && scored[0].score === scored[1].score && scored[0].score < 10) return null;
-  return scored[0].f;
-}
-
 function findRole(nq, raw) {
   const text = ` ${String(raw || "").toLowerCase()} `;
   const roles = [
@@ -578,23 +860,50 @@ function resolveEntities(core, nq, raw, pages) {
     if (c && !sources.some((s) => s.url === c.url)) sources.push(c);
   };
 
-  // 1. A person's name in the faculty directory.
-  const fac = matchFaculty(entities, nq, raw);
-  if (fac) {
-    const lines = [
-      `**${fac.name}** — ${fac.designation || "Faculty"}${fac.departmentName ? `, ${fac.departmentName}` : ""}.`,
-    ];
-    if (fac.qualification) lines.push(`Qualification: ${fac.qualification}`);
-    if (fac.joiningDate) lines.push(`Joined AITAM: ${fac.joiningDate}`);
-    if (fac.profileUrl) lines.push(`Profile: ${fac.profileUrl}`);
+  // 1. A person's name / employee ID in the faculty directory.
+  const fc = facultyCandidates(entities, nq, raw);
+  if (fc.top && fc.unique) {
+    const fac = fc.top.f;
+    if (fac.profileUrl) addSource(null, fac.profileUrl, `${fac.name} — faculty profile`);
     addSource(fac.sourceId, fac.sourceUrl, `Faculty — ${deptLabel(fac.department)}`);
     return {
       type: "faculty-person",
       confidence: 0.94,
-      reply: lines.join("\n") + `\n\nSource: ${fac.sourceUrl}`,
+      reply: facultyReplyLines(fac).join("\n") + `\n\nSource: ${fac.profileUrl || fac.sourceUrl}`,
       sources,
       facts: fac,
     };
+  }
+  // Ambiguous short name: several people genuinely match. Ask the student to
+  // pick one (buttons carry employee IDs / full names from the directory)
+  // instead of silently returning a possibly-wrong person or "not available".
+  if (fc.candidates.length && fc.top && !fc.employee) {
+    const near = fc.candidates
+      .filter((c) => c.score >= Math.max(4, fc.top.score - 2.5) || c.weighted >= fc.top.weighted - 1)
+      .slice(0, 6);
+    const personLike = fc.qtoks.length >= 1 && fc.qtoks.every((t) => t.length === 1 || /^[a-z][a-z0-9-]*$/.test(t));
+    if (personLike && near.length >= 2 && fc.top.weighted >= 1) {
+      const buttons = near.map(({ f }) => ({
+        label: `${f.name} — ${deptLabel(f.department)}`,
+        value: facultyCodeOf(f) || `${f.name} (${deptLabel(f.department)})`,
+      }));
+      for (const { f } of near) {
+        if (f.profileUrl) addSource(null, f.profileUrl, `${f.name} — faculty profile`);
+        addSource(f.sourceId, f.sourceUrl, `Faculty — ${deptLabel(f.department)}`);
+      }
+      const reply =
+        `I found ${near.length} faculty matching "${raw.trim()}". Which person did you mean?\n` +
+        near.map(({ f }) => `• ${f.name} — ${f.designation || "Faculty"}, ${f.departmentName || deptLabel(f.department)}`).join("\n");
+      return {
+        type: "faculty-ambiguous",
+        confidence: 0.45,
+        lowConfidence: true,
+        reply,
+        sources,
+        clarify: { question: "Which person did you mean?", buttons },
+        facts: { candidates: near.map((c) => c.f) },
+      };
+    }
   }
 
   // 2. Leadership / office holder.
@@ -648,7 +957,10 @@ function resolveEntities(core, nq, raw, pages) {
         const rc = norm(c.role);
         return rc.includes("hod") && (rc.includes(norm(d.key)) || (d.key === "bsh" && rc.includes("bsh")));
       });
-      const hodName = d.hod || (contactHod ? contactHod.name : "");
+      // Prefer the official contacts-page HOD (has email/phone) over the
+      // faculty-page designation parse, which can be stale or misaligned.
+      const hodName =
+        contactHod && contactHod.email ? contactHod.name : d.hod || (contactHod ? contactHod.name : "");
       if (asksHod && hodName && !asksSeats) {
         addSource(d.sourceId, d.sourceUrl, `${deptLabel(d.key)} department`);
         if (d.facultyPageId) addSource(d.facultyPageId, d.sourceUrl, `${deptLabel(d.key)} faculty`);
@@ -1130,6 +1442,11 @@ module.exports = {
   clarifyFor,
   defaultContact,
   deptLabel,
+  splitJoinedVocab,
+  facultyCandidates,
+  scoreNameVariant,
+  nameParts,
+  queryNameTokens,
   stats,
   getSitemap: () => (CORE ? CORE.sitemap : ""),
   getCore: () => CORE,

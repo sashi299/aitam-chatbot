@@ -73,6 +73,7 @@ PRIORITY = (
 )
 MAX_HTML_DEFAULT = int(os.environ.get("MAX_HTML", "700"))
 MAX_PDF_DEFAULT = int(os.environ.get("MAX_PDFS", "500"))
+MAX_FACULTY_PROFILE_PDFS = int(os.environ.get("MAX_FACULTY_PROFILE_PDFS", "400"))
 MAX_HTML_BYTES = int(os.environ.get("MAX_HTML_BYTES", str(6 * 1024 * 1024)))
 MAX_PDF_BYTES = int(os.environ.get("MAX_PDF_BYTES", str(25 * 1024 * 1024)))
 MAX_PDF_CHARS = int(os.environ.get("MAX_PDF_CHARS", "160000"))
@@ -564,6 +565,11 @@ def nav_links_from_home() -> list[str]:
 def pdf_priority(url: str) -> int:
     low = url.lower()
     score = 0
+    # Faculty profile PDFs are first-class knowledge documents (they carry
+    # qualifications, experience, responsibilities and publications), so they
+    # outrank generic circulars/downloads when the general PDF cap applies.
+    if "faculty/profiles/" in low:
+        score += 120
     for i, key in enumerate(PRIORITY):
         if key in low:
             score += max(1, 30 - i)
@@ -607,7 +613,7 @@ def crawl(args) -> None:
                 return
             seen_pdf.add(cu)
             if "faculty/profiles/" in cu.lower() and not args.faculty_profiles:
-                excluded.append({"url": cu, "reason": "faculty-profile-pdf (profile URL kept on faculty card)"})
+                excluded.append({"url": cu, "reason": "faculty-profile-pdf excluded by --no-faculty-profiles"})
                 return
             queued_pdf.append(cu)
         else:
@@ -650,6 +656,12 @@ def crawl(args) -> None:
                 pages[page["url"]] = page
                 for pl in page.get("pdfLinks", []):
                     enqueue(pl["url"])
+                # Faculty cards link to profile PDFs via onclick buttons, which
+                # never appear in pdfLinks. Queue those URLs explicitly or most
+                # profile PDFs are never even discovered.
+                for fe in page.get("facultyEntries", []) or []:
+                    if fe.get("profileUrl"):
+                        enqueue(fe["profileUrl"])
                 # Discover additional HTML links from raw HTML cache / live body.
                 raw = read_cache(page["url"])
                 if raw:
@@ -672,11 +684,21 @@ def crawl(args) -> None:
             failures.append({"url": u, "kind": "html", **{k: page.get(k) for k in ("status", "error") if page.get(k)}})
         else:
             pages[page["url"]] = page
+            for pl in page.get("pdfLinks", []):
+                enqueue(pl["url"])
+            for fe in page.get("facultyEntries", []) or []:
+                if fe.get("profileUrl"):
+                    enqueue(fe["profileUrl"])
 
     # ---- PDFs ----
-    pdf_list = list(queued_pdf)
-    pdf_list.sort(key=lambda u: -pdf_priority(u))
-    pdf_list = pdf_list[: args.max_pdfs]
+    # Separate budgets: faculty profiles (up to --max-faculty-profiles) are
+    # always attempted, and the general --max-pdfs cap applies to the rest.
+    # This prevents 300+ profile PDFs from either starving the syllabus/fee
+    # documents or being starved by them.
+    queued = list(queued_pdf)
+    profile_pdfs = sorted([u for u in queued if "faculty/profiles/" in u.lower()], key=lambda u: -pdf_priority(u))
+    other_pdfs = sorted([u for u in queued if "faculty/profiles/" not in u.lower()], key=lambda u: -pdf_priority(u))
+    pdf_list = profile_pdfs[: args.max_faculty_profiles] + other_pdfs[: args.max_pdfs]
     print(f"pdf: downloading/extracting {len(pdf_list)}", flush=True)
     pdf_done = 0
 
@@ -740,6 +762,7 @@ def crawl(args) -> None:
         "pdfNeedsOcr": sum(1 for p in pdf_list_out if p.get("needsOcr")),
         "pdfOcred": sum(1 for p in pdf_list_out if p.get("ocr")),
         "pdfFailed": len([f for f in failures if f.get("kind") == "pdf"]),
+        "facultyProfilePdfs": len([p for p in pdf_list_out if "faculty/profiles/" in p["url"].lower()]),
         "pdfBytes": sum(int(p.get("bytes", 0)) for p in pdf_list_out),
         "htmlChars": sum(len(p.get("text", "")) for p in page_list),
         "pdfChars": sum(len(p.get("text", "")) for p in pdf_list_out),
@@ -760,7 +783,9 @@ def main():
     ap.add_argument("--offline", action="store_true", help="rebuild from raw cache only")
     ap.add_argument("--js", action="store_true", default=True, help="Playwright fallback for JS shells")
     ap.add_argument("--no-js", dest="js", action="store_false")
-    ap.add_argument("--faculty-profiles", action="store_true", help="also download 300+ faculty profile PDFs")
+    ap.add_argument("--faculty-profiles", action="store_true", default=True, help="download faculty profile PDFs (default on)")
+    ap.add_argument("--no-faculty-profiles", dest="faculty_profiles", action="store_false", help="exclude faculty profile PDFs")
+    ap.add_argument("--max-faculty-profiles", type=int, default=MAX_FACULTY_PROFILE_PDFS, help="cap for faculty profile PDFs (separate from --max-pdfs)")
     ap.add_argument("--no-ocr", action="store_true")
     ap.add_argument("--workers", type=int, default=8)
     ap.add_argument("--max-html", type=int, default=MAX_HTML_DEFAULT)

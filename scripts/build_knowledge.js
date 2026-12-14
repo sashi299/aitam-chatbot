@@ -251,7 +251,7 @@ function sectionSummary(section, p, text, entities) {
   if (section === "faculty") {
     const dept = deptFromUrl(p.url);
     const n = (p.facultyEntries || []).length;
-    const hod = (p.facultyEntries || []).find((f) => /hod|head/i.test(f.designation || ""));
+    const hod = (p.facultyEntries || []).find((f) => /hod|head/i.test(f.designation || "") && isPlausiblePersonName(f.name));
     const names = (p.facultyEntries || []).slice(0, 4).map((f) => f.name).filter(Boolean);
     return compact(`${DEPT_NAMES[dept] || p.title} faculty directory${n ? ` with ${n} listed members` : ""}${hod ? `; HOD ${hod.name}` : ""}${names.length ? `; includes ${names.join(", ")}` : ""}.`, 320);
   }
@@ -524,6 +524,182 @@ function isCrypticTitle(title) {
   return words.length < 2;
 }
 
+/* ---------------- faculty profile PDF parsing ----------------
+ * Profile PDFs are semi-structured forms, but layouts vary by department and
+ * year. Extraction is therefore label-driven (never person-specific): find a
+ * known label, take the window until the next known label, and keep it only
+ * when non-empty. The same parser runs for every profile document.
+ */
+const PROFILE_STOP_RE = /(?:^|\n)\s*(?:Name|Employee ID|Designation|Department|Address|Mobile Number|Mobile|Email(?:\s*id)?|Date of Birth|Father Name|Mother Name|Reservation Category|Vidwan ID|Date of Joining(?: in the Institution)?|Academic Excellence|Qualifications?|Total Years of Experience(?:\s*\([^)]*\))?|Period|Experience|Areas? of (?:Interest|Expertise|Speciali[sz]ation)|Research Interests?|Subjects? of Interest|Academic (?:Responsibilities|Excellence)|Administrative Responsibilities|Other Responsibilities|Responsibilities|(?:Details of\s*)?Publications?|Research Publications?|Professional Achievements?|Achievements?|Awards?(?:\s*(?:&|and)\s*Honours?)?)\s*(?:[:\-]|\n)/i;
+
+function profileTextOf(docOrText) {
+  if (typeof docOrText === "string") return docOrText;
+  if (docOrText && Array.isArray(docOrText.pageTexts) && docOrText.pageTexts.length) {
+    return docOrText.pageTexts.join("\n");
+  }
+  return (docOrText && docOrText.text) || "";
+}
+
+function profileWindow(text, labelRe, maxChars) {
+  const m = labelRe.exec(text);
+  if (!m) return "";
+  let rest = text.slice(m.index + m[0].length, m.index + m[0].length + maxChars + 1600);
+  const stop = rest.search(PROFILE_STOP_RE);
+  if (stop >= 0) rest = rest.slice(0, stop);
+  return compact(rest, maxChars).replace(/…$/g, "").replace(/[-�]/g, "").trim();
+}
+
+const PROFILE_NAME_LABEL_RE = /(Employee\s*ID|Designation|Department|Address|Mobile\s*Number|Mobile|Email(?:\s*id)?|Date\s+of\s+Birth|Date\s+of\s+Joining|Father'?s?\s+Name|Mother'?s?\s*:?\s*Name|Mother'?s?\s*:|Reservation\s+Category|UAN\s*NO|Vidwan\s*ID|Nationality|Gender|Mailing|Category|Religion|Caste)/i;
+
+const PROFILE_NAME_JUNK_RE = /\b(application|nationality|gender|mailing|fathers?|mothers?|design|number)\b/i;
+
+function cleanProfileName(raw) {
+  let name = String(raw || "").replace(/[’‘]/g, "'").replace(/\s+/g, " ").trim();
+  // Some profile PDFs put every field on one extracted line ("Name: Dr. X
+  // Employee ID: ... Designation: ..."), and some glue fields together
+  // ("PadalaEmployee ID:..."). Cut the name at the first following label.
+  const labelM = PROFILE_NAME_LABEL_RE.exec(name.slice(3));
+  if (labelM && labelM.index > 0) name = name.slice(0, labelM.index + 3).trim();
+  // "Dr. Kiran Kumar Patro, M.E, Ph.D., MIETE" -> keep the name before the
+  // first comma when what follows is a credential list.
+  const comma = name.indexOf(",");
+  if (comma > 3) {
+    const tail = name.slice(comma + 1);
+    if (/\b(ph\.?d|m\.?e\b|m\.?\s?tech|b\.?\s?tech|mba|mca|miste|miete|fie|smieee|mi\s*ete)\b/i.test(tail)) {
+      name = name.slice(0, comma).trim();
+    }
+  }
+  return name.slice(0, 90);
+}
+
+function parseFacultyProfile(docOrText) {
+  const text = profileTextOf(docOrText);
+  const out = {};
+  if (!text || text.length < 80) return out;
+  // Name may be split across lines ("Name:\nDr.\nSivasankara Raju...") or
+  // share one line with following fields. Take the window from the Name
+  // label to the next known label, then clean it.
+  const nameM = /(?:^|\n)\s*Name\s*[:\-]?\s*/i.exec(text);
+  if (nameM) {
+    const rest = text.slice(nameM.index + nameM[0].length, nameM.index + nameM[0].length + 220);
+    let rawName = rest;
+    const stopA = PROFILE_STOP_RE.exec(rest);
+    if (stopA && stopA.index > 0) {
+      rawName = rest.slice(0, stopA.index);
+    } else {
+      const stopB = PROFILE_NAME_LABEL_RE.exec(rest.slice(3));
+      if (stopB) rawName = rest.slice(0, stopB.index + 3);
+    }
+    const n = cleanProfileName(rawName);
+    // Reject honorific-only fragments ("Dr.") and non-name captures (some
+    // PDFs put application titles or bio-data labels where a name is
+    // expected) — the listing name is better in those cases.
+    const stripped = n.replace(/^(dr|prof|professor|sri|smt|mr|mrs|ms|miss)\.?\s*/i, "").trim();
+    if (stripped.length >= 3 && /[A-Za-z]/.test(stripped) && !PROFILE_NAME_JUNK_RE.test(stripped)) out.name = n;
+  }
+  const empM = /Employee(?:\s*ID)?\s*[:\-]\s*([A-Za-z0-9][A-Za-z0-9-]{2,24})/i.exec(text);
+  if (empM) {
+    let empId = empM[1].trim().toUpperCase();
+    // Some PDFs split the ID across lines ("A5MEC00T\n57"). If a short
+    // alphanumeric fragment follows and then a known label, it is the tail.
+    const tail = text.slice(empM.index + empM[0].length, empM.index + empM[0].length + 40);
+    const tailM = /^\s*([A-Za-z0-9]{1,4})(?=[\s\S]{0,24}?(?:\n\s*)?(?:Designation|Department|Address|Mobile|Email|Date of|Father Name|Mother Name|Reservation|Name)\s*[:\-]|\s*$)/i.exec(tail);
+    if (tailM && empId.length >= 6 && !/\d{2,}$/.test(empId)) empId += tailM[1].toUpperCase();
+    if (/\d/.test(empId) && empId.length >= 5) out.employeeId = empId;
+  }
+  const emailM = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/.exec(text);
+  if (emailM) out.email = emailM[0];
+  const designation = profileWindow(text, /(?:^|\n)\s*Designation\s*[:\-]\s*/i, 140);
+  if (designation) out.designation = designation;
+  const department = profileWindow(text, /(?:^|\n)\s*Department\s*[:\-]\s*/i, 140);
+  if (department) out.department = department;
+  const joiningRaw = profileWindow(text, /(?:^|\n)\s*Date of Joining(?: in the Institution)?\s*[:\-]\s*/i, 80);
+  if (joiningRaw) {
+    // PDF extraction often splits dates across lines/spaces ("03 - 12 - 201 8").
+    const compactDate = joiningRaw.replace(/\s*([-/])\s*/g, "$1").replace(/(\d)\s+(\d)/g, "$1$2").replace(/(\d)\s+(\d)/g, "$1$2");
+    const dm =
+      compactDate.match(/\d{1,2}[-/]\d{1,2}[-/]\d{4}/) ||
+      compactDate.match(/\d{1,2}[-/]\d{1,2}[-/]\d{2}/) ||
+      joiningRaw.match(/[A-Za-z]{3,9}[- ]\d{4}/);
+    out.joiningDate = (dm ? dm[0] : joiningRaw).slice(0, 40);
+  }
+  const qualification = profileWindow(
+    text,
+    /(?:^|\n)\s*(?:Academic Excellence|Qualifications?)\s*(?:[:\-]|\n)\s*/i,
+    800,
+  );
+  if (qualification) out.qualification = qualification;
+  const experience = profileWindow(
+    text,
+    /(?:^|\n)\s*Total Years of Experience(?:\s*\([^)]*\))?\s*[:\-]\s*/i,
+    200,
+  );
+  if (experience) out.experience = experience.split(/\s+Period\b/i)[0].trim().slice(0, 200);
+  const areas = profileWindow(
+    text,
+    /(?:^|\n)\s*(?:Areas? of (?:Interest|Expertise|Speciali[sz]ation)|Research Interests?|Subjects? of Interest|Area of Speciali[sz]ation)\s*(?:[:\-]|\n)\s*/i,
+    800,
+  );
+  if (areas) out.areasOfInterest = areas;
+  const responsibilities = profileWindow(
+    text,
+    /(?:^|\n)\s*(?:Academic Responsibilities|Administrative Responsibilities|Other Responsibilities|Responsibilities)\s*(?:[:\-]|\n)\s*/i,
+    900,
+  );
+  if (responsibilities) out.responsibilities = responsibilities;
+  const publications = profileWindow(
+    text,
+    /(?:^|\n)\s*(?:(?:Details of\s*)?Publications?|Research Publications?|Journal Publications?|Papers Published)\s*(?:[:\-]|\n)\s*/i,
+    1400,
+  );
+  if (publications) out.publications = publications;
+  const achievements = profileWindow(
+    text,
+    /(?:^|\n)\s*(?:Professional Achievements?|Achievements?|Awards?(?:\s*(?:&|and)\s*Honours?)?)\s*(?:[:\-]|\n)\s*/i,
+    900,
+  );
+  if (achievements) out.achievements = achievements;
+  return out;
+}
+
+function profileNameParts(name) {
+  return String(name || "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .split(" ")
+    .filter((t) => t && !["dr", "prof", "professor", "sri", "smt", "mr", "mrs", "ms", "miss", "phd", "mtech", "btech", "mba", "mca", "employee", "id", "designation", "department", "address", "mobile", "email", "father", "mother", "reservation", "category", "uan", "vidwan", "joining", "birth", "number", "aitam", "nationality", "gender", "mailing", "fathers", "mothers"].includes(t));
+}
+
+function facultyAliases(fac, parsed) {
+  const variants = new Set();
+  const add = (v) => {
+    const s = String(v || "").replace(/\s+/g, " ").trim();
+    if (s && s.length >= 3 && s.length <= 80) variants.add(s);
+  };
+  add(fac.name);
+  add(fac.listingName);
+  if (parsed) add(parsed.name);
+  const parts = profileNameParts(fac.name) ;
+  const parts2 = parsed && parsed.name ? profileNameParts(parsed.name) : [];
+  const allParts = parts2.length > parts.length ? parts2 : parts;
+  if (allParts.length >= 2) {
+    add(allParts.join(" "));
+    add([allParts[allParts.length - 1], ...allParts.slice(0, -1)].join(" "));
+    add([allParts[0], allParts[allParts.length - 1]].join(" "));
+    add([allParts[allParts.length - 1], allParts[0]].join(" "));
+    if (allParts.length >= 3) {
+      add([...allParts.slice(0, -1).map((t) => t[0].toUpperCase() + "."), allParts[allParts.length - 1]].join(" "));
+      add([allParts[0][0].toUpperCase() + ".", ...allParts.slice(1)].join(" "));
+    }
+  }
+  if (fac.employeeId) add(fac.employeeId);
+  return [...variants].slice(0, 10);
+}
+
+function isProfilePdfUrl(url) {
+  return /\/profiles\//i.test(String(url || "")) && /\.pdf($|\?)/i.test(String(url || ""));
+}
+
 function buildPdfCards(pdfsIn, pageCards, catalog) {
   const used = new Set();
   const byUrl = new Map();
@@ -564,25 +740,52 @@ function buildPdfCards(pdfsIn, pageCards, catalog) {
     else if (/faculty|profile/.test(low)) section = "faculty";
     else if (/exam|semester/.test(low)) section = "examinations";
     else if (/question|qp|mid/.test(low)) section = "question-papers";
-    const summary = text ? firstSentences(text, 2, 320) : `PDF document: ${title}.`;
-    const qs = [
-      `${title} PDF`, `What does ${title} contain?`, `${title} details download`,
-      section === "syllabus" ? `${title} syllabus subjects and semester` : `${title} AITAM`,
-    ];
+    // Faculty profile PDFs: name the card after the person (not the employee
+    // ID filename) and keep page texts so chunks/enrichment preserve pages.
+    const profileDoc = isProfilePdfUrl(p.url);
+    const profileParsed = profileDoc ? parseFacultyProfile(p) : null;
+    if (profileParsed && profileParsed.name) title = `${profileParsed.name} — Faculty Profile`;
+    let summary = text ? firstSentences(text, 2, 320) : `PDF document: ${title}.`;
+    if (profileParsed && profileParsed.name) {
+      const bits = [`${profileParsed.designation || "Faculty"}${profileParsed.department ? `, ${profileParsed.department}` : ""}`];
+      if (profileParsed.qualification) bits.push(`Qualifications: ${profileParsed.qualification}`);
+      if (profileParsed.experience) bits.push(`Experience: ${profileParsed.experience}`);
+      summary = `${profileParsed.name} — ${bits.join(". ")}.`;
+    }
+    const qs = profileParsed && profileParsed.name
+      ? [
+          `Who is ${profileParsed.name}?`,
+          `${profileParsed.name} profile details`,
+          profileParsed.employeeId ? `${profileParsed.employeeId} faculty profile` : `${profileParsed.name} AITAM faculty`,
+        ]
+      : [
+          `${title} PDF`, `What does ${title} contain?`, `${title} details download`,
+          section === "syllabus" ? `${title} syllabus subjects and semester` : `${title} AITAM`,
+        ];
     const rec = {
       id, url: p.url, title, section, pages: p.pages || 0, bytes: p.bytes || 0,
       text, extractor: p.extractor || "", ocr: Boolean(p.ocr), needsOcr: Boolean(p.needsOcr),
       catalogOnly: Boolean(p.catalogOnly), fetchedAt: p.fetchedAt || "",
+      ...(profileDoc ? { pageTexts: Array.isArray(p.pageTexts) ? p.pageTexts : [], profileName: (profileParsed && profileParsed.name) || "", employeeId: (profileParsed && profileParsed.employeeId) || "" } : {}),
     };
     docs.push(rec);
+    const keyEntities = extractKeyEntities({ url: p.url, title }, text).slice(0, 10);
+    if (profileParsed) {
+      for (const v of [profileParsed.name, profileParsed.employeeId, profileParsed.department]) {
+        if (v && !keyEntities.includes(v)) keyEntities.unshift(v);
+      }
+    }
     cards.push({
       id, kind: "pdf", url: p.url, title, section, sectionLabel: sectionLabel(section),
       summary: compact(summary, 330),
-      keyEntities: extractKeyEntities({ url: p.url, title }, text).slice(0, 10),
+      keyEntities: keyEntities.slice(0, 10),
       questions: qs,
       questionsTe: section === "syllabus" ? [`${title} సిలబస్ వివరాలు చెప్పండి`] : [`${title} పిడిఎఫ్ వివరాలు చెప్పండి`],
       questionsTa: section === "syllabus" ? [`${title} syllabus details cheppandi`] : [`${title} pdf details cheppandi`],
-      synonyms: cardSynonyms(section, { url: p.url, title, text }, []),
+      synonyms: [
+        ...cardSynonyms(section, { url: p.url, title, text }, []),
+        ...((profileParsed && [profileParsed.name, profileParsed.employeeId].filter(Boolean)) || []),
+      ],
       textChars: text.length,
       pages: p.pages || 0,
       thin: text.length < 80,
@@ -600,7 +803,8 @@ function parseFaculty(pages) {
     const list = p.facultyEntries || [];
     for (const f of list) {
       const dept = deptFromUrl(p.url) || f.departmentSlug || "";
-      const name = String(f.name || "").replace(/\s+/g, " ").trim();
+      // Some CSE cards append the college name to the faculty name text.
+      const name = String(f.name || "").replace(/\s+/g, " ").trim().replace(/[\s.]+AITAM$/i, "").trim();
       if (!name) continue;
       const key = `${name.toLowerCase()}|${dept}`;
       if (seen.has(key)) continue;
@@ -610,10 +814,92 @@ function parseFaculty(pages) {
         name, designation: cleanDesignation(f.designation), department: dept,
         departmentName: DEPT_NAMES[dept] || dept,
         qualification: f.qualification || "", joiningDate: f.joiningDate || "",
-        employeeId: f.employeeId || "", profileUrl: f.profileUrl || "", photoUrl: f.photoUrl || "",
+        // Some listing cards have no profile button; the crawler then stored
+        // the listing page itself as profileUrl. Only real PDFs count.
+        employeeId: f.employeeId || "", profileUrl: /\.pdf($|\?)/i.test(f.profileUrl || "") ? f.profileUrl : "", photoUrl: f.photoUrl || "",
         sourceUrl: p.url, sourceId: p.id || "",
       });
     }
+  }
+  return out;
+}
+
+/**
+ * Merge listing-page faculty records with their profile PDFs: the PDF is the
+ * fuller source (full name, qualifications text, experience, areas,
+ * responsibilities, publications), so its name wins and the listing name is
+ * kept as an alias. Records without an indexed profile PDF are marked
+ * honestly instead of pretending the link itself is the content.
+ */
+function enrichFacultyWithProfiles(faculty, docs) {
+  const byUrl = new Map();
+  const byCode = new Map();
+  for (const d of docs || []) {
+    if (!isProfilePdfUrl(d.url)) continue;
+    byUrl.set(d.url, d);
+    const fromUrl = decodeURIComponent(String(d.url).split("/").pop() || "").replace(/\.pdf$/i, "").toUpperCase();
+    const code = String(d.employeeId || fromUrl || "").toUpperCase();
+    if (code && !byCode.has(code)) byCode.set(code, d);
+  }
+  for (const f of faculty || []) {
+    const code = String(f.employeeId || "").toUpperCase();
+    const doc = byUrl.get(f.profileUrl) || (code ? byCode.get(code) : null) || null;
+    if (doc && doc.url) f.profileUrl = doc.url;
+    if (!doc) {
+      f.profileStatus = f.profileUrl ? "profile-pdf-not-indexed" : "no-profile-pdf-linked";
+      continue;
+    }
+    const parsed = parseFacultyProfile(doc);
+    f.profile = parsed;
+    f.profileStatus = "indexed";
+    f.profilePages = doc.pages || 0;
+    if (parsed.name) {
+      f.listingName = f.name;
+      f.name = parsed.name;
+    }
+    if (parsed.joiningDate && !f.joiningDate) f.joiningDate = parsed.joiningDate;
+    if (parsed.designation && !f.designation) f.designation = cleanDesignation(parsed.designation);
+    f.aliases = facultyAliases(f, parsed);
+  }
+  return dedupeFacultyRecords(faculty);
+}
+
+/**
+ * Merge duplicate records that point at the same profile PDF within the same
+ * department (the same person listed twice on a faculty page, sometimes under
+ * variant names). Records sharing only an employee ID are NOT merged —
+ * different people can share a misprinted ID — and cross-department records
+ * stay separate. Merged names are preserved as aliases.
+ */
+function dedupeFacultyRecords(faculty) {
+  const primaries = new Map();
+  const out = [];
+  for (const f of faculty || []) {
+    let key = null;
+    if (f.profileUrl) key = `url|${f.profileUrl}|${f.department || ""}`;
+    else {
+      const code = String(f.employeeId || "").toUpperCase();
+      const validCode = code.length >= 7 && !/X{2,}/.test(code) && /\d/.test(code) && /[A-Z]/.test(code);
+      if (validCode) key = `name|${profileNameParts(f.name).join(" ")}|${f.department || ""}`;
+    }
+    if (!key || !primaries.has(key)) {
+      if (key) primaries.set(key, f);
+      out.push(f);
+      continue;
+    }
+    const p = primaries.get(key);
+    const aliasSet = new Set(p.aliases || []);
+    for (const v of [f.name, f.listingName, ...(f.aliases || [])]) {
+      const s = String(v || "").replace(/\s+/g, " ").trim();
+      if (s && s.length >= 3 && s.length <= 80) aliasSet.add(s);
+    }
+    p.aliases = [...aliasSet].slice(0, 12);
+    if (!p.listingName && f.name && f.name !== p.name) p.listingName = f.name;
+    if (!p.qualification && f.qualification) p.qualification = f.qualification;
+    if (!p.joiningDate && f.joiningDate) p.joiningDate = f.joiningDate;
+    if (!p.designation && f.designation) p.designation = f.designation;
+    if (!p.photoUrl && f.photoUrl) p.photoUrl = f.photoUrl;
+    if ((!p.profile || !Object.keys(p.profile).length) && f.profile) p.profile = f.profile;
   }
   return out;
 }
@@ -681,6 +967,21 @@ function parsePrograms(pages, faculty) {
   return programs;
 }
 
+/**
+ * Sanity check for person names extracted from free-text pages. Faculty-page
+ * parsing occasionally captures publication-table fragments as a "name"
+ * (e.g. journal titles); those must never become HOD/contact answers.
+ */
+function isPlausiblePersonName(name) {
+  const n = String(name || "").replace(/\s+/g, " ").trim();
+  if (!n || n.length < 3 || n.length > 60) return false;
+  if (/\d/.test(n)) return false;
+  if (n.split(" ").length > 8) return false;
+  if (/\b(journal|refereed|reviewed|publications?|proceedings?)\b/i.test(n)) return false;
+  if (!/^[A-Za-z][A-Za-z.'&-]*(\s+[A-Za-z][A-Za-z.'&-]*)*$/.test(n)) return false;
+  return n.replace(/[^A-Za-z]/g, "").length >= 3;
+}
+
 function parseDepartments(pages, faculty, programs) {
   const deptPage = pages.find((p) => /\/departments\.php$/i.test(p.url));
   const out = [];
@@ -689,7 +990,7 @@ function parseDepartments(pages, faculty, programs) {
     const facultyPage = pages.find((p) => p.url.toLowerCase().includes(`/${d}faculty.php`));
     const mainPage = pages.find((p) => new RegExp(`/${d}\\.php$`, "i").test(p.url)) || pages.find((p) => new RegExp(`/${d}(dept|department)?\\.php$`, "i").test(p.url));
     const members = faculty.filter((f) => f.department === d);
-    const hod = members.find((f) => /hod|head of department/i.test(f.designation));
+    const hod = members.find((f) => /hod|head of department/i.test(f.designation) && isPlausiblePersonName(f.name));
     const deptPrograms = programs.filter((p) => {
       const aliases = (T.BRANCH_ALIASES[d] || []).filter((a) => a.length >= 4);
       return aliases.some((a) => {
@@ -875,6 +1176,7 @@ function parseContacts(pages, faculty) {
   // Fall back to HOD entries from the faculty index.
   for (const f of faculty) {
     if (!/hod|head of department/i.test(f.designation)) continue;
+    if (!isPlausiblePersonName(f.name)) continue;
     if (out.some((c) => c.name.toLowerCase() === f.name.toLowerCase())) continue;
     out.push({ id: "contact:" + sha1("HOD" + f.department + f.name).slice(0, 10), role: `HOD ${branchLabel(f.department)}`, name: f.name, email: "", phone: "", sourceId: f.sourceId, sourceUrl: f.sourceUrl });
   }
@@ -988,7 +1290,7 @@ function parseAccreditation(pages) {
     const m = t.match(/[^.]{0,80}\bAITAM\b[^.]{0,100}\bapproved by (the )?AICTE\b[^.]{0,80}\.?/i) || t.match(/[^.]{0,80}\bapproved by (the )?AICTE\b[^.]{0,100}\bAITAM\b[^.]{0,80}\.?/i);
     if (m && !/Skill Test|Portal/i.test(m[0])) { out.aicteNote = m[0].trim(); break; }
   }
-  if (!out.aicteNote && pages.some((x) => /aicte/i.test(x.url || "") && /disclosure/i.test(x.url || "") || (x.pdfLinks || []).some((l) => /aicte/i.test(l.url || "") && /disclosure/i.test(l.url || "")) || /aicte\w*disclosure/i.test(String(x.text || "")))) {
+  if (!out.aicteNote && pages.some((x) => (/aicte/i.test(x.url || "") && /disclosure/i.test(x.url || "")) || (Array.isArray(x.pdfLinks) ? x.pdfLinks : []).some((l) => /aicte/i.test(l.url || "") && /disclosure/i.test(l.url || "")) || /aicte\w*disclosure/i.test(String(x.text || "")))) {
     out.aicteNote = "AITAM publishes its AICTE mandatory disclosure (approval documents) on the website.";
   }
   if (pages.some((x) => /autonomous/i.test(x.url || ""))) {
@@ -1092,12 +1394,25 @@ function buildIndex(cards) {
 
 function buildDocChunks(docs) {
   const chunks = [];
-  const ALLOWED = new Set(["syllabus", "fees", "circulars", "admissions", "examinations", "results"]);
+  const ALLOWED = new Set(["syllabus", "fees", "circulars", "admissions", "examinations", "results", "faculty"]);
   const PER_DOC = 4;
-  const MAX_TOTAL = 2600;
+  const MAX_TOTAL = 3800;
   for (const d of docs) {
     if (!d.text || chunks.length >= MAX_TOTAL) continue;
     if (!ALLOWED.has(d.section)) continue;
+    // Faculty profiles: chunk per extracted page (page numbers preserved for
+    // citations) instead of arbitrary word windows over the joined text.
+    if (d.section === "faculty" && Array.isArray(d.pageTexts) && d.pageTexts.length) {
+      let made = 0;
+      d.pageTexts.forEach((pt, pi) => {
+        if (made >= 10 || chunks.length >= MAX_TOTAL) return;
+        const text = String(pt || "").replace(/\s+/g, " ").trim().slice(0, 4200);
+        if (text.length < 60) return;
+        chunks.push({ id: `${d.id}#p${pi + 1}`, docId: d.id, url: d.url, title: d.title, section: d.section, idx: pi, page: pi + 1, text });
+        made += 1;
+      });
+      if (made) continue;
+    }
     const words = d.text.split(/\s+/).filter(Boolean);
     let idx = 0;
     for (let i = 0; i < words.length && idx < PER_DOC && chunks.length < MAX_TOTAL; i += PDF_CHUNK_WORDS - PDF_CHUNK_OVERLAP) {
@@ -1132,6 +1447,56 @@ function buildDocIndex(chunks) {
     postings: Object.fromEntries([...postings.entries()].sort((a, b) => a[0].localeCompare(b[0]))),
     df: Object.fromEntries([...df.entries()].sort((a, b) => a[0].localeCompare(b[0]))),
   };
+}
+
+/**
+ * Source manifest: every discovered source with extraction/indexing status
+ * and the failure reason where applicable — nothing is silently skipped.
+ * Written to docs/source_manifest.json (repository evidence, not runtime).
+ */
+function buildSourceManifest(pages, docs, chunks, failures, excluded) {
+  const chunkedDocIds = new Set((chunks || []).map((c) => c.docId));
+  const entries = [];
+  for (const p of pages || []) {
+    entries.push({
+      url: p.url, title: p.title || "", contentType: "webpage", department: deptFromUrl(p.url) || "",
+      extractionStatus: p.thin ? "thin" : "indexed", indexingStatus: "indexed",
+      lastChecked: p.fetchedAt || p.lastUpdated || "", error: "",
+    });
+  }
+  for (const d of docs || []) {
+    const prof = isProfilePdfUrl(d.url);
+    const seg = String(d.url || "").match(/\/profiles\/([^/]+)/i);
+    let department = d.section || "";
+    if (seg) {
+      try { department = decodeURIComponent(seg[1]); } catch (_) {}
+    }
+    entries.push({
+      url: d.url, title: d.title || "", contentType: prof ? "faculty-profile-pdf" : "pdf",
+      department, extractionStatus: d.catalogOnly ? "catalog-only" : d.text ? "indexed" : d.needsOcr ? "needs-ocr" : "empty",
+      indexingStatus: chunkedDocIds.has(d.id) ? "chunk-indexed" : "card-indexed",
+      lastChecked: d.fetchedAt || "",
+      error: d.catalogOnly ? "body not downloaded; metadata indexed from link" : d.needsOcr ? "less than 80 chars extracted (OCR may be needed)" : "",
+    });
+  }
+  for (const f of failures || []) {
+    entries.push({
+      url: f.url || "", title: "", contentType: f.kind === "pdf" ? "pdf" : "webpage", department: "",
+      extractionStatus: "failed", indexingStatus: "not-indexed", lastChecked: "",
+      error: String(f.error || (f.status ? `HTTP ${f.status}` : "fetch failed")).slice(0, 300),
+    });
+  }
+  for (const x of excluded || []) {
+    const u = String(x.url || "");
+    const ext = (u.split("?")[0].match(/\.([a-z0-9]+)$/i) || [])[1] || "webpage";
+    entries.push({
+      url: u, title: "", contentType: ext.toLowerCase(), department: "",
+      extractionStatus: "excluded", indexingStatus: "not-indexed", lastChecked: "",
+      error: String(x.reason || "excluded").slice(0, 300),
+    });
+  }
+  entries.sort((a, b) => String(a.url).localeCompare(String(b.url)));
+  return { generatedAt: NOW, total: entries.length, entries };
 }
 
 function buildSitemap(cards) {
@@ -1187,7 +1552,7 @@ function main() {
   const catalog = [...catalogMap.values()];
   const { docs, cards: pdfCards } = buildPdfCards(pdfsIn || [], pageCards, catalog);
 
-  const faculty = parseFaculty(pages);
+  const faculty = enrichFacultyWithProfiles(parseFaculty(pages), docs);
   const contacts = parseContacts(pages, faculty);
   const leadership = parseLeadership(pages, contacts);
   const programs = parsePrograms(pages, faculty);
@@ -1218,6 +1583,13 @@ function main() {
     accreditation,
   };
 
+  // Source manifest evidence (docs/, not shipped in the function bundle),
+  // then drop transient pageTexts so docs.json stays lean — page-aware
+  // chunks already carry the text and page numbers.
+  const sourceManifest = buildSourceManifest(pages, docs, docChunks, failures, excluded);
+  writeJson(path.join(ROOT, "docs", "source_manifest.json"), sourceManifest);
+  for (const d of docs) delete d.pageTexts;
+
   writeJson(path.join(OUT, "pages.json"), pages);
   writeJson(path.join(OUT, "cards.json"), cards);
   writeJson(path.join(OUT, "docs.json"), { documents: docs, chunks: docsIndex.chunks, index: docsIndex });
@@ -1246,6 +1618,10 @@ function main() {
     pagesBytes: fs.statSync(path.join(OUT, "pages.json")).size,
     docsBytes: fs.statSync(path.join(OUT, "docs.json")).size,
     faculty: faculty.length,
+    facultyProfilesIndexed: docs.filter((d) => isProfilePdfUrl(d.url)).length,
+    facultyProfilesWithText: docs.filter((d) => isProfilePdfUrl(d.url) && (d.text || "").length >= 80).length,
+    facultyProfileChunks: docChunks.filter((c) => c.section === "faculty").length,
+    sourceManifestEntries: sourceManifest.total,
     programs: programs.length,
     departments: departments.length,
     leadership: leadership.length,
@@ -1266,4 +1642,6 @@ function main() {
   if (manifest.sitemapTokensApprox > 14000) console.warn(`WARNING: site map is ${manifest.sitemapTokensApprox} tokens (>10k target).`);
 }
 
-main();
+if (require.main === module) main();
+
+module.exports = { parseFacultyProfile, facultyAliases, enrichFacultyWithProfiles, isProfilePdfUrl };

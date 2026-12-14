@@ -171,16 +171,21 @@ async function runAnswer({ messages, extraContext = "" }) {
       }
     }
     const entSection = ent.sources && ent.sources[0] ? ent.sources[0].section : "";
-    const extraSources = resultSources(results, 6).filter((s) => !entSection || !s.section || s.section === entSection);
+    // Person answers cite only that person's profile/listing sources — never
+    // same-section search runners-up (a different teacher's profile).
+    const personAnswer = ent.type === "faculty-person" || ent.type === "faculty-ambiguous";
+    const extraSources = personAnswer
+      ? []
+      : resultSources(results, 6).filter((s) => !entSection || !s.section || s.section === entSection);
     const sources = dedupeSources([...(ent.sources || []), ...extraSources], 3);
     return {
       reply,
       sources,
-      suggestions: KB.suggestionsFrom(results, nq, 3),
-      clarify: null,
+      suggestions: ent.clarify ? [] : KB.suggestionsFrom(results, nq, 3),
+      clarify: ent.clarify || null,
       confidence: ent.confidence || 0.85,
-      lowConfidence: false,
-      answerMode,
+      lowConfidence: Boolean(ent.lowConfidence),
+      answerMode: ent.clarify ? "clarify" : answerMode,
       meta: { language: lang, entityType: ent.type, candidates: results.slice(0, 5).map((r) => r.card.id) },
     };
   }
@@ -247,10 +252,22 @@ async function runAnswer({ messages, extraContext = "" }) {
   }
 
   let confidence = Math.min(0.9, Math.max(0.25, (merged[0].score || 0) * 0.85 + margin * 0.3));
+  let gatedSources = null;
   if (!reply) {
-    reply = extractiveAnswer(nq, merged, pages) || noDataAnswer(nq, entities);
-    answerMode = "extractive";
-    confidence = Math.min(confidence, 0.45);
+    const topScore = merged.length ? merged[0].score || 0 : 0;
+    if (topScore < 0.4) {
+      // No retrieval result is strong enough to answer from: say so plainly
+      // instead of presenting an unrelated weak match (and its source chips).
+      reply = noDataAnswer(nq, entities);
+      answerMode = "no-data";
+      confidence = 0.25;
+      const c = KB.defaultContact(entities || {});
+      gatedSources = c && c.url ? [{ id: "", url: c.url, title: "Contact", section: "", summary: "" }] : [];
+    } else {
+      reply = extractiveAnswer(nq, merged, pages) || noDataAnswer(nq, entities);
+      answerMode = "extractive";
+      confidence = Math.min(confidence, 0.45);
+    }
   }
 
   const clarify = !reply ? KB.clarifyFor(nq, merged) : KB.clarifyFor(nq, merged);
@@ -258,7 +275,7 @@ async function runAnswer({ messages, extraContext = "" }) {
 
   return {
     reply: reply.trim(),
-    sources: resultSources(merged, 3),
+    sources: gatedSources || resultSources(merged, 3),
     suggestions: KB.suggestionsFrom(merged, nq, 3),
     clarify: clarify || null,
     confidence: Number(confidence.toFixed(2)),
