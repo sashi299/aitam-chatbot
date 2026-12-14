@@ -14,13 +14,29 @@ let cached = null;
 let cachedPath = null;
 
 function candidatePaths() {
-  return [
+  const paths = [
     path.resolve(process.cwd(), "data/catalogue.json"),
     path.resolve(__dirname, "../../data/catalogue.json"),
     path.resolve(__dirname, "../../../data/catalogue.json"),
     path.resolve(process.env.LAMBDA_TASK_ROOT || ".", "data/catalogue.json"),
     path.resolve(__dirname, "data/catalogue.json"),
   ];
+  // Netlify Lambda nests the project one level below the task root
+  // (<task>/aitam-chatbot/netlify/functions/...), so also walk up from this
+  // file and probe <ancestor>/<project>/data/catalogue.json.
+  let cur = __dirname;
+  for (let i = 0; i < 7; i++) {
+    paths.push(path.join(cur, "data", "catalogue.json"));
+    try {
+      for (const e of fs.readdirSync(cur, { withFileTypes: true })) {
+        if (e.isDirectory()) paths.push(path.join(cur, e.name, "data", "catalogue.json"));
+      }
+    } catch (_) {}
+    const parent = path.dirname(cur);
+    if (parent === cur) break;
+    cur = parent;
+  }
+  return paths;
 }
 
 function loadCatalogue() {

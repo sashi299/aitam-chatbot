@@ -3,7 +3,7 @@
   functions = "netlify/functions"
 
 [functions]
-  included_files = ["data/kb/**", "aitam-chatbot/data/kb/**"]
+  included_files = ["data/kb/**", "aitam-chatbot/data/kb/**", "data/catalogue.json", "aitam-chatbot/data/catalogue.json"]
   node_bundler = "esbuild"
 
 [[headers]]

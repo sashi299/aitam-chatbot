@@ -12,6 +12,7 @@ const {
   searchQuickLinks,
   buildExamContext,
 } = require("./lib/qp-search");
+const { hasStaticCatalogue, searchStaticPhotoMatch } = require("./lib/static-catalogue");
 const KB = require("./lib/knowledge");
 const { answer: pipelineAnswer } = require("./lib/pipeline");
 const llm = require("./lib/llm");
@@ -212,6 +213,14 @@ async function handlePhoto(payload, messages, last, prevUser) {
       papers = [];
     }
   }
+  // No Postgres: fall back to the static GitHub-Pages catalogue photo match.
+  if (!papers.length && hasStaticCatalogue() && (extracted.subjectCode || extracted.subjectName)) {
+    try {
+      papers = searchStaticPhotoMatch(extracted, 5).papers || [];
+    } catch (_) {
+      papers = [];
+    }
+  }
 
   const extraContext =
     `PHOTO OCR IDENTIFICATION:\n${JSON.stringify(extracted)}\n` +
@@ -310,7 +319,9 @@ exports.handler = async (event) => {
         filters = examCtx.filters;
       }
 
-      if (hasDatabase() && /\b(portal|opac|library|anti-?ragging|grievance|career|verif|alumni|aicte|fee\s*payment|quick\s*link)\b/i.test(last.content)) {
+      // Quick-links intent matched the site's portal/quick-link pages:
+      // source them from the static catalogue when no Postgres is configured.
+      if ((hasDatabase() || hasStaticCatalogue()) && /\b(portal|opac|library|anti-?ragging|grievance|career|verif|alumni|aicte|fee\s*payment|quick\s*link)\b/i.test(last.content)) {
         try {
           const qlinks = await searchQuickLinks("");
           if (qlinks.length) {

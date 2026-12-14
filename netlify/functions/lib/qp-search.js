@@ -1,5 +1,6 @@
 const { hasDatabase, query } = require("./db");
 const { hasR2, presignGet } = require("./r2");
+const { hasStaticCatalogue, searchStaticPapers, staticQuickLinks } = require("./static-catalogue");
 
 const BRANCH_ALIASES = [
   [/\b(cse\s*[\(\[-]*\s*ds|csd|data\s+science|సిఎస్‌డి|డేటా\s*సైన్స్)\b/i, "CSD"],
@@ -334,7 +335,11 @@ async function searchQuestionPapers(rawFilters = {}, limit = 8) {
 }
 
 async function searchQuickLinks(category = "") {
-  if (!hasDatabase()) return [];
+  if (!hasDatabase()) {
+    // No Postgres: serve quick links from the bundled static catalogue
+    // (synced daily from the aitam-qp-data repo by GitHub Actions).
+    try { return staticQuickLinks(category) || []; } catch (_) { return []; }
+  }
   const params = [];
   let where = "";
   if (category) {
@@ -516,6 +521,23 @@ async function buildExamContext(text = "", prevText = "") {
     } catch (_) {
       return { extraContext: paperContext([], filters, 0, 0), papers: [], filters };
     }
+  }
+  // Static question-paper catalogue (data/catalogue.json, ~1.6k papers with
+  // assets on GitHub Pages, synced daily by the ingest-qp workflow): the
+  // no-Postgres path that still returns verified per-paper records.
+  if (isQP && hasStaticCatalogue()) {
+    try {
+      const st = searchStaticPapers(filters, 6);
+      if (st && st.papers && st.papers.length) {
+        return {
+          extraContext:
+            paperContext(st.papers, filters, st.exactCount, st.alternativeCount) +
+            "\nSource: static question-paper catalogue. List these papers with their links; do not invent other papers.",
+          papers: st.papers,
+          filters,
+        };
+      }
+    } catch (_) {}
   }
   const mode = isQP ? "papers" : isSyllabus ? "syllabus" : "timetable";
   const hits = searchCatalog(filters, mode, 6);
