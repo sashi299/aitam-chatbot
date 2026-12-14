@@ -7,3 +7,10 @@ __pycache__/
 tests/eval_*.json
 data/crawl/
 data/traffic/
+
+.vercel
+.env*
+
+.vercel/
+.env.local
+vercel-login.*.log
