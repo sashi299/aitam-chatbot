@@ -672,7 +672,7 @@
     };
     if (controller) options.signal = controller.signal;
 
-    fetch(API, options)
+    chatFetch(options)
       .then(parseResponse)
       .then(function (result) {
         if (timer) clearTimeout(timer);
@@ -701,6 +701,22 @@
         }
         finishError(bubble, messages, userText, message);
       });
+  }
+
+  // Works on both hosts: configured data-api first, then the Vercel route,
+  // then the Netlify route (falls through only on 404).
+  function chatFetch(options) {
+    var candidates = [];
+    [API, "/api/chat", "/.netlify/functions/chat"].forEach(function (u) {
+      if (u && candidates.indexOf(u) === -1) candidates.push(u);
+    });
+    function attempt(i) {
+      return fetch(candidates[i], options).then(function (res) {
+        if (res.status === 404 && i < candidates.length - 1) return attempt(i + 1);
+        return res;
+      });
+    }
+    return attempt(0);
   }
 
   function clearRetries() {

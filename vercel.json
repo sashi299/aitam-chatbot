@@ -1,0 +1,21 @@
+{
+  "outputDirectory": "public",
+  "functions": {
+    "api/chat.js": {
+      "maxDuration": 60,
+      "includeFiles": "data/kb/**\ndata/catalogue.json"
+    },
+    "api/qp-search.js": {
+      "maxDuration": 60,
+      "includeFiles": "data/kb/**\ndata/catalogue.json"
+    },
+    "api/feedback.js": {
+      "maxDuration": 30,
+      "includeFiles": "data/kb/**\ndata/catalogue.json"
+    },
+    "api/admin-docs.js": {
+      "maxDuration": 60,
+      "includeFiles": "data/kb/**\ndata/catalogue.json"
+    }
+  }
+}

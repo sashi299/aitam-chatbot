@@ -1,0 +1,16 @@
+# Keep Vercel CLI uploads small: runtime only needs api/, netlify/functions/lib,
+# data/kb/**, data/catalogue.json and public/.
+data/crawl/
+data/traffic/
+.netlify/
+node_modules/
+.git/
+tests/
+scraper/
+worker/
+supabase/
+reports/
+docs/
+data/college_data.json
+__pycache__/
+*.zip
