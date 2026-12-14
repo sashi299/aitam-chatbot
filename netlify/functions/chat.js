@@ -11,9 +11,12 @@ const {
   hydratePapersWithSignedUrls,
   searchQuickLinks,
   buildExamContext,
+  buildQpClarification,
+  buildSubjectCodeContext,
 } = require("./lib/qp-search");
-const { hasStaticCatalogue, searchStaticPhotoMatch } = require("./lib/static-catalogue");
+const { hasStaticCatalogue, loadCatalogue, searchStaticPhotoMatch } = require("./lib/static-catalogue");
 const KB = require("./lib/knowledge");
+const T = require("./lib/text");
 const { answer: pipelineAnswer } = require("./lib/pipeline");
 const llm = require("./lib/llm");
 
@@ -242,6 +245,256 @@ async function handlePhoto(payload, messages, last, prevUser) {
   };
 }
 
+function syllabusValue(parts) {
+  return parts.filter(Boolean).join(" ");
+}
+
+/**
+ * Syllabus / subject-list intent ("CSE 1st year syllabus", "CSD 2-1 subjects",
+ * "4th year ECE subjects"). Data-driven: clarifies ONE missing dimension at
+ * a time (branch -> year/semester -> regulation) with options derived from
+ * the indexed catalogue/KB cards, otherwise grounds the answer in the
+ * matching syllabus cards for exactly that branch/year/semester/regulation.
+ */
+async function handleSyllabusIntent(text, prevText) {
+  const isSyllabusWord = /\b(syllabus|syllabi|curriculum)\b/i.test(text);
+  const filters = extractQpFilters(text, prevText);
+  const subjectsIntent =
+    /\bsubjects?\b/i.test(text) &&
+    (filters.branch || filters.studentYear || filters.semester || /[1-4]\s*-\s*[12]/.test(text));
+  if (!isSyllabusWord && !subjectsIntent) return null;
+
+  const ysDigit =
+    filters.studentYear && filters.semester
+      ? `${{ I: "1", II: "2", III: "3", IV: "4" }[filters.studentYear] || "1"}-${{ I: "1", II: "2" }[filters.semester] || "1"}`
+      : filters.studentYear
+        ? `${filters.studentYear} year`
+        : filters.semester
+          ? `${filters.semester} semester`
+          : "";
+
+  if (!filters.branch) {
+    const counts = new Map();
+    try {
+      const cat = loadCatalogue();
+      for (const p of (cat && cat.papers) || []) {
+        const b = String(p.branch || "").trim().toUpperCase();
+        if (!b || b === "UNKNOWN" || b === "ALL" || b.includes("/")) continue;
+        counts.set(b, (counts.get(b) || 0) + 1);
+      }
+    } catch (_) {}
+    let branches = [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([b]) => b);
+    if (!branches.length) branches = ["CSE", "ECE", "EEE", "MECH", "CIVIL", "CSD"];
+    return {
+      clarify: {
+        question: "Which branch's syllabus do you need?",
+        buttons: branches.map((b) => ({
+          label: b,
+          value: syllabusValue([b, ysDigit, filters.regulation, "syllabus"]),
+        })),
+      },
+    };
+  }
+
+  if (!filters.studentYear && !filters.semester) {
+    const ysOptions = ["1-1", "1-2", "2-1", "2-2", "3-1", "3-2", "4-1", "4-2"];
+    return {
+      clarify: {
+        question: `Which year/semester for ${filters.branch}?`,
+        buttons: ysOptions.map((ys) => ({
+          label: ys,
+          value: syllabusValue([filters.branch, ys, filters.regulation, "syllabus"]),
+        })),
+      },
+    };
+  }
+
+  // Regulation options come from the indexed catalogue for this exact
+  // branch + year/semester (newest first), not from incidental card text.
+  if (!filters.regulation) {
+    const regCounts = new Map();
+    try {
+      const cat = loadCatalogue();
+      for (const p of (cat && cat.papers) || []) {
+        const branches = String(p.branch || "")
+          .toUpperCase()
+          .split("/")
+          .map((s) => s.trim());
+        if (!branches.includes(filters.branch)) continue;
+        if (filters.studentYear && String(p.studentYear || "") !== filters.studentYear) continue;
+        if (filters.semester && String(p.semester || "") !== filters.semester) continue;
+        const reg = String(p.regulation || "").toUpperCase();
+        if (!/^AR\d+$/.test(reg)) continue;
+        regCounts.set(reg, (regCounts.get(reg) || 0) + 1);
+      }
+    } catch (_) {}
+    const regs = [...regCounts.keys()].sort(
+      (a, b) => parseInt(b.slice(2), 10) - parseInt(a.slice(2), 10),
+    );
+    if (regs.length >= 2) {
+      return {
+        clarify: {
+          question: `Which regulation for ${filters.branch}${ysDigit ? ` ${ysDigit}` : ""}?`,
+          buttons: regs.slice(0, 4).map((reg) => ({
+            label: reg,
+            value: syllabusValue([filters.branch, ysDigit, reg, "syllabus"]),
+          })),
+        },
+      };
+    }
+  }
+
+  const searchCardsSafe = async (q) => {
+    try {
+      const r = await KB.searchCards(T.normalizeQuery(q), { k: 6, raw: q });
+      return Array.isArray(r) ? r : [];
+    } catch (_) {
+      return [];
+    }
+  };
+  const cardOf = (r) => (r && r.card ? r.card : r || {});
+  const cardBody = (c) => String(c.text || c.body || c.summary || "").replace(/\s+/g, " ").trim();
+  const cardTitle = (c) => c.title || c.url || "document";
+
+  let cards = await searchCardsSafe(
+    syllabusValue([filters.branch, "syllabus", filters.studentYear, filters.semester]),
+  );
+  const regs = new Set();
+  for (const r of cards) {
+    const c = cardOf(r);
+    const compact = `${cardTitle(c)} ${c.url || ""} ${cardBody(c).slice(0, 500)}`
+      .toLowerCase()
+      .replace(/[-_ ]/g, "");
+    for (const m of compact.matchAll(/ar(\d{2})/g)) regs.add(`AR${m[1]}`);
+  }
+  if (!filters.regulation && regs.size >= 2) {
+    return {
+      clarify: {
+        question: `Which regulation for ${filters.branch}${ysDigit ? ` ${ysDigit}` : ""}?`,
+        buttons: [...regs]
+          .sort()
+          .reverse()
+          .slice(0, 4)
+          .map((reg) => ({
+            label: reg,
+            value: syllabusValue([filters.branch, ysDigit, reg, "syllabus"]),
+          })),
+      },
+    };
+  }
+
+  const q = syllabusValue([filters.branch, filters.regulation, "syllabus", filters.studentYear, filters.semester]);
+  const targeted = await searchCardsSafe(q);
+  if (targeted.length) cards = targeted;
+  const cardCtx = cards
+    .slice(0, 4)
+    .map((r) => {
+      const c = cardOf(r);
+      return `- ${cardTitle(c)} (${c.url || ""}): ${cardBody(c).slice(0, 900)}`;
+    })
+    .filter((l) => l.length > 40)
+    .join("\n");
+  // PDF doc chunks carry the actual course-structure tables (card snippets
+  // are only document headers), so ground the answer in those chunks.
+  let docCtx = "";
+  try {
+    const hits = await KB.searchDocs(T.normalizeQuery(q), { k: 6, maxPerDoc: 2, force: true });
+    docCtx = (Array.isArray(hits) ? hits : [])
+      .map((h) => {
+        const ch = (h && h.chunk) || {};
+        return `- ${ch.title || "document"} (${ch.url || ""}): ${String(ch.text || "")
+          .replace(/\s+/g, " ")
+          .slice(0, 1800)}`;
+      })
+      .filter((l) => l.length > 80)
+      .join("\n");
+  } catch (_) {}
+  // Direct scan: chunks from syllabus docs whose title names this branch
+  // (and regulation), scored by year/semester markers + subject-code rows.
+  // The window around the matching heading carries the semester table.
+  let directCtx = "";
+  try {
+    const branchTitleTokens = {
+      CSE: ["cse"],
+      CSD: ["csd"],
+      CSC: ["csc"],
+      CSM: ["csm"],
+      AIML: ["aiml"],
+      ECE: ["ece"],
+      EEE: ["eee"],
+      MECH: ["mech", "mechanical"],
+      CIVIL: ["civil", "ce"],
+      IT: ["it"],
+    }[filters.branch] || [String(filters.branch).toLowerCase()];
+    const regToken = filters.regulation ? String(filters.regulation).toLowerCase() : "";
+    const yearNum = { I: "1", II: "2", III: "3", IV: "4" }[filters.studentYear] || "";
+    const semNum = { I: "1", II: "2" }[filters.semester] || "";
+    const yearRe = yearNum
+      ? new RegExp(`(${yearNum}(?:st|nd|rd|th)?\\s*(?:b\\.?\\s*tech|year)|${filters.studentYear}\\s*(?:b\\.?\\s*tech|year))`, "i")
+      : null;
+    const semRe = semNum
+      ? new RegExp(`(${semNum}(?:st|nd|rd|th)?\\s*sem|${filters.semester}\\s*sem)`, "i")
+      : null;
+    const docs = await KB.loadDocs();
+    const scored = [];
+    for (const ch of (docs && docs.chunks) || []) {
+      const titleCompact = String(ch.title || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+      const titleTokens = String(ch.title || "").toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+      if (!branchTitleTokens.some((t) => titleTokens.includes(t))) continue;
+      if (regToken && !titleCompact.includes(regToken)) continue;
+      const text = String(ch.text || "").replace(/\s+/g, " ");
+      if (text.length < 120) continue;
+      let score = 0;
+      if (/course\s*structure/i.test(text)) score += 1;
+      if (/\b\d{2}[A-Z]{2,4}\d{3}[A-Z]?\b/.test(text)) score += 2;
+      const ym = yearRe ? text.match(yearRe) : null;
+      const sm = semRe ? text.match(semRe) : null;
+      if (ym) score += 3;
+      if (sm) score += 2;
+      if (!score) continue;
+      // Prefer a year heading whose following window names the semester.
+      let anchor = -1;
+      if (yearRe) {
+        const all = [...text.matchAll(new RegExp(yearRe.source, "gi"))];
+        for (const m of all) {
+          if (!semRe || new RegExp(semRe.source, "i").test(text.slice(m.index, m.index + 900))) {
+            anchor = m.index;
+            break;
+          }
+        }
+        if (anchor < 0 && all.length) anchor = all[0].index;
+      }
+      if (anchor < 0) anchor = sm ? sm.index : text.search(/\b\d{2}[A-Z]{2,4}\d{3}[A-Z]?\b/);
+      scored.push({ ch, text, score, anchor: Math.max(0, anchor) });
+    }
+    scored.sort((a, b) => b.score - a.score);
+    directCtx = scored
+      .slice(0, 3)
+      .map(
+        ({ ch, text, anchor }) =>
+          `- ${ch.title || "document"} (${ch.url || ""}): ${text.slice(
+            Math.max(0, anchor - 250),
+            anchor + 1600,
+          )}`,
+      )
+      .join("\n");
+  } catch (_) {}
+  const ctx = [directCtx, docCtx, cardCtx].filter(Boolean).join("\n");
+  if (!ctx) return null;
+  const scope = [filters.branch, ysDigit, filters.regulation].filter(Boolean).join(" ");
+  return {
+    extraContext:
+      `SYLLABUS LOOKUP (${scope}):\n${ctx}\n` +
+      "Instructions: list the subjects for exactly this branch/year/semester" +
+      (filters.regulation ? " and regulation" : "") +
+      " from the syllabus text above. Keep to that semester only; do not mix other years or regulations. " +
+      "If the text does not contain that semester's subject table, say the detailed list is in the official syllabus document and share its link.",
+  };
+}
+
+// Exported for local/unit verification of the syllabus grounding path.
+exports._handleSyllabusIntent = handleSyllabusIntent;
+
 exports.handler = async (event) => {
   const cors = getAllowedCorsHeaders(event);
   if (!cors.allowed) return json(403, { error: "Origin not allowed" }, cors.headers);
@@ -309,14 +562,54 @@ exports.handler = async (event) => {
       let extraContext = "";
       let papers = [];
       let filters = null;
+      let clarifyOverride = null;
       // Question papers / syllabi / generic timetables: DB papers when
       // configured, otherwise catalog-metadata documents + archive links
       // (shared helper, also used by the independent evaluator).
-      const examCtx = await buildExamContext(last.content, prevUser ? prevUser.content : "");
+      const prevContent = prevUser ? prevUser.content : "";
+      const examCtx = await buildExamContext(last.content, prevContent);
       if (examCtx.extraContext) {
         extraContext = examCtx.extraContext;
         papers = examCtx.papers || [];
         filters = examCtx.filters;
+      }
+
+      // Broad question-paper requests (no subject/branch/year-semester yet):
+      // ask ONE clarification with branch options counted from the catalogue.
+      if (examCtx.filters) {
+        try {
+          clarifyOverride = buildQpClarification(last.content, prevContent, examCtx);
+        } catch (_) {}
+      }
+
+      // "What is the subject code for X?" -> catalogue code groups.
+      // Pure code questions (no "paper" word) get a direct deterministic
+      // answer from the indexed catalogue, so it stays correct even when
+      // the LLM is unavailable; paper requests keep the papers context.
+      let subjectCodeDirect = null;
+      if (!clarifyOverride) {
+        try {
+          const cc = await buildSubjectCodeContext(last.content, prevContent);
+          if (cc && cc.extraContext && !extraContext) extraContext = cc.extraContext;
+          const isCodeQuestion =
+            /\b(subject\s*code|codes?)\b/i.test(last.content) && !/\bpapers?\b/i.test(last.content);
+          if (cc && (cc.lines || cc.notFound) && isCodeQuestion && !papers.length) {
+            subjectCodeDirect = cc;
+          }
+        } catch (_) {}
+      }
+
+      // Syllabus / subject-list requests: clarify genuinely missing
+      // dimensions one at a time, else ground in matching syllabus cards.
+      if (!clarifyOverride) {
+        try {
+          const syl = await handleSyllabusIntent(last.content, prevContent);
+          if (syl) {
+            if (syl.clarify) clarifyOverride = syl.clarify;
+            else if (syl.extraContext)
+              extraContext = (extraContext ? extraContext + "\n\n" : "") + syl.extraContext;
+          }
+        } catch (_) {}
       }
 
       // Quick-links intent matched the site's portal/quick-link pages:
@@ -333,9 +626,47 @@ exports.handler = async (event) => {
         } catch (_) {}
       }
 
-      result = await pipelineAnswer({ messages, extraContext });
+      if (clarifyOverride) {
+        result = {
+          reply: clarifyOverride.question,
+          sources: [],
+          suggestions: [],
+          clarify: clarifyOverride,
+          confidence: 0.6,
+          lowConfidence: false,
+          answerMode: "clarify",
+          meta: {},
+        };
+      } else if (subjectCodeDirect) {
+        result = subjectCodeDirect.notFound
+          ? {
+              reply: `I couldn't find a subject code for "${subjectCodeDirect.subject}" in the indexed question-paper archive yet. Try the full subject name, or tell me your branch and regulation.`,
+              sources: [],
+              suggestions: [],
+              clarify: null,
+              confidence: 0.5,
+              lowConfidence: true,
+              answerMode: "subject-code",
+              meta: { subject: subjectCodeDirect.subject },
+            }
+          : {
+              reply:
+                `Subject code for ${subjectCodeDirect.subject}:\n` +
+                subjectCodeDirect.lines.map((l) => `• ${l}`).join("\n") +
+                "\n\nCodes can differ by branch and regulation — tell me yours if you need one specific code.",
+              sources: [],
+              suggestions: [`${subjectCodeDirect.subject} question papers`],
+              clarify: null,
+              confidence: 0.9,
+              lowConfidence: false,
+              answerMode: "subject-code",
+              meta: { subject: subjectCodeDirect.subject },
+            };
+      } else {
+        result = await pipelineAnswer({ messages, extraContext });
+      }
 
-      if (papers.length) {
+      if (papers.length && !clarifyOverride && !subjectCodeDirect) {
         result.papers = papers;
         // Catalog-fallback hits are already listed by the LLM from the
         // metadata context; only append the "verified papers" listing for

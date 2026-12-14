@@ -91,6 +91,8 @@ const SUBJECT_SYNONYMS = {
   dl: "deep learning",
   wt: "web technologies",
   stm: "software testing methodologies",
+  maths: "mathematics",
+  math: "mathematics",
 };
 
 function norm(value) {

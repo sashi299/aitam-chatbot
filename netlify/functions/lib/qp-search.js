@@ -1,6 +1,6 @@
 const { hasDatabase, query } = require("./db");
 const { hasR2, presignGet } = require("./r2");
-const { hasStaticCatalogue, searchStaticPapers, staticQuickLinks } = require("./static-catalogue");
+const { hasStaticCatalogue, loadCatalogue, searchStaticPapers, staticQuickLinks } = require("./static-catalogue");
 
 const BRANCH_ALIASES = [
   [/\b(cse\s*[\(\[-]*\s*ds|csd|data\s+science|సిఎస్‌డి|డేటా\s*సైన్స్)\b/i, "CSD"],
@@ -28,8 +28,40 @@ const PROGRAMME_ALIASES = [
 const QP_INTENT_RE =
   /\b(question\s*papers?|old\s*papers?|previous\s*papers?|prev\s*papers?|model\s*papers?|mid[-\s]*(?:i|ii|1|2)?\s*papers?|supple(?:mentary)?\s*papers?|semester\s*papers?|sem\s*papers?|qp|qps)\b|\b(?:1st|2nd|3rd|4th|[1-4]\s*-\s*[12]|ar\d{2}|20\d{2}|cse|csd|csc|csm|aiml|ece|eee|mech|civil|mba|mca|bba|bca)\b.*\bpapers?\b|ప్రశ్నాపత్ర|పాత\s*పేపర్|పేపర్లు|పేపర్/i;
 
+const QP_NEGATIVE_RE =
+  /\b(research\s*papers?|papers?\s*(?:presentation|publication|publishing|submission|presenting)|newspaper|wall\s*paper)\b/i;
+
 function isQuestionPaperQuery(text) {
-  return QP_INTENT_RE.test(String(text || ""));
+  const t = String(text || "");
+  if (QP_INTENT_RE.test(t)) return true;
+  // Bare "paper(s)" in a short student message is a question-paper request
+  // ("Maths paper kavali", "All Python papers") unless it clearly means a
+  // research/presentation paper.
+  return /\bpapers?\b/i.test(t) && !QP_NEGATIVE_RE.test(t);
+}
+
+/**
+ * Shorthand paper searches carry no "paper" word at all but name a subject
+ * (or a subject code) together with a search dimension:
+ * "2024 DBMS CSE 2-1", "MFCS AR23", "23CST202".
+ * Syllabus/subject-list and general-info queries are excluded.
+ */
+function looksLikeQpShorthand(text = "") {
+  const t = String(text || "").trim();
+  if (!t || t.length > 60) return false;
+  if (/\b(syllabus|syllabi|curriculum|subjects?)\b/i.test(t)) return false;
+  if (
+    /\b(fees?|hostel|transport|admission|eligib\w*|principal|hod|faculty|timings?|timetable|placements?|scholarship)\b/i.test(
+      t,
+    )
+  ) {
+    return false;
+  }
+  const f = extractQpFilters(t, "");
+  if (f.subjectCode) return true;
+  if (f.subject && (f.branch || f.academicYear || f.regulation || f.studentYear || f.semester)) return true;
+  if (f.academicYear && f.branch && f.studentYear) return true;
+  return false;
 }
 
 function normalizeYearRoman(raw) {
@@ -115,16 +147,25 @@ function extractQpFilters(text = "", prevText = "") {
   const codeMatch = combined.match(/\b(\d{2}[A-Z]{2,4}\d{3}[A-Z]?)\b/i);
   if (codeMatch) filters.subjectCode = codeMatch[1].toUpperCase();
 
-  // Extract residual subject keywords (e.g. DBMS, MFCS, Data Structures)
+  // Extract residual subject keywords (e.g. DBMS, MFCS, Data Structures).
+  // Tanglish filler words are stripped so follow-ups like "Inka 2023 vi
+  // chupinchu" do not become a bogus subject.
   const stopRe =
-    /\b(give|me|show|all|available|previous|old|question|papers?|qp|mid|regular|supplementary|year|sem|semester|b\.?\s*tech|m\.?\s*tech|mba|mca|bba|bca|aitam|from|years?|ivvu|cheppandi|kavala|please|want|for|the|of|in|and|to|ar\d{2}|cse|csd|csc|csm|aiml|it|ece|eee|mech|civil|data\s*science|1st|2nd|3rd|4th|first|second|third|fourth)\b/gi;
-  const residual = text
-    .replace(stopRe, " ")
-    .replace(/\b20\d{2}(?:[-–]\d{2,4})?\b/g, " ")
-    .replace(/\b[1-4]\s*-\s*[12]\b/g, " ")
-    .replace(/[^a-z0-9\s]/gi, " ")
-    .replace(/\s+/g, " ")
-    .trim();
+    /\b(give|me|show|all|available|previous|old|question|papers?|qp|mid|regular|supplementary|year|sem|semester|b\.?\s*tech|m\.?\s*tech|mba|mca|bba|bca|aitam|from|years?|ivvu|ivvandi|cheppandi|cheppu|cheyandi|kavala|kavali|kaavali|please|want|need|needed|get|tell|for|the|of|in|and|to|ar\d{2}|cse|csd|csc|csm|aiml|ece|eee|mech|civil|data\s*science|1st|2nd|3rd|4th|first|second|third|fourth|inka|inkoka|avi|vi|adi|idhi|chupinchu|chupinchandi|chey|cheythu|cheyyi|cheyyandi|unnaya|unna|leka|kuda|mari|appudu|ippudu|entha|enta|ela|evaru|emiti|enti|download|open|page|pdf|subject|subjects|code|syllabus|syllabi|curriculum|what|which|there|have|recent|latest|last|unnayi|kavalsina|naku|naaku|naa|nenu|vaddu|vaaddu|vaddhu)\b/gi;
+  const residualOf = (t) =>
+    String(t || "")
+      .replace(stopRe, " ")
+      .replace(/\b20\d{2}(?:[-–]\d{2,4})?\b/g, " ")
+      .replace(/\b[1-4]\s*-\s*[12]\b/g, " ")
+      .replace(/[^a-z0-9\s]/gi, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+  // Subject-code questions carry the subject after "for/of" (or before "code").
+  const codeTail =
+    text.match(/(?:subject\s*)?code\s+(?:for|of|enti)\s*[:\-]?\s*(.+)$/i) ||
+    text.match(/^(.+?)\s+(?:subject\s+)?code\b/i);
+  let residual = residualOf(codeTail ? codeTail[1] : text);
+  if (!residual && prevText) residual = residualOf(prevText);
   if (residual.length >= 2 && residual.length <= 60) {
     filters.subject = residual;
   }
@@ -149,6 +190,8 @@ const SUBJECT_SYNONYMS = {
   ai: "artificial intelligence",
   ml: "machine learning",
   dl: "deep learning",
+  maths: "mathematics",
+  math: "mathematics",
 };
 
 function expandSubjectTerms(subject) {
@@ -508,7 +551,15 @@ const QP_DOWNLOADS_URL = "https://exams.adityatekkali.edu.in/qpdownloads.php";
  *   hits (real URLs/titles from the crawl catalog) + archive page links.
  */
 async function buildExamContext(text = "", prevText = "") {
-  const isQP = isQuestionPaperQuery(text);
+  let isQP = isQuestionPaperQuery(text) || looksLikeQpShorthand(text);
+  // Multi-turn follow-ups ("Inka 2023 vi chupinchu", "Naku CSD kavali",
+  // "Page 2 open chey") carry no paper keyword but continue a paper search:
+  // inherit the previous turn's intent when the current message is short
+  // and carries a search dimension (year/regulation/branch/code/filler).
+  const prevIsQp = prevText && (isQuestionPaperQuery(prevText) || looksLikeQpShorthand(prevText));
+  if (!isQP && prevIsQp && String(text).length <= 60 && isQpFollowUp(text)) {
+    isQP = true;
+  }
   const isSyllabus = /\b(syllabus|syllabi|curriculum)\b/i.test(text);
   const isTimetable = /\b(timetable|time\s*table|exam\s*schedule)\b/i.test(text);
   if (!isQP && !isSyllabus && !isTimetable) return { extraContext: "", papers: [], filters: null };
@@ -552,13 +603,171 @@ async function buildExamContext(text = "", prevText = "") {
   return { extraContext, papers, filters };
 }
 
+const ROMAN_TO_DIGIT = { I: "1", II: "2", III: "3", IV: "4" };
+
+function isQpFollowUp(text = "") {
+  const t = String(text || "");
+  if (/\b(20\d{2}|ar\s*[-_]?\d{2}|[1-4]\s*-\s*[12]|pdf|page\s*\d*)\b/i.test(t)) return true;
+  if (/\b\d{2}[A-Z]{2,4}\d{3}[A-Z]?\b/i.test(t)) return true;
+  if (/\b(inka|inkoka|chupinchu|chupinchandi|avi|vi|adi|last|previous|old|show)\b/i.test(t)) return true;
+  return BRANCH_ALIASES.some(([re]) => re.test(t));
+}
+
+function qpValueFromFilters(f, branch) {
+  const parts = [];
+  if (branch) parts.push(branch);
+  if (f.studentYear && f.semester) {
+    parts.push(`${ROMAN_TO_DIGIT[f.studentYear] || f.studentYear}-${ROMAN_TO_DIGIT[f.semester] || f.semester}`);
+  } else if (f.studentYear) {
+    parts.push(`${ROMAN_TO_DIGIT[f.studentYear] || f.studentYear}th year`);
+  } else if (f.semester) {
+    parts.push(`${ROMAN_TO_DIGIT[f.semester] || f.semester}th semester`);
+  }
+  if (f.regulation) parts.push(f.regulation);
+  if (f.academicYear) parts.push(f.academicYear);
+  if (f.examType === "Supplementary") parts.push("supplementary");
+  parts.push("question papers");
+  return parts.join(" ");
+}
+
+/**
+ * Universal broad-query clarification: when a question-paper request has no
+ * subject, subject code, branch or year/semester yet, ask ONE question.
+ * Branch options are counted from the actual catalogue constrained by the
+ * filters already supplied (year/regulation/exam type), never hardcoded.
+ */
+function buildQpClarification(text = "", prevText = "", examCtx = null) {
+  const f = (examCtx && examCtx.filters) || extractQpFilters(text, prevText);
+  if (!f || f.subject || f.subjectCode) return null;
+  if (f.branch || f.studentYear || f.semester) return null;
+
+  let pool = [];
+  try {
+    const cat = loadCatalogue();
+    pool = cat && Array.isArray(cat.papers) ? cat.papers : [];
+  } catch (_) {}
+  const counts = new Map();
+  for (const p of pool) {
+    if (f.academicYear && !String(p.academicYear || "").startsWith(f.academicYear)) continue;
+    if (f.regulation && String(p.regulation || "").toUpperCase() !== String(f.regulation).toUpperCase()) continue;
+    if (f.examType && !String(p.examType || "").toLowerCase().includes(String(f.examType).toLowerCase())) continue;
+    const b = String(p.branch || "").trim().toUpperCase();
+    if (!b || b === "UNKNOWN" || b === "ALL" || b.includes("/")) continue;
+    counts.set(b, (counts.get(b) || 0) + 1);
+  }
+  let buttons = [...counts.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 6)
+    .map(([b]) => ({ label: b, value: qpValueFromFilters(f, b) }));
+  if (!buttons.length) {
+    buttons = ["CSE", "ECE", "EEE", "MECH", "CIVIL", "CSD"].map((b) => ({
+      label: b,
+      value: qpValueFromFilters(f, b),
+    }));
+  }
+  const scope = [f.academicYear, f.regulation].filter(Boolean).join(" ");
+  return {
+    question:
+      (scope
+        ? `Previous papers (${scope}) are indexed for several branches. `
+        : "Previous papers are indexed for every branch. ") +
+      "Which branch are you studying?",
+    buttons,
+  };
+}
+
+/**
+ * Subject-code lookup ("What is the subject code for DBMS?"): aggregates the
+ * indexed catalogue (or DB) by code/regulation/branch. Data-driven; returns
+ * extraContext for the answerer, or null when not a code question.
+ */
+async function buildSubjectCodeContext(text = "", prevText = "") {
+  if (!/\b(subject\s*code|code\s+(?:for|of|enti)|codes?\b[^?]*\bfor\b)/i.test(String(text || ""))) {
+    return null;
+  }
+  const f = extractQpFilters(text, prevText);
+  const subject = String(f.subject || "").trim();
+  if (!subject) return null;
+
+  const searchFilters = {
+    subject,
+    branch: f.branch || "",
+    regulation: f.regulation || "",
+  };
+  let papers = [];
+  if (hasDatabase()) {
+    try {
+      const r = await searchQuestionPapers(searchFilters, 20);
+      papers = (r && r.papers) || [];
+    } catch (_) {}
+  }
+  if (!papers.length && hasStaticCatalogue()) {
+    try {
+      const st = searchStaticPapers(searchFilters, 20);
+      papers = (st && st.papers) || [];
+    } catch (_) {}
+  }
+  if (!papers.length && (f.branch || f.regulation)) {
+    // Scoped lookup found nothing; retry unscoped so the answer can say
+    // which branch/regulation combinations actually carry this subject.
+    try {
+      const st = hasStaticCatalogue() ? searchStaticPapers({ subject }, 20) : null;
+      if (st && st.papers && st.papers.length) papers = st.papers;
+    } catch (_) {}
+  }
+  if (!papers.length) {
+    return {
+      extraContext: `SUBJECT CODE LOOKUP: subject="${subject}". No indexed paper record matches that subject yet. Say the code was not found in the indexed archive and do not invent one.`,
+      papers: [],
+      subject,
+      lines: [],
+      notFound: true,
+    };
+  }
+  const groups = new Map();
+  for (const p of papers) {
+    const code = p.subjectCode || "(no code)";
+    const key = `${code}|${p.regulation || ""}|${p.branch || ""}`;
+    if (!groups.has(key)) {
+      groups.set(key, {
+        code,
+        name: p.subjectName || subject,
+        regulation: p.regulation || "unknown",
+        branch: p.branch || "unknown",
+        years: new Set(),
+      });
+    }
+    if (p.academicYear && p.academicYear !== "unknown") groups.get(key).years.add(p.academicYear);
+  }
+  const lines = [...groups.values()]
+    .slice(0, 8)
+    .map(
+      (g) =>
+        `- ${g.name} — code ${g.code} | ${g.branch} | ${g.regulation} | academic years: ${
+          [...g.years].join(", ") || "unknown"
+        }`,
+    );
+  return {
+    extraContext:
+      `SUBJECT CODE LOOKUP (from the indexed catalogue, subject="${subject}"):\n${lines.join("\n")}\n` +
+      "Answer with the code(s) above, grouped by branch/regulation when they differ. Do not invent codes.",
+    papers: [],
+    subject,
+    lines: lines.map((l) => l.replace(/^- /, "")),
+    notFound: false,
+  };
+}
+
 module.exports = {
   isQuestionPaperQuery,
+  looksLikeQpShorthand,
   extractQpFilters,
   searchQuestionPapers,
   hydratePapersWithSignedUrls,
   searchQuickLinks,
   searchCatalog,
   buildExamContext,
+  buildQpClarification,
+  buildSubjectCodeContext,
   paperContext,
 };

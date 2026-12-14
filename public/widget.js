@@ -123,6 +123,28 @@
     "padding-right:calc(10px + env(safe-area-inset-right,0px))}",
     ".input{font-size:16px}",
     "}",
+    ".paper-list{display:flex;flex-direction:column;gap:8px;margin-top:8px}",
+    ".paper-card{border:1px solid #dbe3ec;border-radius:12px;padding:9px;background:#f8fafc;max-width:100%}",
+    ".paper-title{font-weight:700;font-size:13.5px;overflow-wrap:anywhere}",
+    ".paper-badge{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;background:#e6f4ea;color:#1e7d32;font-size:10.5px;font-weight:700;vertical-align:2px}",
+    ".paper-badge.alt{background:#fef3c7;color:#92400e}",
+    ".paper-meta{font-size:12px;color:#52606d;margin-top:2px;overflow-wrap:anywhere}",
+    ".paper-thumb-btn{display:block;width:100%;margin-top:8px;padding:0;border:1px solid #dbe3ec;border-radius:10px;overflow:hidden;background:#fff;cursor:pointer}",
+    ".paper-thumb{display:block;width:100%;height:auto;max-height:260px;object-fit:cover;object-position:top}",
+    ".paper-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}",
+    ".paper-btn{display:inline-flex;align-items:center;justify-content:center;padding:7px 12px;border-radius:999px;border:1px solid var(--aitam-accent);background:#fff;color:var(--aitam-accent);font:inherit;font-size:12.5px;font-weight:600;text-decoration:none;cursor:pointer}",
+    ".paper-btn.primary{background:var(--aitam-accent);color:#fff}",
+    ".paper-viewer{position:absolute;inset:0;z-index:30;background:rgba(9,26,45,.94);display:flex;flex-direction:column;color:#fff}",
+    ".pv-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px}",
+    ".pv-title{font-weight:700;font-size:14px;overflow-wrap:anywhere}",
+    ".pv-close{flex:none;width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.4);background:transparent;color:#fff;font-size:20px;cursor:pointer}",
+    ".pv-imgwrap{flex:1 1 auto;min-height:0;overflow:auto;display:flex;justify-content:center;padding:0 10px}",
+    ".pv-img{max-width:100%;height:auto;align-self:flex-start;border-radius:6px;background:#fff}",
+    ".pv-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;flex-wrap:wrap}",
+    ".pv-count{font-size:12.5px;white-space:nowrap}",
+    ".pv-btn{padding:8px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.5);background:transparent;color:#fff;font:inherit;font-size:13px;font-weight:600;cursor:pointer;text-decoration:none}",
+    ".pv-btn:disabled{opacity:.4;cursor:default}",
+    ".pv-btn.primary{background:var(--aitam-accent);border-color:var(--aitam-accent);color:#fff}",
     "@media (prefers-reduced-motion:reduce){.typing i{animation:none;opacity:.65}}"
   ].join("");
 
@@ -545,11 +567,224 @@
     } catch (err) {}
   }
 
+  var lastPapers = [];
+  var shownPapers = [];
+  var viewerState = null;
+
+  function normalizePapers(raw) {
+    if (!Array.isArray(raw)) return [];
+    return raw
+      .filter(function (p) {
+        return p && (p.downloadUrl || p.sourceUrl) && (p.subjectName || p.title);
+      })
+      .slice(0, 6);
+  }
+
+  function renderPapers(bubble, papers) {
+    var list = (papers || []).filter(function (p) {
+      return p.matchType !== "catalog";
+    });
+    shownPapers = list;
+    if (!list.length) return;
+    var wrap = el("div", "paper-list");
+    list.forEach(function (p, idx) {
+      var card = el("div", "paper-card");
+      var title = el("div", "paper-title");
+      title.textContent =
+        (p.subjectName || p.title) + (p.subjectCode ? " (" + p.subjectCode + ")" : "");
+      var badge = el("span", "paper-badge" + (p.matchType === "alternative" ? " alt" : ""));
+      badge.textContent = p.matchType === "alternative" ? "Alternative" : "Exact";
+      title.appendChild(badge);
+      card.appendChild(title);
+      var metaParts = [];
+      if (p.branch) metaParts.push(p.branch);
+      if (p.studentYear || p.semester)
+        metaParts.push([p.studentYear, p.semester].filter(Boolean).join("-"));
+      if (p.regulation) metaParts.push(p.regulation);
+      if (p.academicYear) metaParts.push(p.academicYear);
+      if (p.examType) metaParts.push(p.examType);
+      if (metaParts.length) {
+        var meta = el("div", "paper-meta");
+        meta.textContent = metaParts.join(" \u2022 ");
+        card.appendChild(meta);
+      }
+      var pg0 = p.pages && p.pages[0];
+      if (pg0 && (pg0.thumbUrl || pg0.imageUrl)) {
+        var thumbBtn = el("button", "paper-thumb-btn");
+        thumbBtn.type = "button";
+        thumbBtn.setAttribute("aria-label", "Preview " + (p.subjectName || "question paper"));
+        var img = el("img", "paper-thumb");
+        img.loading = "lazy";
+        img.src = pg0.thumbUrl || pg0.imageUrl;
+        img.alt = (p.subjectName || "Question paper") + " first page";
+        thumbBtn.appendChild(img);
+        thumbBtn.addEventListener("click", function () {
+          openPaperViewer(idx, 0);
+        });
+        card.appendChild(thumbBtn);
+      }
+      var actions = el("div", "paper-actions");
+      if (p.pages && p.pages.length > 1) {
+        var pv = el("button", "paper-btn");
+        pv.type = "button";
+        pv.textContent = "Preview pages (" + p.pages.length + ")";
+        pv.addEventListener("click", function () {
+          openPaperViewer(idx, 0);
+        });
+        actions.appendChild(pv);
+      }
+      var a = el("a", "paper-btn primary");
+      a.href = p.downloadUrl || p.sourceUrl;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      a.textContent = "Open PDF";
+      actions.appendChild(a);
+      card.appendChild(actions);
+      wrap.appendChild(card);
+    });
+    bubble.appendChild(wrap);
+  }
+
+  function closePaperViewer() {
+    if (viewerState && viewerState.ov) viewerState.ov.remove();
+    viewerState = null;
+  }
+
+  function openPaperViewer(paperIdx, pageIdx) {
+    var p = shownPapers[paperIdx];
+    if (!p) return;
+    var pages = (p.pages || []).filter(function (x) {
+      return x && (x.imageUrl || x.thumbUrl);
+    });
+    if (!pages.length) return;
+    closePaperViewer();
+    var host = log.parentNode || document.body;
+    var ov = el("div", "paper-viewer");
+    ov.setAttribute("role", "dialog");
+    ov.setAttribute("aria-label", "Question paper preview");
+    var head = el("div", "pv-head");
+    var title = el("div", "pv-title");
+    title.textContent =
+      (p.subjectName || "Question paper") + (p.subjectCode ? " (" + p.subjectCode + ")" : "");
+    head.appendChild(title);
+    var closeBtn = el("button", "pv-close");
+    closeBtn.type = "button";
+    closeBtn.textContent = "\u00D7";
+    closeBtn.setAttribute("aria-label", "Close preview");
+    closeBtn.addEventListener("click", closePaperViewer);
+    head.appendChild(closeBtn);
+    var imgWrap = el("div", "pv-imgwrap");
+    var img = el("img", "pv-img");
+    img.alt = (p.subjectName || "Question paper") + " page image";
+    imgWrap.appendChild(img);
+    var nav = el("div", "pv-nav");
+    var prev = el("button", "pv-btn");
+    prev.type = "button";
+    prev.textContent = "\u2190 Prev";
+    var counter = el("div", "pv-count");
+    var next = el("button", "pv-btn");
+    next.type = "button";
+    next.textContent = "Next \u2192";
+    var pdf = el("a", "pv-btn primary");
+    pdf.href = p.downloadUrl || p.sourceUrl;
+    pdf.target = "_blank";
+    pdf.rel = "noopener noreferrer";
+    pdf.textContent = "Open PDF";
+    nav.appendChild(prev);
+    nav.appendChild(counter);
+    nav.appendChild(next);
+    nav.appendChild(pdf);
+    ov.appendChild(head);
+    ov.appendChild(imgWrap);
+    ov.appendChild(nav);
+    ov.addEventListener("click", function (ev) {
+      if (ev.target === ov) closePaperViewer();
+    });
+    host.appendChild(ov);
+    viewerState = {
+      ov: ov,
+      pages: pages,
+      idx: Math.max(0, Math.min(pageIdx || 0, pages.length - 1)),
+      img: img,
+      counter: counter,
+      prev: prev,
+      next: next,
+    };
+    prev.addEventListener("click", function () {
+      showViewerPage(viewerState.idx - 1);
+    });
+    next.addEventListener("click", function () {
+      showViewerPage(viewerState.idx + 1);
+    });
+    showViewerPage(viewerState.idx);
+  }
+
+  function showViewerPage(i) {
+    if (!viewerState) return;
+    var pages = viewerState.pages;
+    viewerState.idx = Math.max(0, Math.min(i, pages.length - 1));
+    var pg = pages[viewerState.idx];
+    viewerState.img.src = pg.imageUrl || pg.thumbUrl;
+    viewerState.counter.textContent = "Page " + (viewerState.idx + 1) + " / " + pages.length;
+    viewerState.prev.disabled = viewerState.idx <= 0;
+    viewerState.next.disabled = viewerState.idx >= pages.length - 1;
+  }
+
+  function appendBotNote(text) {
+    var b = el("div", "msg bot");
+    var bd = el("div", "body");
+    bd.textContent = text;
+    b.appendChild(bd);
+    log.appendChild(b);
+    scrollToEnd();
+  }
+
+  // "Page 2 open chey" / "PDF download ivvu" after papers were shown:
+  // act on the last paper set locally instead of a fresh server search.
+  function handleLocalPaperAction(text) {
+    if (!shownPapers.length) return false;
+    var first = shownPapers[0];
+    var pages = (first.pages || []).filter(function (x) {
+      return x && (x.imageUrl || x.thumbUrl);
+    });
+    var m =
+      String(text).match(/^\s*(?:open\s+)?page\s*(\d+)/i) ||
+      String(text).match(/^\s*(\d+)\s*(?:st|nd|rd|th)?\s*page\b/i);
+    if (m && pages.length) {
+      var n = parseInt(m[1], 10);
+      var idx = Math.max(0, Math.min((isNaN(n) ? 1 : n) - 1, pages.length - 1));
+      openPaperViewer(0, idx);
+      appendBotNote(
+        "Opening " +
+          (first.subjectName || "paper") +
+          " \u2014 page " +
+          (idx + 1) +
+          " of " +
+          pages.length +
+          ".",
+      );
+      return true;
+    }
+    if (
+      /\b(pdf|download)\b/i.test(text) &&
+      /\b(ivvu|download|open|kavali|chey|send)\b/i.test(text)
+    ) {
+      var url = first.downloadUrl || first.sourceUrl;
+      if (url) {
+        window.open(url, "_blank", "noopener");
+        appendBotNote("Opened the PDF for " + (first.subjectName || "the paper") + ".");
+        return true;
+      }
+    }
+    return false;
+  }
+
   function renderAssistant(bubble, data, userText, messages) {
     var reply = pickReply(data);
     var clarify = normalizeClarify(data && data.clarify);
     var sources = normalizeSources(data && (data.sources || data.citations));
     var suggestions = normalizeSuggestions(data && data.suggestions);
+    lastPapers = normalizePapers(data && data.papers);
 
     if (!reply && clarify && clarify.question) reply = clarify.question;
     if (!reply && sources.length) reply = "Here are some sources that may help:";
@@ -566,6 +801,7 @@
     renderRich(body, reply);
     bubble.appendChild(body);
     renderSources(bubble, sources);
+    renderPapers(bubble, lastPapers);
     renderClarify(bubble, clarify, reply);
     renderSuggestions(bubble, suggestions);
 
@@ -743,6 +979,10 @@
     input.value = "";
     updateComposer();
 
+    if (handleLocalPaperAction(text)) {
+      updateComposer();
+      return true;
+    }
     performRequest(history.slice(-MAX_HISTORY), text, null);
     return true;
   }
