@@ -1,0 +1,355 @@
+AITAM SITE MAP (id | section | title | aliases)
+web:about | about | About Aitam | about; history; vision
+web:apssdcvision | about | APSSDC | about; history; vision
+web:institutionalmotto | about | Institutional Motto | about; history; vision
+web:itvision | about | Information Technology | about; history; vision
+web:vision_2047 | about | Vision for 2047 | about; history; vision
+web:accreditationsapprovals | accreditation | Accreditations / Approvals | naac; nba; aicte
+web:aqar-weblinks-18-19 | accreditation | AITAM - AQAR Weblinks | naac; nba; aicte
+web:aqar-weblinks-19-20 | accreditation | AITAM - AQAR Weblinks | naac; nba; aicte
+web:aqar-weblinks-20-21 | accreditation | AITAM - AQAR WebLinks | naac; nba; aicte
+web:aqar2018-19 | accreditation | Web Links | naac; nba; aicte
+web:aqar2019-20 | accreditation | Web Links | naac; nba; aicte
+web:aqar2020-21 | accreditation | Web Links | naac; nba; aicte
+web:attendance | accreditation | AITAM - Best Autonomous College in AP | Best Engineering… | naac; nba; aicte
+web:autonomous | accreditation | Academic Regulations & Syllabi | naac; nba; aicte
+web:dvvclarifications | accreditation | AITAM - National Assessment and Accreditation Council | naac; nba; aicte
+web:home | accreditation | Best Autonomous College in AP - Best Engineering College… | naac; nba; aicte
+web:naac | accreditation | NAAC | nba; aicte; nirf
+web:naac2cycle | accreditation | NAAC Cycle-2 | naac; nba; aicte
+web:nirf | accreditation | NIRF | naac; nba; aicte
+web:admission_statistics | admissions | Aitam | Admissions | admission; admissions; apply
+web:admissions | admissions | Admissions | admission; apply; application
+web:admissions_nri | admissions | NRI Admissions | admission; admissions; apply
+web:admissionstaff | admissions | Aitam | Admissions | admission; admissions; apply
+web:internationalisation_policy | admissions | Aitam | Admissions | admission; admissions; apply
+web:antiragging | campus | Antiragging Cell | campus; hostel; transport
+web:antiraggingform | campus | AITAM - Anti-Ragging Cell | campus; hostel; transport
+web:campus-safety-measures | campus | Aitam Safety Measures| Tekkali | campus; hostel; transport
+web:csr_engagements | campus | Aitam NSS | Tekkali | campus; hostel; transport
+web:games | campus | Games and Sports | campus; hostel; transport
+web:grievances | campus | AITAM Grievances | campus; hostel; transport
+web:health-wealth | campus | Health & Wellness | AITAM Tekkali | campus; hostel; transport
+web:ncc | campus | AITAM NCC | campus; hostel; transport
+web:nss | campus | AITAM NSS | campus; hostel; transport
+web:nssregularactivities | campus | AITAM - National Service Scheme | campus; hostel; transport
+web:nssspecailcamp | campus | AITAM - National Service Scheme | campus; hostel; transport
+web:nssspecialcamp | campus | NSS Special Camp | campus; hostel; transport
+web:security-disaster_management | campus | Aitam Safety Measures| Tekkali | campus; hostel; transport
+web:wdc | campus | Women Development Committee | campus; hostel; transport
+web:csievents | circulars | CSI Events | circular; circulars; notice
+web:events | circulars | Events | circular; circulars; notice
+web:exams-circulars | circulars | Latest Circulars | circular; circulars; notice
+web:exams-circulars-10 | circulars | Latest Circulars | circular; circulars; notice
+web:exams-circulars-11 | circulars | Latest Circulars | circular; circulars; notice
+web:exams-circulars-12 | circulars | Latest Circulars | circular; circulars; notice
+web:exams-circulars-13 | circulars | Latest Circulars | circular; circulars; notice
+web:exams-circulars-14 | circulars | Latest Circulars | circular; circulars; notice
+web:exams-circulars-15 | circulars | Latest Circulars | circular; circulars; notice
+web:exams-circulars-16 | circulars | Latest Circulars | circular; circulars; notice
+web:exams-circulars-17 | circulars | Latest Circulars | circular; circulars; notice
+web:exams-circulars-18 | circulars | Latest Circulars | circular; circulars; notice
+web:exams-circulars-19 | circulars | Latest Circulars | circular; circulars; notice
+web:exams-circulars-2 | circulars | Latest Circulars | circular; circulars; notice
+web:exams-circulars-3 | circulars | Latest Circulars | circular; circulars; notice
+web:exams-circulars-4 | circulars | Latest Circulars | circular; circulars; notice
+web:exams-circulars-5 | circulars | Latest Circulars | circular; circulars; notice
+web:exams-circulars-6 | circulars | Latest Circulars | circular; circulars; notice
+web:exams-circulars-7 | circulars | Latest Circulars | circular; circulars; notice
+web:exams-circulars-8 | circulars | Latest Circulars | circular; circulars; notice
+web:exams-circulars-9 | circulars | Latest Circulars | circular; circulars; notice
+web:isteevents | circulars | ISTE EVENTS | circular; circulars; notice
+web:morenotifications | circulars | AITAM - More Notifications | circular; circulars; notice
+web:newmorenotifications | circulars | AITAM - More Notifications | circular; circulars; notice
+web:contact | contact | Important Contacts | contact; phone; phone number
+web:examcellcontactus | contact | AITAM - Training & Placements | contact; phone; phone number
+web:exams-contact | contact | Contact Information Portal | contact; phone; phone number
+web:bsh | departments | About BS&H Department | department; departments; dept
+web:bshstaff | departments | Basic Sciences and Humanities | department; departments; dept
+web:civil | departments | Top civil engineering colleges in AP - B.tech colleges i… | department; departments; dept
+web:civilachievements | departments | Civil Engineering | department; departments; dept
+web:civilfdp | departments | Civil Engineering | department; departments; dept
+web:civilfdp271122 | departments | AITAM - CIVIL FDPs | department; departments; dept
+web:civilfdps | departments | AITAM - CIVIL FDPs | department; departments; dept
+web:civilgall1 | departments | AITAM - CIVIL FDPs | department; departments; dept
+web:civilinfrastructure | departments | Civil Engineering | department; departments; dept
+web:civilpgpeos | departments | Civil Engineering | department; departments; dept
+web:civilpgpos | departments | Civil Engineering | department; departments; dept
+web:civilpgpsos | departments | Civil Engineering | department; departments; dept
+web:civilstaff | departments | Civil Engineering | department; departments; dept
+web:civilugpeos | departments | Civil Engineering | department; departments; dept
+web:civilugpos | departments | Civil Engineering | department; departments; dept
+web:civilugpsos | departments | Civil Engineering | department; departments; dept
+web:civilvision | departments | Civil Engineering | department; departments; dept
+web:csc | departments | Department of Cyber Security | department; departments; dept
+web:cscugpeos | departments | Department of Cyber Security | department; departments; dept
+web:cscugpos | departments | Department CSM | department; departments; dept
+web:cscugpsos | departments | Department of Cyber Security | department; departments; dept
+web:cscvision | departments | Department of Cyber Security | department; departments; dept
+web:csd | departments | Department of CSD | department; departments; dept
+web:csdinfrastructure | departments | Department of CSD | department; departments; dept
+web:csdstaff | departments | Department of CSD | department; departments; dept
+web:csdugpeos | departments | Department of CSD | department; departments; dept
+web:csdugpos | departments | Department CSD | department; departments; dept
+web:csdugpsos | departments | Department of CSD | department; departments; dept
+web:csdvision | departments | Department of CSD | department; departments; dept
+web:cse | departments | Computer Science & Engineering | department; departments; dept
+web:cseachievements | departments | Computer Science & Engineering | department; departments; dept
+web:cseachievements2013-14 | departments | Computer Science & Engineering | department; departments; dept
+web:cseachievements2014-15 | departments | Computer Science & Engineering | department; departments; dept
+web:cseachievements2015-16 | departments | Computer Science & Engineering | department; departments; dept
+web:cseachievements2016-17 | departments | Computer Science & Engineering | department; departments; dept
+web:cseachievements2017-18 | departments | Computer Science & Engineering | department; departments; dept
+web:cseachievements2018-19 | departments | Computer Science & Engineering | department; departments; dept
+web:cseachievements2019-20 | departments | Computer Science & Engineering | department; departments; dept
+web:csefdp | departments | Computer Science & Engineering | department; departments; dept
+web:csefdp09-10 | departments | Computer Science & Engineering | department; departments; dept
+web:csefdp10-11 | departments | Computer Science & Engineering | department; departments; dept
+web:csefdp11-12 | departments | Computer Science & Engineering | department; departments; dept
+web:csefdp12-13 | departments | Computer Science & Engineering | department; departments; dept
+web:csefdp13-14 | departments | Computer Science & Engineering | department; departments; dept
+web:csefdp14-15 | departments | Computer Science & Engineering | department; departments; dept
+web:csefdp15-16 | departments | Computer Science & Engineering | department; departments; dept
+web:csefdp16-17 | departments | Computer Science & Engineering | department; departments; dept
+web:csefdp17-18 | departments | Computer Science & Engineering | department; departments; dept
+web:csefdp18-19 | departments | Computer Science & Engineering | department; departments; dept
+web:csefdp19-20 | departments | Computer Science & Engineering | department; departments; dept
+web:csefdp20-21 | departments | Computer Science & Engineering | department; departments; dept
+web:csefdps | departments | AITAM - CSE FDPs | department; departments; dept
+web:cseinfrastructure | departments | Computer Science & Engineering | department; departments; dept
+web:csepgpeos | departments | Computer Science & Engineering | department; departments; dept
+web:csepgpos | departments | Computer Science & Engineering | department; departments; dept
+web:csepgpsos | departments | Computer Science & Engineering | department; departments; dept
+web:cseresearchvision | departments | Computer Science & Engineering | department; departments; dept
+web:csestaff | departments | Computer Science & Engineering | department; departments; dept
+web:cseugpeos | departments | Computer Science & Engineering | department; departments; dept
+web:cseugpos | departments | Computer Science & Engineering | department; departments; dept
+web:cseugpsos | departments | Computer Science & Engineering | department; departments; dept
+web:csevision | departments | Computer Science & Engineering | department; departments; dept
+web:csm | departments | Department of CSM | department; departments; dept
+web:csmresearchvision | departments | Department of CSM | department; departments; dept
+web:csmugpeos | departments | Department of CSM | department; departments; dept
+web:csmugpsos | departments | Department of CSM | department; departments; dept
+web:csmvision | departments | Department of CSM | department; departments; dept
+web:departments | departments | Departments | department; dept; విభాగం
+web:ece | departments | Electronics & Communication Engineering | department; departments; dept
+web:eceachievements | departments | Electronics & Communication Engineering | department; departments; dept
+web:ecefdp | departments | Electronics & Communication Engineering | department; departments; dept
+web:ecefdps | departments | AITAM - ECE FDPs | department; departments; dept
+web:eceinfrastructure | departments | Electronics & Communication Engineering | department; departments; dept
+web:ecepgpeos | departments | Electronics & Communication Engineering | department; departments; dept
+web:ecepgpos | departments | Electronics & Communication Engineering | department; departments; dept
+web:ecepgpsos | departments | Electronics &Communication Engineering | department; departments; dept
+web:eceresearchvision | departments | Electronics & Communication Engineering | department; departments; dept
+web:ecestaff | departments | Aitam - ECE Staff | department; departments; dept
+web:eceugpeos | departments | Electronics & Communication Engineering | department; departments; dept
+web:eceugpos | departments | Electronics & Communication Engineering | department; departments; dept
+web:eceugpso | departments | AITAM - ECE UG POs | department; departments; dept
+web:eceugpsos | departments | Electronics & Communication Engineering | department; departments; dept
+web:ecevision | departments | Electronics & Communication Engineering | department; departments; dept
+web:eee | departments | Best Engineering colleges for EEE in AP - B.Tech college… | department; departments; dept
+web:eeefdp | departments | Aitam - EEE FDPs | department; departments; dept
+web:eeefdp10-11 | departments | Aitam - EEE FDPs | department; departments; dept
+web:eeefdp11-12 | departments | Aitam - EEE FDPs | department; departments; dept
+web:eeefdp12-13 | departments | Aitam - EEE FDPs | department; departments; dept
+web:eeefdp14-15 | departments | Aitam - EEE FDPs | department; departments; dept
+web:eeefdp15-16 | departments | Aitam - EEE FDPs | department; departments; dept
+web:eeefdp16-17 | departments | Aitam - EEE FDPs | department; departments; dept
+web:eeefdp17-18 | departments | Aitam - EEE FDPs | department; departments; dept
+web:eeefdp18-19 | departments | Aitam - EEE FDPs | department; departments; dept
+web:eeefdp19-20 | departments | Aitam - EEE FDPs | department; departments; dept
+web:eeefdp20-21 | departments | Aitam - EEE FDPs | department; departments; dept
+web:eeefdp21-22 | departments | Aitam - EEE FDPs | department; departments; dept
+web:eeefdps | departments | AITAM - EEE FDPs | department; departments; dept
+web:eeeinfrastructure | departments | Aitam - EEE Infrastructure | department; departments; dept
+web:eeepgpeos | departments | Aitam - EEE PG PEOs | department; departments; dept
+web:eeepgpos | departments | Aitam - EEE PG POs | department; departments; dept
+web:eeepgpsos | departments | Aitam - EEE PG PSOs | department; departments; dept
+web:eeestaff | departments | Aitam - EEE Faculty | department; departments; dept
+web:eeeugpeos | departments | Aitam - EEE UG PEOs | department; departments; dept
+web:eeeugpos | departments | Aitam - EEE UG POs | department; departments; dept
+web:eeeugpsos | departments | Aitam - EEE UG PSOs | department; departments; dept
+web:eeevision | departments | Aitam - EEE Vision & Mission | department; departments; dept
+web:internalaudit | departments | Internal Reports | department; departments; dept
+web:it | departments | Best engineering colleges in AP for IT - Engineering col… | department; departments; dept
+web:mech | departments | Mechanical Engineering | department; departments; dept
+web:mechfdp | departments | Mechanical Engineering | department; departments; dept
+web:mechfdps | departments | AITAM - MECH FDPs | department; departments; dept
+web:mechinfrastructure | departments | Mechanical Engineering | department; departments; dept
+web:mechpgpeos | departments | Mechanical Engineering | department; departments; dept
+web:mechpgpos | departments | Mechanical Engineering | department; departments; dept
+web:mechpgpso | departments | AITAM - MECH PG PSOs | department; departments; dept
+web:mechpgpsos | departments | Mechanical Engineering | department; departments; dept
+web:mechstaff | departments | Aitam - MECH Staff | department; departments; dept
+web:mechugpeos | departments | Mechanical Engineering | department; departments; dept
+web:mechugpos | departments | Mechanical Engineering | department; departments; dept
+web:mechugpsos | departments | Mechanical Engineering | department; departments; dept
+web:mechvision | departments | Mechanical Engineering | department; departments; dept
+web:tcscodevita | departments | Industry Training | department; departments; dept
+web:annualreport | downloads | Annual Report | download; downloads; brochure
+web:auditstatements | downloads | Audit Statements | download; downloads; brochure
+web:balancesheets | downloads | Balance Sheets | download; downloads; brochure
+web:download | downloads | Downloads | download; brochure; prospectus
+web:eannualreport | downloads | Examination & Evaluation - Annual Report | download; downloads; brochure
+web:examcell | examinations | AITAM - Examination Cell | exam; exams; examination
+web:examcellpreviousquestionpapers | examinations | AITAM - Previous Question Papers | exam; exams; examination
+web:examcellresults | examinations | AITAM - Examination Cell | exam; exams; examination
+web:examcelltimetables | examinations | AITAM - Examination Cell | exam; exams; examination
+web:exams-counter | examinations | AITAM Examinations | exam; exams; examination
+web:exams-home | examinations | Home Page | exam; exams; examination
+web:exams-results | examinations | Result Announcements | exam; exams; examination
+web:bbafaculty | faculty | Top BBA colleges in Andhra Pradesh - AITAM | faculty; professor; professors
+web:bcafaculty | faculty | Aitam - Department of BCA | faculty; professor; professors
+web:bshfaculty | faculty | Aitam - BS&H Faculty | faculty; professor; professors
+web:civilfaculty | faculty | Aitam - Civil Faculty | faculty; professor; professors
+web:cscfaculty | faculty | Aitam - Cyber Security Faculty | faculty; professor; professors
+web:csdfaculty | faculty | Aitam - CSD Faculty | faculty; professor; professors
+web:csefaculty | faculty | Aitam - CSE Faculty | faculty; professor; professors
+web:csmfaculty | faculty | Aitam - CSM Faculty | faculty; professor; professors
+web:ecefaculty | faculty | Aitam - ECE Faculty | faculty; professor; professors
+web:eeefaculty | faculty | Aitam - EEE Faculty | faculty; professor; professors
+web:faculty | faculty | Faculty | Tekkali | faculty; professor; professors
+web:itfaculty | faculty | Aitam - IT Faculty | faculty; professor; professors
+web:mbafaculty | faculty | Top MBA colleges in Andhra Pradesh - AITAM | faculty; professor; professors
+web:mcafaculty | faculty | Aitam - Computer Applications Faculty | faculty; professor; professors
+web:mechfaculty | faculty | Aitam - MECH Faculty | faculty; professor; professors
+web:collegefee | fees | College Fee | fee; fees; fee structure
+web:fees | fees | AITAM - Best Autonomous College in AP | Best Engineering… | fee; fees; fee structure
+web:onlinefeepayment | fees | Online Payment | fee; fees; fee structure
+web:academiccalendars | general | Academic Calendars | mba; management studies; business administration
+web:aishe | general | AITAM AISHE | fee; fees; fee structure
+web:appfest | general | Industry Training | btech; b tech; b.tech
+web:apssdc | general | APSSDC | department; departments; dept
+web:apssdcteam | general | APSSDC Team | fee; fees; fee structure
+web:aview | general | Industry Training | facilities; facility; campus facilities
+web:bos | general | BOS Members | mba; management studies; business administration
+web:campusconnect | general | Industry Training | placement; placements; job
+web:careers | general | Work at AITAM | fee; fees; fee structure
+web:cgc | general | Career Guidance Cell | placement; placements; job
+web:cgcactivities | general | CGC ACTIVITIES | diploma; polytechnic; poly
+web:cgcmembers | general | Career Guidance Cell | AITAM | mba; management studies; business administration
+web:cgcmou | general | Career Guidance Cell MOU's | fee; fees; fee structure
+web:cgcotherinfo | general | Career Guidance Cell | CSE; ECE; EEE
+web:collegeinfrastructure | general | College Infrastructure | mtech; m tech; m.tech
+web:computerapplications | general | Department of Computer Applications | mca; computer applications; ఎంసీఏ
+web:criterion1 | general | NAAC Cycle II - Criterion - I | branch; branches; courses
+web:criterion2 | general | NAAC Cycle II - Criterion - II | branch; branches; courses
+web:criterion3 | general | NAAC Cycle II - Criterion - 3 | faculty; professor; professors
+web:criterion4 | general | NAAC Cycle II - Criterion - 4 | fee; fees; fee structure
+web:criterion5 | general | NAAC Cycle II - Criterion - 5 | placement; placements; job
+web:criterion6 | general | NAAC Cycle II - Criterion - 6 | fee; fees; fee structure
+web:criterion7 | general | NAAC Cycle II - Criterion - 7 | contact; phone; phone number
+web:csi | general | CSI | contact; phone; phone number
+web:csistaff | general | Staff Memberships | mca; computer applications; ఎంసీఏ
+web:csistudents | general | Student Memberships | department; departments; dept
+web:ebsb | general | EBSB/UBA/SSB | principal; ప్రిన్సిపాల్; prinsipalu
+web:ebsbsc | general | EBSB Student Coordinators | contact; phone; phone number
+web:edc | general | Entrepreneurship | Aitam | mba; management studies; business administration
+web:edcactivities | general | Entrepreneurship Development Cell | mba; management studies; business administration
+web:entrepreneurship | general | Entrepreneurship | contact; phone; phone number
+web:environmental_sustainability | general | Environmental Sustainability| AITAM | leadership; dean; deans
+web:extendedprofile | general | NAAC Cycle 2 - Extended Profile | branch; branches; courses
+web:gokart | general | Gokart | AITAM | leadership; dean; deans
+web:hackerearth | general | Industry Training | fee; fees; fee structure
+web:iic | general | Institution’s Innovation Council | naac; nba; aicte
+web:iicactivities | general | IIC Activities | CSE; EEE; ME
+web:iicteam | general | IIC Team | leadership; dean; deans
+web:iipc | general | IIPC | department; departments; dept
+web:iipc_internship | general | AITAM Excellence in teaching | fee; fees; fee structure
+web:iipcactivities | general | AITAM Excellence in teaching | fee; fees; fee structure
+web:industrytraining | general | Industry Training | placement; placements; job
+web:ipr | general | AITAM - External Funding | fee; fees; fee structure
+web:iste | general | ISTE | fee; fees; fee structure
+web:itachievements | general | Information Technology | fee; fees; fee structure
+web:itfdp | general | Information Technology | admission; admissions; apply
+web:itfdp21-22 | general | Information Technology | fee; fees; fee structure
+web:itfdps | general | AITAM - IT FDPs | fee; fees; fee structure
+web:itinfrastructure | general | Information Technology | placement; placements; job
+web:itinnovation | general | Information Technology | branch; branches; courses
+web:itolympiad | general | Industry Training | exam; exams; examination
+web:itpgpeos | general | Information Technology | mtech; m tech; m.tech
+web:itpgpos | general | Information Technology | mtech; m tech; m.tech
+web:itpgpsos | general | Information Technology | mtech; m tech; m.tech
+web:itstaff | general | Information Technology | fee; fees; fee structure
+web:itugpeos | general | Information Technology | btech; b tech; b.tech
+web:itugpos | general | Information Technology | btech; b tech; b.tech
+web:itugpsos | general | Information Technology | btech; b tech; b.tech
+web:memberships | general | Professional Memberships | fee; fees; fee structure
+web:mous | general | AITAM Excellence in teaching | fee; fees; fee structure
+web:otherfacilities | general | Other Campus Facilities | branch; branches; courses
+web:register | general | Registration | fee; fees; fee structure
+web:stakeholder_engagement | general | Stakeholder Engagement Framework | placement; placements; job
+web:startup_support | general | Start-Up Support | admission; admissions; apply
+web:teqip | general | TEQIP | research; publication; patent
+web:virtuallabs | general | Industry Training | leadership; dean; deans
+web:committees | governance | Committees | iqac; quality assurance; aqar
+web:iqac | governance | Internal Quality Assurance Cell | iqac; quality assurance; aqar
+web:minutesofmeeting | governance | Minutes Of Meeting | iqac; quality assurance; aqar
+web:strategic_priorities | governance | Strategic Priorities | iqac; quality assurance; aqar
+web:hostels | hostel | Hostels | hostel; boarding; mess
+web:boardofdirectors | leadership | Board of Directors | principal; ప్రిన్సిపాల్; prinsipalu
+web:chairmanmessage | leadership | Chairman Message | principal; ప్రిన్సిపాల్; prinsipalu
+web:directormessage | leadership | Director Message | principal; ప్రిన్సిపాల్; prinsipalu
+web:governingbody | leadership | Aitam Governing Body | principal; ప్రిన్సిపాల్; prinsipalu
+web:principalmessage | leadership | Principal Message | principal; ప్రిన్సిపాల్; prinsipalu
+web:secretarymessage | leadership | Secretary Message | principal; ప్రిన్సిపాల్; prinsipalu
+web:libersources | library | Library Gallery | library; books; journals
+web:libjoural | library | Journal Magazine & Periodical | library; books; journals
+web:librarayservices | library | Library Services | library; books; journals
+web:library | library | Central Library | library; books; journals
+web:libraryrules | library | Library Rules | library; books; journals
+web:librarytimes | library | Library Timings | library; books; journals
+web:civilplacements | placements | Civil Department Placements | placement; placements; job
+web:examcellapplications | placements | AITAM - Training & Placements | placement; placements; job
+web:itplacements | placements | IT Department Placements | placement; placements; job
+web:mbaplacements | placements | Aitam | Department of Management Studies | placement; placements; job
+web:placementdetails | placements | Placement Details | placement; placements; job
+web:placements | placements | Training & Placement Cell | placement; placements; job
+web:tpcsplpgms | placements | AITAM - Special Training Programs | placement; placements; job
+web:tpcteam | placements | TPC Team | placement; placements; job
+web:amp | programs | Aitam Modular Program | btech; b tech; b.tech
+web:bba | programs | Aitam | Bachelor of Business Administration | btech; b tech; b.tech
+web:bbaugpeos | programs | Aitam | Bachelor of Business Administration | btech; b tech; b.tech
+web:bbaugpos | programs | Aitam | Bachelor of Business Administration | btech; b tech; b.tech
+web:bbaugpsos | programs | Bachelor of Business Administration | btech; b tech; b.tech
+web:bbavision | programs | Department of Management Studies | btech; b tech; b.tech
+web:bca | programs | Department of BCA | btech; b tech; b.tech
+web:bcaugpeos | programs | Department of Computer Applications | btech; b tech; b.tech
+web:bcaugpos | programs | Department of Computer Applications | btech; b tech; b.tech
+web:bcaugpsos | programs | Department of Computer Applications | btech; b tech; b.tech
+web:bcavision | programs | Department of Computer Applications | btech; b tech; b.tech
+web:btech | programs | U.G (B.Tech) Program | btech; b tech; b.tech
+web:btechregpgms | programs | AITAM - B.Tech Regular Training Programs | btech; b tech; b.tech
+web:cashless | programs | AITAM - Awareness Program on Cashless Transactions - By… | btech; b tech; b.tech
+web:curriculum_ar23 | programs | Curriculum Framework | btech; b tech; b.tech
+web:diploma | programs | Diploma (Polytechnic) Program | btech; b tech; b.tech
+web:managementstudies | programs | Department of Management Studies | btech; b tech; b.tech
+web:mba | programs | Department of Management Studies | btech; b tech; b.tech
+web:mbaachievements | programs | AITAM - MBA Achievements | btech; b tech; b.tech
+web:mbadept | programs | Top MBA colleges in Andhra Pradesh - MBA colleges in AP… | btech; b tech; b.tech
+web:mbafdp | programs | Department of Management Studies | btech; b tech; b.tech
+web:mbafdps | programs | AITAM - MBA FDPs | btech; b tech; b.tech
+web:mbainfrastructure | programs | Department of Management Studies | btech; b tech; b.tech
+web:mbapeos | programs | Department of Management Studies | btech; b tech; b.tech
+web:mbapgpeos | programs | Department of Management Studies | btech; b tech; b.tech
+web:mbapgpos | programs | Aitam | Department of Management Studies | btech; b tech; b.tech
+web:mbapos | programs | Aitam | Department of Management Studies | btech; b tech; b.tech
+web:mbapsos | programs | Aitam | Department of Management Studies | btech; b tech; b.tech
+web:mbastaff | programs | MBA Staff | btech; b tech; b.tech
+web:mbavision | programs | Master of Business Administration | btech; b tech; b.tech
+web:mca | programs | Aitam | Department of Computer Applications | btech; b tech; b.tech
+web:mcainfrastructure | programs | Department of Computer Applications | btech; b tech; b.tech
+web:mcapeos | programs | Aitam | Department of Computer Applications | btech; b tech; b.tech
+web:mcapos | programs | Aitam | Department of Computer Applications | btech; b tech; b.tech
+web:mcapsos | programs | Department of MCA | btech; b tech; b.tech
+web:mcastaff | programs | Aitam | Department of Computer Applications | btech; b tech; b.tech
+web:mcavision | programs | Aitam | Department of Computer Applications | btech; b tech; b.tech
+web:mtech | programs | P.G (M.Tech) Program | btech; b tech; b.tech
+web:programs | programs | PROGRAMS | btech; b tech; b.tech
+web:externalfunding | research | External Funding | research; publication; patent
+web:itresearchvision | research | Information Technology | research; publication; patent
+web:researchanddevelopment | research | Research And Development Cell | research; publication; patent
+web:researchcenter | research | Aitam | Research Center | research; publication; patent
+web:researchreports | research | AITAM - Research Reports | research; publication; patent
+web:researchsupervisors | research | Research Center | research; publication; patent
+web:transport | transport | Transport | bus; buses; route

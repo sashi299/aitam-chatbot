@@ -205,7 +205,7 @@ def _probe_link(session: requests.Session, label: str, src_page: str, dest_url: 
     return ql
 
 
-def discover_aitam_sources(probe_links: bool = True, max_pages: int = 80, crawl_seeds: bool = True) -> DiscoveryBundle:
+def discover_aitam_sources(probe_links: bool = True, max_pages: int = 80) -> DiscoveryBundle:
     """Crawl AITAM main site, department pages, downloads, and exams.adityatekkali.edu.in/qpdownloads.php."""
     session = requests.Session()
     session.headers.update(HEADERS)
@@ -268,12 +268,9 @@ def discover_aitam_sources(probe_links: bool = True, max_pages: int = 80, crawl_
         except Exception:
             break
 
-    # 2. Crawl main pages, Quick Links, Footer links, Departments & Downloads.
-    #    Skipped when crawl_seeds=False (QP-portal-only ingestion): seed pages
-    #    also link large non-QP archives (lesson plans), which must not enter
-    #    the question-paper corpus.
+    # 2. Crawl main pages, Quick Links, Footer links, Departments & Downloads
     visited_html: Set[str] = set()
-    queue = list(SEED_PAGES) if crawl_seeds else []
+    queue = list(SEED_PAGES)
     while queue and len(visited_html) < max_pages:
         url = queue.pop(0)
         if url in visited_html:

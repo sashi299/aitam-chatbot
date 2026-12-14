@@ -1,0 +1,2408 @@
+{
+  "version": 1,
+  "authored": "2026-12-14",
+  "note": "Independent test set. Authored from a student/parent perspective WITHOUT consulting chatbot card text or summaries. The 16 'core' queries are an external failure list supplied by the reviewer. Expected pages were confirmed against the live website (HTTP 200 checks on adityatekkali.edu.in / exams.adityatekkali.edu.in); expected facts are common-sense site facts (names/intakes/fees already public on the homepage/nav), not copied from cards. This set must NOT be used to tune retrieval query-by-query; fixes after the baseline run must be general mechanisms, reported transparently.",
+  "items": [
+    {
+      "id": "core-01",
+      "set": "core16",
+      "query": "btech branches",
+      "category": "programs",
+      "style": "short",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/btech.php",
+        "https://adityatekkali.edu.in/programs.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "Computer Science",
+        "Electronics",
+        "Mechanical",
+        "Civil"
+      ]
+    },
+    {
+      "id": "core-02",
+      "set": "core16",
+      "query": "what courses are offered",
+      "category": "programs",
+      "style": "vague",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/programs.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "B.Tech",
+        "MBA",
+        "MCA"
+      ]
+    },
+    {
+      "id": "core-03",
+      "set": "core16",
+      "query": "mee college lo em courses unnayi",
+      "category": "programs",
+      "style": "tanglish",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/programs.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "B.Tech",
+        "MBA",
+        "MCA"
+      ]
+    },
+    {
+      "id": "core-04",
+      "set": "core16",
+      "query": "who is the principal",
+      "category": "leadership",
+      "style": "short",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/about.php",
+        "https://adityatekkali.edu.in/contact.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "Srinivasa Rao"
+      ]
+    },
+    {
+      "id": "core-05",
+      "set": "core16",
+      "query": "ece faculty names",
+      "category": "faculty",
+      "style": "short",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/ece.php"
+      ],
+      "factsAll": [],
+      "factsAny": []
+    },
+    {
+      "id": "core-06",
+      "set": "core16",
+      "query": "mech faculty",
+      "category": "faculty",
+      "style": "short",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/mech.php"
+      ],
+      "factsAll": [],
+      "factsAny": []
+    },
+    {
+      "id": "core-07",
+      "set": "core16",
+      "query": "mca faculty",
+      "category": "faculty",
+      "style": "short",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/departments.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "MCA",
+        "Computer Applications"
+      ]
+    },
+    {
+      "id": "core-08",
+      "set": "core16",
+      "query": "civil dept faculty",
+      "category": "faculty",
+      "style": "short",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/civil.php"
+      ],
+      "factsAll": [],
+      "factsAny": []
+    },
+    {
+      "id": "core-09",
+      "set": "core16",
+      "query": "IT department lo staff evaru",
+      "category": "faculty",
+      "style": "tanglish",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/it.php"
+      ],
+      "factsAll": [],
+      "factsAny": []
+    },
+    {
+      "id": "core-10",
+      "set": "core16",
+      "query": "professors in mechanical",
+      "category": "faculty",
+      "style": "short",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/mech.php"
+      ],
+      "factsAll": [],
+      "factsAny": []
+    },
+    {
+      "id": "core-11",
+      "set": "core16",
+      "query": "list all faculty in ece",
+      "category": "faculty",
+      "style": "short",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/ece.php"
+      ],
+      "factsAll": [],
+      "factsAny": []
+    },
+    {
+      "id": "core-12",
+      "set": "core16",
+      "query": "cse hod evaru",
+      "category": "faculty",
+      "style": "tanglish",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/cse.php",
+        "https://adityatekkali.edu.in/contact.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "Yegireddi Ramesh",
+        "Ramesh"
+      ]
+    },
+    {
+      "id": "core-13",
+      "set": "core16",
+      "query": "who is the head of cse department",
+      "category": "faculty",
+      "style": "plain",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/cse.php",
+        "https://adityatekkali.edu.in/contact.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "Yegireddi Ramesh",
+        "Ramesh"
+      ]
+    },
+    {
+      "id": "core-14",
+      "set": "core16",
+      "query": "faculty names",
+      "category": "faculty",
+      "style": "vague",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/departments.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "faculty"
+      ]
+    },
+    {
+      "id": "core-15",
+      "set": "core16",
+      "query": "hostel fee",
+      "category": "fees",
+      "style": "short",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/hostels.php",
+        "https://adityatekkali.edu.in/collegefee.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "hostel"
+      ]
+    },
+    {
+      "id": "core-16",
+      "set": "core16",
+      "query": "mfcs question paper",
+      "category": "questionpaper",
+      "style": "short",
+      "expectedUrls": [],
+      "factsAll": [],
+      "factsAny": [
+        "MFCS",
+        "Mathematical Foundations"
+      ]
+    },
+    {
+      "id": "ind-001",
+      "set": "ind150",
+      "query": "btech branches list",
+      "category": "programs",
+      "style": "short",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/btech.php",
+        "https://adityatekkali.edu.in/programs.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "Computer Science",
+        "Electronics",
+        "Mechanical",
+        "Civil"
+      ]
+    },
+    {
+      "id": "ind-002",
+      "set": "ind150",
+      "query": "what courses are there in AITAM",
+      "category": "programs",
+      "style": "plain",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/programs.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "B.Tech",
+        "MBA",
+        "MCA"
+      ]
+    },
+    {
+      "id": "ind-003",
+      "set": "ind150",
+      "query": "MECH lo em courses unnay",
+      "category": "programs",
+      "style": "tanglish",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/mech.php",
+        "https://adityatekkali.edu.in/programs.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "Mechanical"
+      ]
+    },
+    {
+      "id": "ind-004",
+      "set": "ind150",
+      "query": "mba duration",
+      "category": "programs",
+      "style": "short",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/programs.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "2 years"
+      ]
+    },
+    {
+      "id": "ind-005",
+      "set": "ind150",
+      "query": "mca course unda",
+      "category": "programs",
+      "style": "tanglish",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/programs.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "MCA"
+      ]
+    },
+    {
+      "id": "ind-006",
+      "set": "ind150",
+      "query": "diploma courses list",
+      "category": "programs",
+      "style": "short",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/programs.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "Diploma"
+      ]
+    },
+    {
+      "id": "ind-007",
+      "set": "ind150",
+      "query": "BBA BCA courses",
+      "category": "programs",
+      "style": "short",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/programs.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "BBA",
+        "BCA"
+      ]
+    },
+    {
+      "id": "ind-008",
+      "set": "ind150",
+      "query": "M.Tech specializations",
+      "category": "programs",
+      "style": "short",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/mtech.php"
+      ],
+      "factsAll": [],
+      "factsAny": []
+    },
+    {
+      "id": "ind-009",
+      "set": "ind150",
+      "query": "AI & ML branch unda",
+      "category": "programs",
+      "style": "tanglish",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/programs.php",
+        "https://adityatekkali.edu.in/btech.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "Artificial Intelligence"
+      ]
+    },
+    {
+      "id": "ind-010",
+      "set": "ind150",
+      "query": "cyber security course",
+      "category": "programs",
+      "style": "short",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/programs.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "Cyber Security"
+      ]
+    },
+    {
+      "id": "ind-011",
+      "set": "ind150",
+      "query": "IT branch seats",
+      "category": "programs",
+      "style": "short",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/programs.php",
+        "https://adityatekkali.edu.in/it.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "120"
+      ]
+    },
+    {
+      "id": "ind-012",
+      "set": "ind150",
+      "query": "which is best branch in aitam",
+      "category": "programs",
+      "style": "vague",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/programs.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "Computer Science",
+        "ECE",
+        "Mechanical"
+      ]
+    },
+    {
+      "id": "ind-013",
+      "set": "ind150",
+      "query": "how to join aitam",
+      "category": "admissions",
+      "style": "vague",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/admissions.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "EAPCET",
+        "admission"
+      ]
+    },
+    {
+      "id": "ind-014",
+      "set": "ind150",
+      "query": "AITAM admission process",
+      "category": "admissions",
+      "style": "short",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/admissions.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "EAPCET",
+        "admission"
+      ]
+    },
+    {
+      "id": "ind-015",
+      "set": "ind150",
+      "query": "admissions nenu ela apply cheyali",
+      "category": "admissions",
+      "style": "tanglish",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/admissions.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "EAPCET",
+        "apply"
+      ]
+    },
+    {
+      "id": "ind-016",
+      "set": "ind150",
+      "query": "CAT-B seats",
+      "category": "admissions",
+      "style": "short",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/admissions.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "CAT-B",
+        "Category B"
+      ]
+    },
+    {
+      "id": "ind-017",
+      "set": "ind150",
+      "query": "EAPCET code enta",
+      "category": "admissions",
+      "style": "tanglish",
+      "expectedUrls": [],
+      "factsAll": [],
+      "factsAny": [
+        "ADIT"
+      ]
+    },
+    {
+      "id": "ind-018",
+      "set": "ind150",
+      "query": "NRI admision",
+      "category": "admissions",
+      "style": "typo",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/admissions.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "NRI"
+      ]
+    },
+    {
+      "id": "ind-019",
+      "set": "ind150",
+      "query": "admission last date",
+      "category": "admissions",
+      "style": "short",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/admissions.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "admission"
+      ]
+    },
+    {
+      "id": "ind-020",
+      "set": "ind150",
+      "query": "documents for admission",
+      "category": "admissions",
+      "style": "plain",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/admissions.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "documents",
+        "certificate"
+      ]
+    },
+    {
+      "id": "ind-021",
+      "set": "ind150",
+      "query": "inter tarvata aitam join avvacha",
+      "category": "admissions",
+      "style": "tanglish",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/admissions.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "EAPCET",
+        "B.Tech"
+      ]
+    },
+    {
+      "id": "ind-022",
+      "set": "ind150",
+      "query": "AITAM లో ప్రవేశం ఎలా పొందాలి",
+      "category": "admissions",
+      "style": "telugu",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/admissions.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "EAPCET",
+        "ప్రవేశ"
+      ]
+    },
+    {
+      "id": "ind-023",
+      "set": "ind150",
+      "query": "management quota fee",
+      "category": "admissions",
+      "style": "short",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/collegefee.php",
+        "https://adityatekkali.edu.in/admissions.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "management",
+        "CAT-B",
+        "Category B"
+      ]
+    },
+    {
+      "id": "ind-024",
+      "set": "ind150",
+      "query": "admission contact number",
+      "category": "admissions",
+      "style": "short",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/contact.php",
+        "https://adityatekkali.edu.in/admissions.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "92466 57908",
+        "57913",
+        "9246657908"
+      ]
+    },
+    {
+      "id": "ind-025",
+      "set": "ind150",
+      "query": "B.Tech fee structure",
+      "category": "fees",
+      "style": "short",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/collegefee.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "79,600",
+        "79600"
+      ]
+    },
+    {
+      "id": "ind-026",
+      "set": "ind150",
+      "query": "B.Tech fee enta",
+      "category": "fees",
+      "style": "tanglish",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/collegefee.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "79,600",
+        "79600"
+      ]
+    },
+    {
+      "id": "ind-027",
+      "set": "ind150",
+      "query": "MBA fee",
+      "category": "fees",
+      "style": "short",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/collegefee.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "41,600",
+        "41600",
+        "65,000"
+      ]
+    },
+    {
+      "id": "ind-028",
+      "set": "ind150",
+      "query": "MCA fees",
+      "category": "fees",
+      "style": "short",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/collegefee.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "MCA"
+      ]
+    },
+    {
+      "id": "ind-029",
+      "set": "ind150",
+      "query": "category A fee",
+      "category": "fees",
+      "style": "short",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/collegefee.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "A-category",
+        "79,600",
+        "79600"
+      ]
+    },
+    {
+      "id": "ind-030",
+      "set": "ind150",
+      "query": "category B fee BTech",
+      "category": "fees",
+      "style": "short",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/collegefee.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "B-category",
+        "Category B"
+      ]
+    },
+    {
+      "id": "ind-031",
+      "set": "ind150",
+      "query": "fee payment ela cheyali",
+      "category": "fees",
+      "style": "tanglish",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/collegefee.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "payment",
+        "online",
+        "Payment"
+      ]
+    },
+    {
+      "id": "ind-032",
+      "set": "ind150",
+      "query": "1st year fess total",
+      "category": "fees",
+      "style": "typo",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/collegefee.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "79,600",
+        "79600"
+      ]
+    },
+    {
+      "id": "ind-033",
+      "set": "ind150",
+      "query": "hostel charges",
+      "category": "fees",
+      "style": "short",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/hostels.php",
+        "https://adityatekkali.edu.in/collegefee.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "hostel"
+      ]
+    },
+    {
+      "id": "ind-034",
+      "set": "ind150",
+      "query": "transport fee enta",
+      "category": "fees",
+      "style": "tanglish",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/transport.php",
+        "https://adityatekkali.edu.in/collegefee.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "transport"
+      ]
+    },
+    {
+      "id": "ind-035",
+      "set": "ind150",
+      "query": "tuition fee waiver",
+      "category": "fees",
+      "style": "short",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/collegefee.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "waiver",
+        "scholarship",
+        "free"
+      ]
+    },
+    {
+      "id": "ind-036",
+      "set": "ind150",
+      "query": "fee refund policy",
+      "category": "fees",
+      "style": "short",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/collegefee.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "refund"
+      ]
+    },
+    {
+      "id": "ind-037",
+      "set": "ind150",
+      "query": "cse faculty",
+      "category": "faculty",
+      "style": "short",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/cse.php"
+      ],
+      "factsAll": [],
+      "factsAny": []
+    },
+    {
+      "id": "ind-038",
+      "set": "ind150",
+      "query": "ECE lo lecturers evaru",
+      "category": "faculty",
+      "style": "tanglish",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/ece.php"
+      ],
+      "factsAll": [],
+      "factsAny": []
+    },
+    {
+      "id": "ind-039",
+      "set": "ind150",
+      "query": "mech staff list",
+      "category": "faculty",
+      "style": "short",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/mech.php"
+      ],
+      "factsAll": [],
+      "factsAny": []
+    },
+    {
+      "id": "ind-040",
+      "set": "ind150",
+      "query": "hod of ece",
+      "category": "faculty",
+      "style": "short",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/ece.php",
+        "https://adityatekkali.edu.in/contact.php"
+      ],
+      "factsAll": [],
+      "factsAny": []
+    },
+    {
+      "id": "ind-041",
+      "set": "ind150",
+      "query": "who is hod for mechanical",
+      "category": "faculty",
+      "style": "plain",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/mech.php",
+        "https://adityatekkali.edu.in/contact.php"
+      ],
+      "factsAll": [],
+      "factsAny": []
+    },
+    {
+      "id": "ind-042",
+      "set": "ind150",
+      "query": "eee faculty names",
+      "category": "faculty",
+      "style": "short",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/eee.php"
+      ],
+      "factsAll": [],
+      "factsAny": []
+    },
+    {
+      "id": "ind-043",
+      "set": "ind150",
+      "query": "IT hod evaru",
+      "category": "faculty",
+      "style": "tanglish",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/it.php",
+        "https://adityatekkali.edu.in/contact.php"
+      ],
+      "factsAll": [],
+      "factsAny": []
+    },
+    {
+      "id": "ind-044",
+      "set": "ind150",
+      "query": "civil hod",
+      "category": "faculty",
+      "style": "short",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/civil.php",
+        "https://adityatekkali.edu.in/contact.php"
+      ],
+      "factsAll": [],
+      "factsAny": []
+    },
+    {
+      "id": "ind-045",
+      "set": "ind150",
+      "query": "professors database subject",
+      "category": "faculty",
+      "style": "vague",
+      "expectedUrls": [],
+      "factsAll": [],
+      "factsAny": [
+        "database"
+      ]
+    },
+    {
+      "id": "ind-046",
+      "set": "ind150",
+      "query": "senior faculty aitam",
+      "category": "faculty",
+      "style": "vague",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/departments.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "faculty"
+      ]
+    },
+    {
+      "id": "ind-047",
+      "set": "ind150",
+      "query": "bsh dept facuty",
+      "category": "faculty",
+      "style": "typo",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/departments.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "Basic Science",
+        "BSH",
+        "Humanities"
+      ]
+    },
+    {
+      "id": "ind-048",
+      "set": "ind150",
+      "query": "MBA faculty",
+      "category": "faculty",
+      "style": "short",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/departments.php"
+      ],
+      "factsAll": [],
+      "factsAny": []
+    },
+    {
+      "id": "ind-049",
+      "set": "ind150",
+      "query": "MCA staff",
+      "category": "faculty",
+      "style": "short",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/departments.php"
+      ],
+      "factsAll": [],
+      "factsAny": []
+    },
+    {
+      "id": "ind-050",
+      "set": "ind150",
+      "query": "faculty count total",
+      "category": "faculty",
+      "style": "short",
+      "expectedUrls": [],
+      "factsAll": [],
+      "factsAny": [
+        "faculty"
+      ]
+    },
+    {
+      "id": "ind-051",
+      "set": "ind150",
+      "query": "about cse department",
+      "category": "departments",
+      "style": "plain",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/cse.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "Computer Science"
+      ]
+    },
+    {
+      "id": "ind-052",
+      "set": "ind150",
+      "query": "ece department",
+      "category": "departments",
+      "style": "short",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/ece.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "Electronics"
+      ]
+    },
+    {
+      "id": "ind-053",
+      "set": "ind150",
+      "query": "mech department gurinchi",
+      "category": "departments",
+      "style": "tanglish",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/mech.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "Mechanical"
+      ]
+    },
+    {
+      "id": "ind-054",
+      "set": "ind150",
+      "query": "departments list",
+      "category": "departments",
+      "style": "short",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/departments.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "Computer Science",
+        "Civil",
+        "Mechanical"
+      ]
+    },
+    {
+      "id": "ind-055",
+      "set": "ind150",
+      "query": "BS & H department",
+      "category": "departments",
+      "style": "short",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/departments.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "Basic Science",
+        "Humanities"
+      ]
+    },
+    {
+      "id": "ind-056",
+      "set": "ind150",
+      "query": "AITAM gurinchi cheppandi",
+      "category": "departments",
+      "style": "tanglish",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/about.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "2001",
+        "Tekkali",
+        "Institute"
+      ]
+    },
+    {
+      "id": "ind-057",
+      "set": "ind150",
+      "query": "AITAM autonomous?",
+      "category": "departments",
+      "style": "short",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/about.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "autonomous",
+        "Autonomous"
+      ]
+    },
+    {
+      "id": "ind-058",
+      "set": "ind150",
+      "query": "NAAC rating",
+      "category": "departments",
+      "style": "short",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/about.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "A+"
+      ]
+    },
+    {
+      "id": "ind-059",
+      "set": "ind150",
+      "query": "AICTE approval unda",
+      "category": "departments",
+      "style": "tanglish",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/about.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "AICTE"
+      ]
+    },
+    {
+      "id": "ind-060",
+      "set": "ind150",
+      "query": "college established year",
+      "category": "departments",
+      "style": "plain",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/about.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "2001",
+        "2000"
+      ]
+    },
+    {
+      "id": "ind-061",
+      "set": "ind150",
+      "query": "hostel unda college ki",
+      "category": "hostel",
+      "style": "tanglish",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/hostels.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "hostel",
+        "Hostel"
+      ]
+    },
+    {
+      "id": "ind-062",
+      "set": "ind150",
+      "query": "boys hostel",
+      "category": "hostel",
+      "style": "short",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/hostels.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "hostel"
+      ]
+    },
+    {
+      "id": "ind-063",
+      "set": "ind150",
+      "query": "girls hostel facilities",
+      "category": "hostel",
+      "style": "short",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/hostels.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "girls",
+        "Girls",
+        "women"
+      ]
+    },
+    {
+      "id": "ind-064",
+      "set": "ind150",
+      "query": "hostel rooms",
+      "category": "hostel",
+      "style": "short",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/hostels.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "room"
+      ]
+    },
+    {
+      "id": "ind-065",
+      "set": "ind150",
+      "query": "hostel mess food",
+      "category": "hostel",
+      "style": "short",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/hostels.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "mess",
+        "food",
+        "dining"
+      ]
+    },
+    {
+      "id": "ind-066",
+      "set": "ind150",
+      "query": "AC rooms unnaya",
+      "category": "hostel",
+      "style": "tanglish",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/hostels.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "AC"
+      ]
+    },
+    {
+      "id": "ind-067",
+      "set": "ind150",
+      "query": "hostel fee details",
+      "category": "hostel",
+      "style": "short",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/hostels.php",
+        "https://adityatekkali.edu.in/collegefee.php"
+      ],
+      "factsAll": [],
+      "factsAny": []
+    },
+    {
+      "id": "ind-068",
+      "set": "ind150",
+      "query": "hostel wardens",
+      "category": "hostel",
+      "style": "short",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/hostels.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "warden"
+      ]
+    },
+    {
+      "id": "ind-069",
+      "set": "ind150",
+      "query": "hostel admission ela",
+      "category": "hostel",
+      "style": "tanglish",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/hostels.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "hostel"
+      ]
+    },
+    {
+      "id": "ind-070",
+      "set": "ind150",
+      "query": "హాస్టల్ సదుపాయాలు",
+      "category": "hostel",
+      "style": "telugu",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/hostels.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "హాస్టల్",
+        "hostel"
+      ]
+    },
+    {
+      "id": "ind-071",
+      "set": "ind150",
+      "query": "college bus unda",
+      "category": "transport",
+      "style": "tanglish",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/transport.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "bus"
+      ]
+    },
+    {
+      "id": "ind-072",
+      "set": "ind150",
+      "query": "bus routes tekali",
+      "category": "transport",
+      "style": "tanglish",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/transport.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "Srikakulam",
+        "route",
+        "Route"
+      ]
+    },
+    {
+      "id": "ind-073",
+      "set": "ind150",
+      "query": "bus timmings",
+      "category": "transport",
+      "style": "typo",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/transport.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "timing",
+        "time"
+      ]
+    },
+    {
+      "id": "ind-074",
+      "set": "ind150",
+      "query": "Vizianagaram nunchi bus unda",
+      "category": "transport",
+      "style": "tanglish",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/transport.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "Vizianagaram"
+      ]
+    },
+    {
+      "id": "ind-075",
+      "set": "ind150",
+      "query": "transport fee enta",
+      "category": "transport",
+      "style": "tanglish",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/transport.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "transport"
+      ]
+    },
+    {
+      "id": "ind-076",
+      "set": "ind150",
+      "query": "Palakollu bus route",
+      "category": "transport",
+      "style": "short",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/transport.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "bus",
+        "route"
+      ]
+    },
+    {
+      "id": "ind-077",
+      "set": "ind150",
+      "query": "college ki ela ravali bus lo",
+      "category": "transport",
+      "style": "tanglish",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/transport.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "bus"
+      ]
+    },
+    {
+      "id": "ind-078",
+      "set": "ind150",
+      "query": "transport department contact",
+      "category": "transport",
+      "style": "short",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/transport.php",
+        "https://adityatekkali.edu.in/contact.php"
+      ],
+      "factsAll": [],
+      "factsAny": []
+    },
+    {
+      "id": "ind-079",
+      "set": "ind150",
+      "query": "bus routes list",
+      "category": "transport",
+      "style": "short",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/transport.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "route",
+        "Srikakulam"
+      ]
+    },
+    {
+      "id": "ind-080",
+      "set": "ind150",
+      "query": "రవాణా సదుపాయం",
+      "category": "transport",
+      "style": "telugu",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/transport.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "రవాణా",
+        "transport",
+        "bus"
+      ]
+    },
+    {
+      "id": "ind-081",
+      "set": "ind150",
+      "query": "placements ela unnayi",
+      "category": "placements",
+      "style": "tanglish",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/placements.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "placed",
+        "800"
+      ]
+    },
+    {
+      "id": "ind-082",
+      "set": "ind150",
+      "query": "highest package",
+      "category": "placements",
+      "style": "short",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/placements.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "33 LPA",
+        "33"
+      ]
+    },
+    {
+      "id": "ind-083",
+      "set": "ind150",
+      "query": "which companies visit aitam",
+      "category": "placements",
+      "style": "plain",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/placements.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "Infosys",
+        "TCS",
+        "Wipro",
+        "companies"
+      ]
+    },
+    {
+      "id": "ind-084",
+      "set": "ind150",
+      "query": "TPO evaru",
+      "category": "placements",
+      "style": "tanglish",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/placements.php",
+        "https://adityatekkali.edu.in/contact.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "Placement"
+      ]
+    },
+    {
+      "id": "ind-085",
+      "set": "ind150",
+      "query": "internship opportunities",
+      "category": "placements",
+      "style": "short",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/placements.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "internship",
+        "Internship"
+      ]
+    },
+    {
+      "id": "ind-086",
+      "set": "ind150",
+      "query": "placement percantage",
+      "category": "placements",
+      "style": "typo",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/placements.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "%",
+        "placed"
+      ]
+    },
+    {
+      "id": "ind-087",
+      "set": "ind150",
+      "query": "average package",
+      "category": "placements",
+      "style": "short",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/placements.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "package",
+        "LPA"
+      ]
+    },
+    {
+      "id": "ind-088",
+      "set": "ind150",
+      "query": "MBA ప్లేస్‌మెంట్స్",
+      "category": "placements",
+      "style": "telugu",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/placements.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "MBA",
+        "placement"
+      ]
+    },
+    {
+      "id": "ind-089",
+      "set": "ind150",
+      "query": "training cell",
+      "category": "placements",
+      "style": "short",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/placements.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "Training"
+      ]
+    },
+    {
+      "id": "ind-090",
+      "set": "ind150",
+      "query": "2026 placements",
+      "category": "placements",
+      "style": "short",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/placements.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "2026",
+        "800"
+      ]
+    },
+    {
+      "id": "ind-091",
+      "set": "ind150",
+      "query": "exam timetable",
+      "category": "exams",
+      "style": "short",
+      "expectedUrls": [
+        "https://exams.adityatekkali.edu.in/circulars.php"
+      ],
+      "factsAll": [],
+      "factsAny": []
+    },
+    {
+      "id": "ind-092",
+      "set": "ind150",
+      "query": "results chudali",
+      "category": "exams",
+      "style": "tanglish",
+      "expectedUrls": [
+        "https://exams.adityatekkali.edu.in/results.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "result"
+      ]
+    },
+    {
+      "id": "ind-093",
+      "set": "ind150",
+      "query": "latest circulars",
+      "category": "exams",
+      "style": "short",
+      "expectedUrls": [
+        "https://exams.adityatekkali.edu.in/circulars.php"
+      ],
+      "factsAll": [],
+      "factsAny": []
+    },
+    {
+      "id": "ind-094",
+      "set": "ind150",
+      "query": "1-1 resuts",
+      "category": "exams",
+      "style": "typo",
+      "expectedUrls": [
+        "https://exams.adityatekkali.edu.in/results.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "result"
+      ]
+    },
+    {
+      "id": "ind-095",
+      "set": "ind150",
+      "query": "mid exam eppudu",
+      "category": "exams",
+      "style": "tanglish",
+      "expectedUrls": [
+        "https://exams.adityatekkali.edu.in/circulars.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "Mid",
+        "timetable",
+        "exam"
+      ]
+    },
+    {
+      "id": "ind-096",
+      "set": "ind150",
+      "query": "supplementary exam fee",
+      "category": "exams",
+      "style": "short",
+      "expectedUrls": [],
+      "factsAll": [],
+      "factsAny": [
+        "supplementary"
+      ]
+    },
+    {
+      "id": "ind-097",
+      "set": "ind150",
+      "query": "IV B.Tech results",
+      "category": "exams",
+      "style": "short",
+      "expectedUrls": [
+        "https://exams.adityatekkali.edu.in/results.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "result",
+        "IV"
+      ]
+    },
+    {
+      "id": "ind-098",
+      "set": "ind150",
+      "query": "revaluation ela apply cheyali",
+      "category": "exams",
+      "style": "tanglish",
+      "expectedUrls": [
+        "https://exams.adityatekkali.edu.in/circulars.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "revaluation"
+      ]
+    },
+    {
+      "id": "ind-099",
+      "set": "ind150",
+      "query": "exam cell contact",
+      "category": "exams",
+      "style": "short",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/contact.php"
+      ],
+      "factsAll": [],
+      "factsAny": []
+    },
+    {
+      "id": "ind-100",
+      "set": "ind150",
+      "query": "ఫలితాలు",
+      "category": "exams",
+      "style": "telugu",
+      "expectedUrls": [
+        "https://exams.adityatekkali.edu.in/results.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "result",
+        "ఫలిత"
+      ]
+    },
+    {
+      "id": "ind-101",
+      "set": "ind150",
+      "query": "hall ticket",
+      "category": "exams",
+      "style": "short",
+      "expectedUrls": [
+        "https://exams.adityatekkali.edu.in/circulars.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "hall ticket",
+        "admit"
+      ]
+    },
+    {
+      "id": "ind-102",
+      "set": "ind150",
+      "query": "regular supplementary meaning",
+      "category": "exams",
+      "style": "vague",
+      "expectedUrls": [],
+      "factsAll": [],
+      "factsAny": [
+        "Regular",
+        "Supplementary"
+      ]
+    },
+    {
+      "id": "ind-103",
+      "set": "ind150",
+      "query": "DBMS question paper",
+      "category": "questionpaper",
+      "style": "short",
+      "expectedUrls": [],
+      "factsAll": [],
+      "factsAny": [
+        "DBMS",
+        "Database"
+      ]
+    },
+    {
+      "id": "ind-104",
+      "set": "ind150",
+      "query": "data structures previus papers",
+      "category": "questionpaper",
+      "style": "typo",
+      "expectedUrls": [],
+      "factsAll": [],
+      "factsAny": [
+        "Data Structures",
+        "data structures"
+      ]
+    },
+    {
+      "id": "ind-105",
+      "set": "ind150",
+      "query": "AR25 syllabus CSE",
+      "category": "syllabus",
+      "style": "short",
+      "expectedUrls": [],
+      "factsAll": [],
+      "factsAny": [
+        "AR25",
+        "AR-25"
+      ]
+    },
+    {
+      "id": "ind-106",
+      "set": "ind150",
+      "query": "1-2 syllabus",
+      "category": "syllabus",
+      "style": "short",
+      "expectedUrls": [],
+      "factsAll": [],
+      "factsAny": [
+        "syllabus"
+      ]
+    },
+    {
+      "id": "ind-107",
+      "set": "ind150",
+      "query": "MFCS papers kavali",
+      "category": "questionpaper",
+      "style": "tanglish",
+      "expectedUrls": [],
+      "factsAll": [],
+      "factsAny": [
+        "MFCS"
+      ]
+    },
+    {
+      "id": "ind-108",
+      "set": "ind150",
+      "query": "OS question papers",
+      "category": "questionpaper",
+      "style": "short",
+      "expectedUrls": [],
+      "factsAll": [],
+      "factsAny": [
+        "Operating"
+      ]
+    },
+    {
+      "id": "ind-109",
+      "set": "ind150",
+      "query": "mid 1 papers ece",
+      "category": "questionpaper",
+      "style": "short",
+      "expectedUrls": [],
+      "factsAll": [],
+      "factsAny": [
+        "ECE"
+      ]
+    },
+    {
+      "id": "ind-110",
+      "set": "ind150",
+      "query": "syllabus PDF",
+      "category": "syllabus",
+      "style": "short",
+      "expectedUrls": [],
+      "factsAll": [],
+      "factsAny": [
+        "syllabus"
+      ]
+    },
+    {
+      "id": "ind-111",
+      "set": "ind150",
+      "query": "AR20 regulations",
+      "category": "syllabus",
+      "style": "short",
+      "expectedUrls": [],
+      "factsAll": [],
+      "factsAny": [
+        "AR20",
+        "AR-20"
+      ]
+    },
+    {
+      "id": "ind-112",
+      "set": "ind150",
+      "query": "semester papers mechanical",
+      "category": "questionpaper",
+      "style": "short",
+      "expectedUrls": [],
+      "factsAll": [],
+      "factsAny": [
+        "Mechanical"
+      ]
+    },
+    {
+      "id": "ind-113",
+      "set": "ind150",
+      "query": "previous papers 2024",
+      "category": "questionpaper",
+      "style": "short",
+      "expectedUrls": [],
+      "factsAll": [],
+      "factsAny": [
+        "2024",
+        "paper"
+      ]
+    },
+    {
+      "id": "ind-114",
+      "set": "ind150",
+      "query": "ప్రశ్నాపత్రాలు",
+      "category": "questionpaper",
+      "style": "telugu",
+      "expectedUrls": [],
+      "factsAll": [],
+      "factsAny": [
+        "ప్రశ్నాపత్ర",
+        "paper"
+      ]
+    },
+    {
+      "id": "ind-115",
+      "set": "ind150",
+      "query": "library timings",
+      "category": "library",
+      "style": "short",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/library.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "library",
+        "Library"
+      ]
+    },
+    {
+      "id": "ind-116",
+      "set": "ind150",
+      "query": "library lo books",
+      "category": "library",
+      "style": "tanglish",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/library.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "books",
+        "library"
+      ]
+    },
+    {
+      "id": "ind-117",
+      "set": "ind150",
+      "query": "campus lo facilities",
+      "category": "campus",
+      "style": "tanglish",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/about.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "campus",
+        "facilities",
+        "facility"
+      ]
+    },
+    {
+      "id": "ind-118",
+      "set": "ind150",
+      "query": "sports facilities",
+      "category": "campus",
+      "style": "short",
+      "expectedUrls": [],
+      "factsAll": [],
+      "factsAny": [
+        "sports",
+        "Sports"
+      ]
+    },
+    {
+      "id": "ind-119",
+      "set": "ind150",
+      "query": "labs unnaya",
+      "category": "campus",
+      "style": "tanglish",
+      "expectedUrls": [],
+      "factsAll": [],
+      "factsAny": [
+        "lab"
+      ]
+    },
+    {
+      "id": "ind-120",
+      "set": "ind150",
+      "query": "canteen unda",
+      "category": "campus",
+      "style": "tanglish",
+      "expectedUrls": [],
+      "factsAll": [],
+      "factsAny": [
+        "canteen",
+        "Canteen"
+      ]
+    },
+    {
+      "id": "ind-121",
+      "set": "ind150",
+      "query": "libary card",
+      "category": "library",
+      "style": "typo",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/library.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "library"
+      ]
+    },
+    {
+      "id": "ind-122",
+      "set": "ind150",
+      "query": "wifi campus",
+      "category": "campus",
+      "style": "short",
+      "expectedUrls": [],
+      "factsAll": [],
+      "factsAny": [
+        "Wi-Fi",
+        "wifi",
+        "internet"
+      ]
+    },
+    {
+      "id": "ind-123",
+      "set": "ind150",
+      "query": "college address",
+      "category": "contact",
+      "style": "short",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/contact.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "Tekkali",
+        "Srikakulam"
+      ]
+    },
+    {
+      "id": "ind-124",
+      "set": "ind150",
+      "query": "phone number college",
+      "category": "contact",
+      "style": "short",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/contact.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "92466",
+        "phone",
+        "Phone"
+      ]
+    },
+    {
+      "id": "ind-125",
+      "set": "ind150",
+      "query": "email id college",
+      "category": "contact",
+      "style": "short",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/contact.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "@",
+        "email",
+        "Email"
+      ]
+    },
+    {
+      "id": "ind-126",
+      "set": "ind150",
+      "query": "AITAM ekkada undi",
+      "category": "contact",
+      "style": "tanglish",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/contact.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "Tekkali"
+      ]
+    },
+    {
+      "id": "ind-127",
+      "set": "ind150",
+      "query": "admissions office number",
+      "category": "contact",
+      "style": "short",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/contact.php",
+        "https://adityatekkali.edu.in/admissions.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "92466 57908",
+        "57913"
+      ]
+    },
+    {
+      "id": "ind-128",
+      "set": "ind150",
+      "query": "Srikakulam nunchi ela vellali",
+      "category": "contact",
+      "style": "tanglish",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/contact.php",
+        "https://adityatekkali.edu.in/transport.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "Tekkali",
+        "bus",
+        "route"
+      ]
+    },
+    {
+      "id": "ind-129",
+      "set": "ind150",
+      "query": "office timings",
+      "category": "contact",
+      "style": "short",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/contact.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "timing",
+        "office"
+      ]
+    },
+    {
+      "id": "ind-130",
+      "set": "ind150",
+      "query": "కాలేజీ ఫోన్ నంబర్",
+      "category": "contact",
+      "style": "telugu",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/contact.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "92466",
+        "నంబర్",
+        "phone"
+      ]
+    },
+    {
+      "id": "ind-131",
+      "set": "ind150",
+      "query": "scholarships unnaya",
+      "category": "scholarships",
+      "style": "tanglish",
+      "expectedUrls": [],
+      "factsAll": [],
+      "factsAny": [
+        "scholarship"
+      ]
+    },
+    {
+      "id": "ind-132",
+      "set": "ind150",
+      "query": "EAPCET cutoff",
+      "category": "scholarships",
+      "style": "short",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/admissions.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "cutoff",
+        "EAPCET",
+        "ADIT"
+      ]
+    },
+    {
+      "id": "ind-133",
+      "set": "ind150",
+      "query": "eligible avvalante entha percent",
+      "category": "scholarships",
+      "style": "tanglish",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/admissions.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "eligible",
+        "%"
+      ]
+    },
+    {
+      "id": "ind-134",
+      "set": "ind150",
+      "query": "ఉచిత సీట్ అర్హత",
+      "category": "scholarships",
+      "style": "telugu",
+      "expectedUrls": [],
+      "factsAll": [],
+      "factsAny": [
+        "ఉచిత",
+        "free",
+        "seat",
+        "scholarship"
+      ]
+    },
+    {
+      "id": "ind-135",
+      "set": "ind150",
+      "query": "lateral entry",
+      "category": "scholarships",
+      "style": "short",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/admissions.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "lateral"
+      ]
+    },
+    {
+      "id": "ind-136",
+      "set": "ind150",
+      "query": "diploma nunchi B.Tech join",
+      "category": "scholarships",
+      "style": "tanglish",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/admissions.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "lateral",
+        "Diploma",
+        "B.Tech"
+      ]
+    },
+    {
+      "id": "ind-137",
+      "set": "ind150",
+      "query": "convener quota",
+      "category": "scholarships",
+      "style": "short",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/admissions.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "convener",
+        "Convenor",
+        "quota"
+      ]
+    },
+    {
+      "id": "ind-138",
+      "set": "ind150",
+      "query": "hostel scholarship",
+      "category": "scholarships",
+      "style": "short",
+      "expectedUrls": [],
+      "factsAll": [],
+      "factsAny": [
+        "scholarship"
+      ]
+    },
+    {
+      "id": "ind-139",
+      "set": "ind150",
+      "query": "faculty evaru akkada",
+      "category": "faculty",
+      "style": "followup",
+      "context": [
+        "Tell me about the CSE department"
+      ],
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/cse.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "faculty",
+        "Professor",
+        "Dr."
+      ]
+    },
+    {
+      "id": "ind-140",
+      "set": "ind150",
+      "query": "hostel fee kuda cheppu",
+      "category": "fees",
+      "style": "followup",
+      "context": [
+        "What is the B.Tech fee?"
+      ],
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/hostels.php",
+        "https://adityatekkali.edu.in/collegefee.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "hostel"
+      ]
+    },
+    {
+      "id": "ind-141",
+      "set": "ind150",
+      "query": "average package entha",
+      "category": "placements",
+      "style": "followup",
+      "context": [
+        "Tell me about placements"
+      ],
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/placements.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "package",
+        "LPA"
+      ]
+    },
+    {
+      "id": "ind-142",
+      "set": "ind150",
+      "query": "hod evaru",
+      "category": "faculty",
+      "style": "followup",
+      "context": [
+        "ECE department gurinchi cheppandi"
+      ],
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/ece.php",
+        "https://adityatekkali.edu.in/contact.php"
+      ],
+      "factsAll": [],
+      "factsAny": []
+    },
+    {
+      "id": "ind-143",
+      "set": "ind150",
+      "query": "mech fee entha",
+      "category": "fees",
+      "style": "followup",
+      "context": [
+        "What courses does AITAM offer?"
+      ],
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/collegefee.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "Mechanical",
+        "fee"
+      ]
+    },
+    {
+      "id": "ind-144",
+      "set": "ind150",
+      "query": "boys hostel unda",
+      "category": "hostel",
+      "style": "followup",
+      "context": [
+        "hostel gurinchi cheppandi"
+      ],
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/hostels.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "hostel"
+      ]
+    },
+    {
+      "id": "ind-145",
+      "set": "ind150",
+      "query": "cafeteria menu today",
+      "category": "noanswer",
+      "style": "vague",
+      "expectedUrls": [],
+      "factsAll": [],
+      "factsAny": [
+        "92466 57908",
+        "57913",
+        "could not find",
+        "not available",
+        "contact"
+      ]
+    },
+    {
+      "id": "ind-146",
+      "set": "ind150",
+      "query": "what is the principal's personal phone number",
+      "category": "noanswer",
+      "style": "plain",
+      "expectedUrls": [
+        "https://adityatekkali.edu.in/contact.php"
+      ],
+      "factsAll": [],
+      "factsAny": [
+        "contact",
+        "57908",
+        "not available",
+        "office"
+      ]
+    },
+    {
+      "id": "ind-147",
+      "set": "ind150",
+      "query": "tomorrow holiday aa college ki",
+      "category": "noanswer",
+      "style": "tanglish",
+      "expectedUrls": [],
+      "factsAll": [],
+      "factsAny": [
+        "circular",
+        "contact",
+        "57908",
+        "not"
+      ]
+    },
+    {
+      "id": "ind-148",
+      "set": "ind150",
+      "query": "hostel room rent in nearby lodge",
+      "category": "noanswer",
+      "style": "plain",
+      "expectedUrls": [],
+      "factsAll": [],
+      "factsAny": [
+        "92466 57908",
+        "57913",
+        "could not find",
+        "not available",
+        "contact"
+      ]
+    },
+    {
+      "id": "ind-149",
+      "set": "ind150",
+      "query": "canteen prices list",
+      "category": "noanswer",
+      "style": "short",
+      "expectedUrls": [],
+      "factsAll": [],
+      "factsAny": [
+        "92466 57908",
+        "57913",
+        "could not find",
+        "not available",
+        "contact"
+      ]
+    },
+    {
+      "id": "ind-150",
+      "set": "ind150",
+      "query": "xyzzy nonsense qq",
+      "category": "noanswer",
+      "style": "vague",
+      "expectedUrls": [],
+      "factsAll": [],
+      "factsAny": [
+        "could not",
+        "not find",
+        "contact",
+        "57908",
+        "try asking"
+      ]
+    }
+  ]
+}

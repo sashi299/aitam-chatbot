@@ -1,6 +1,5 @@
 const { hasDatabase, query } = require("./db");
 const { hasR2, presignGet } = require("./r2");
-const staticCatalogue = require("./static-catalogue");
 
 const BRANCH_ALIASES = [
   [/\b(cse\s*[\(\[-]*\s*ds|csd|data\s+science|సిఎస్‌డి|డేటా\s*సైన్స్)\b/i, "CSD"],
@@ -26,7 +25,7 @@ const PROGRAMME_ALIASES = [
 ];
 
 const QP_INTENT_RE =
-  /\b(question\s*papers?|old\s*papers?|previous\s*papers?|prev\s*papers?|past\s*papers?|model\s*papers?|question\s*bank|mid[-\s]*(?:i|ii|1|2)?\s*papers?|supple(?:mentary)?\s*papers?|semester\s*papers?|sem\s*papers?|qp|qps)\b|\b\d{2}[A-Z]{2,4}\d{2,5}[A-Z]?\b|\b(?:1st|2nd|3rd|4th|[1-4]\s*-\s*[12]|ar\d{2}|20\d{2}|cse|csd|csc|csm|aiml|ece|eee|mech|civil|mba|mca|bba|bca)\b.*\bpapers?\b|\bpapers?\b.*\b(?:kavali|kavala|ivvu|cheppandi|please|want|need|give|show)\b|ప్రశ్నాపత్ర|పాత\s*పేపర్|పేపర్లు|పేపర్/i;
+  /\b(question\s*papers?|old\s*papers?|previous\s*papers?|prev\s*papers?|model\s*papers?|mid[-\s]*(?:i|ii|1|2)?\s*papers?|supple(?:mentary)?\s*papers?|semester\s*papers?|sem\s*papers?|qp|qps)\b|\b(?:1st|2nd|3rd|4th|[1-4]\s*-\s*[12]|ar\d{2}|20\d{2}|cse|csd|csc|csm|aiml|ece|eee|mech|civil|mba|mca|bba|bca)\b.*\bpapers?\b|ప్రశ్నాపత్ర|పాత\s*పేపర్|పేపర్లు|పేపర్/i;
 
 function isQuestionPaperQuery(text) {
   return QP_INTENT_RE.test(String(text || ""));
@@ -112,12 +111,12 @@ function extractQpFilters(text = "", prevText = "") {
   else if (/\bsupple(?:mentary)?\b/i.test(combined)) filters.examType = "Supplementary";
   else if (/\bregular\b/i.test(combined)) filters.examType = "Regular";
 
-  const codeMatch = combined.match(/\b(\d{2}[A-Z]{2,4}\d{2,5}[A-Z]?)\b/i);
+  const codeMatch = combined.match(/\b(\d{2}[A-Z]{2,4}\d{3}[A-Z]?)\b/i);
   if (codeMatch) filters.subjectCode = codeMatch[1].toUpperCase();
 
   // Extract residual subject keywords (e.g. DBMS, MFCS, Data Structures)
   const stopRe =
-    /\b(give|me|show|all|available|previous|old|question|papers?|qp|mid|regular|supplementary|year|sem|semester|b\.?\s*tech|m\.?\s*tech|mba|mca|bba|bca|aitam|from|years?|ivvu|cheppandi|kavala|kavali|kavaali|ki|ku|ki|please|want|need|for|the|of|in|and|to|ar\d{2}|cse|csd|csc|csm|aiml|it|ece|eee|mech|civil|data\s*science|1st|2nd|3rd|4th|first|second|third|fourth)\b/gi;
+    /\b(give|me|show|all|available|previous|old|question|papers?|qp|mid|regular|supplementary|year|sem|semester|b\.?\s*tech|m\.?\s*tech|mba|mca|bba|bca|aitam|from|years?|ivvu|cheppandi|kavala|please|want|for|the|of|in|and|to|ar\d{2}|cse|csd|csc|csm|aiml|it|ece|eee|mech|civil|data\s*science|1st|2nd|3rd|4th|first|second|third|fourth)\b/gi;
   const residual = text
     .replace(stopRe, " ")
     .replace(/\b20\d{2}(?:[-–]\d{2,4})?\b/g, " ")
@@ -281,12 +280,10 @@ function buildFilterWhere(f, { relaxYear = false, relaxReg = false } = {}) {
 }
 
 async function searchQuestionPapers(rawFilters = {}, limit = 8) {
-  const safeLimit = Math.max(1, Math.min(20, Number(limit) || 8));
   if (!hasDatabase()) {
-    const staticRes = staticCatalogue.searchStaticPapers(rawFilters, safeLimit);
-    if (staticRes.configured) return staticRes;
     return { configured: false, exactCount: 0, alternativeCount: 0, papers: [] };
   }
+  const safeLimit = Math.max(1, Math.min(20, Number(limit) || 8));
   const f = {
     programme: (rawFilters.programme || "").trim(),
     branch: (rawFilters.branch || "").trim(),
@@ -333,16 +330,11 @@ async function searchQuestionPapers(rawFilters = {}, limit = 8) {
     }
   }
 
-  // The hosted static catalogue keeps search working even when PostgreSQL has
-  // no matching row (or was never configured).
-  const staticRes = staticCatalogue.searchStaticPapers(rawFilters, safeLimit);
-  if (staticRes.configured && staticRes.papers.length) return staticRes;
-
   return { configured: true, exactCount: 0, alternativeCount: 0, papers: [] };
 }
 
 async function searchQuickLinks(category = "") {
-  if (!hasDatabase()) return staticCatalogue.staticQuickLinks(category);
+  if (!hasDatabase()) return [];
   const params = [];
   let where = "";
   if (category) {
@@ -362,10 +354,189 @@ async function searchQuickLinks(category = "") {
   return res.rows;
 }
 
+/* ---------------- Catalog metadata fallback (no QP database) ----------------
+ * When DATABASE_URL is not configured (local/dev), question-paper and
+ * syllabus queries previously dead-ended ("archive worker awaiting
+ * credentials"). The KB PDF catalog (data/kb/pdf_catalog.json, built by the
+ * crawl) carries URL + link label for every discovered PDF, so we can still
+ * return real, verified documents by title/subject/regulation metadata —
+ * without inventing links. Note: the crawl catalog contains circulars,
+ * timetables and syllabi; actual exam question papers live in the separate
+ * QP archive (Previous Question Papers page / qpdownloads), which we link.
+ */
+const fs = require("fs");
+const path = require("path");
+
+let PDF_CATALOG = null;
+function loadPdfCatalog() {
+  if (PDF_CATALOG) return PDF_CATALOG;
+  const candidates = [process.env.PDF_CATALOG_PATH || ""].filter(Boolean);
+  // Same layout tolerance as knowledge.js: walk up from this file and probe
+  // one level of subdirectories (Netlify Lambda nests the project folder).
+  let cur = __dirname;
+  for (let i = 0; i < 7; i++) {
+    candidates.push(path.join(cur, "data", "kb", "pdf_catalog.json"));
+    try {
+      for (const e of fs.readdirSync(cur, { withFileTypes: true })) {
+        if (e.isDirectory()) candidates.push(path.join(cur, e.name, "data", "kb", "pdf_catalog.json"));
+      }
+    } catch (_) {}
+    const parent = path.dirname(cur);
+    if (parent === cur) break;
+    cur = parent;
+  }
+  candidates.push(path.resolve(process.cwd(), "data/kb/pdf_catalog.json"));
+  if (process.env.LAMBDA_TASK_ROOT) candidates.push(path.join(process.env.LAMBDA_TASK_ROOT, "data", "kb", "pdf_catalog.json"));
+  for (const f of candidates) {
+    try {
+      if (fs.existsSync(f)) {
+        PDF_CATALOG = JSON.parse(fs.readFileSync(f, "utf8"));
+        return PDF_CATALOG;
+      }
+    } catch (_) {}
+  }
+  PDF_CATALOG = [];
+  return PDF_CATALOG;
+}
+
+const CATALOG_STOP = new Set([
+  "question", "papers", "paper", "previous", "old", "model", "mid", "semester", "sem",
+  "exam", "exams", "examination", "btech", "mtech", "mba", "mca", "bba", "bca",
+  "the", "and", "for", "pdf", "aitam", "college", "regulation", "syllabus", "syllabi",
+  "curriculum", "timetable", "time", "table", "schedule",
+]);
+
+function catalogTokens(s) {
+  return String(s || "")
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter((t) => t.length > 2 && !CATALOG_STOP.has(t));
+}
+
+function catalogKind(url, label) {
+  const t = `${url} ${label}`.toLowerCase();
+  if (/syllabus|syllabi|curriculum/.test(t)) return "syllabus";
+  if (/timetable|time table/.test(t)) return "timetable";
+  if (/circular|notification/.test(t)) return "circular";
+  if (/result/.test(t)) return "result notice";
+  return "exam document";
+}
+
+function searchCatalog(filters = {}, mode = "papers", limit = 6) {
+  const catalog = loadPdfCatalog();
+  if (!catalog.length) return [];
+  const safeLimit = Math.max(1, Math.min(12, Number(limit) || 6));
+  const subjectTerms = new Set(catalogTokens(expandSubjectTerms(filters.subject || filters.q || "")));
+  const branch = String(filters.branch || "").toLowerCase();
+  const regulation = String(filters.regulation || "").toLowerCase().replace(/\s+/g, "");
+  const scored = [];
+  for (const entry of catalog) {
+    const url = String(entry.url || "");
+    const label = String(entry.label || entry.title || "");
+    let file = "";
+    try { file = decodeURIComponent(url.split("/").pop() || ""); } catch (_) { file = url.split("/").pop() || ""; }
+    const hay = `${label} ${file}`.toLowerCase();
+    const hayTokens = new Set(catalogTokens(hay));
+    let score = 0;
+    for (const t of subjectTerms) if (hayTokens.has(t)) score += t.length > 5 ? 3 : 2;
+    if (branch && hay.includes(branch)) score += 2;
+    if (regulation && hay.replace(/[\s-_]/g, "").includes(regulation)) score += 2;
+    if (mode === "syllabus" && /syllabus|syllabi|curriculum/.test(hay)) score += 8;
+    if (mode === "timetable" && /timetable|time table/.test(hay)) score += 8;
+    if (mode === "papers" && /syllabus|syllabi/.test(hay)) score += 1;
+    if (score <= 0) continue;
+    // Latest-first tiebreak for timetables/circulars dated in the URL path.
+    const dateMatch = url.match(/\/(\d{4})\/(\d{2})\/(\d{2})/);
+    const dateKey = dateMatch ? Number(`${dateMatch[1]}${dateMatch[2]}${dateMatch[3]}`) : 0;
+    scored.push({ entry, url, label, file, score, dateKey, kind: catalogKind(url, label) });
+  }
+  scored.sort((a, b) => b.score - a.score || b.dateKey - a.dateKey);
+  return scored.slice(0, safeLimit).map((s) => {
+    const metaBits = [];
+    const reg = (s.label.match(/\bAR\s?[-_]?\d{2}\b/i) || s.file.match(/\bAR\s?[-_]?\d{2}\b/i) || [])[0];
+    if (reg) metaBits.push(reg.replace(/\s+/g, "").toUpperCase());
+    if (branch && s.label.toLowerCase().includes(branch)) metaBits.push(branch.toUpperCase());
+    return {
+      id: `catalog:${s.url}`,
+      matchType: "catalog",
+      kind: s.kind,
+      title: s.label || s.file,
+      subjectName: s.label || s.file,
+      subjectCode: null,
+      programme: filters.programme || "",
+      branch: filters.branch || "",
+      academicYear: filters.academicYear || "",
+      regulation: reg ? reg.replace(/\s+/g, "").toUpperCase() : filters.regulation || "",
+      studentYear: filters.studentYear || "",
+      semester: filters.semester || "",
+      examType: s.kind === "timetable" ? "Timetable" : "",
+      sourceUrl: s.url,
+      sourcePageUrl: "https://adityatekkali.edu.in/examcellpreviousquestionpapers.php",
+      metaLine: metaBits.join(", "),
+      score: s.score,
+    };
+  });
+}
+
+function paperContext(papers, filters, exactCount, alternativeCount) {
+  return (
+    `VERIFIED QUESTION PAPERS IN DATABASE (filters=${JSON.stringify(filters)}, exact=${exactCount}, alternatives=${alternativeCount}):\n` +
+    (papers.length
+      ? papers
+          .map(
+            (p) =>
+              `- [${String(p.matchType || "").toUpperCase()}] ${p.subjectName}${p.subjectCode ? ` (${p.subjectCode})` : ""} | Prog: ${p.programme} | Branch: ${p.branch} | Year/Sem: ${p.studentYear}-${p.semester} | Reg: ${p.regulation} | AY: ${p.academicYear} | Exam: ${p.examType} | Pages: ${p.pageCount} | Source: ${p.sourceUrl}`
+          )
+          .join("\n")
+      : "(no matching original question paper found for those exact filters; say clearly that this exact paper is not indexed yet and do NOT invent questions or links)")
+  );
+}
+
+const PREVIOUS_PAPERS_URL = "https://adityatekkali.edu.in/examcellpreviousquestionpapers.php";
+const QP_DOWNLOADS_URL = "https://exams.adityatekkali.edu.in/qpdownloads.php";
+
+/**
+ * Shared exam-document pre-context used by chat.js (and by the independent
+ * evaluator, so both exercise the identical path):
+ * - question-paper intent + DB configured  -> verified DB papers
+ * - otherwise (local/dev, syllabus, generic timetable) -> catalog metadata
+ *   hits (real URLs/titles from the crawl catalog) + archive page links.
+ */
+async function buildExamContext(text = "", prevText = "") {
+  const isQP = isQuestionPaperQuery(text);
+  const isSyllabus = /\b(syllabus|syllabi|curriculum)\b/i.test(text);
+  const isTimetable = /\b(timetable|time\s*table|exam\s*schedule)\b/i.test(text);
+  if (!isQP && !isSyllabus && !isTimetable) return { extraContext: "", papers: [], filters: null };
+  const filters = extractQpFilters(text, prevText);
+  if (isQP && hasDatabase()) {
+    try {
+      const qp = await searchQuestionPapers(filters, 6);
+      const papers = qp.papers || [];
+      return { extraContext: paperContext(papers, filters, qp.exactCount, qp.alternativeCount), papers, filters };
+    } catch (_) {
+      return { extraContext: paperContext([], filters, 0, 0), papers: [], filters };
+    }
+  }
+  const mode = isQP ? "papers" : isSyllabus ? "syllabus" : "timetable";
+  const hits = searchCatalog(filters, mode, 6);
+  const papers = isQP ? hits : [];
+  const lines = hits.map((h) => `- [${h.kind}] ${h.subjectName} — ${h.sourceUrl}${h.metaLine ? ` (${h.metaLine})` : ""}`);
+  const extraContext = [
+    `EXAM DOCUMENT CATALOG METADATA (filters=${JSON.stringify(filters)}):`,
+    lines.length ? lines.join("\n") : "(no catalog document clearly matches those filters)",
+    `Question-paper archive pages: ${PREVIOUS_PAPERS_URL} and ${QP_DOWNLOADS_URL}`,
+    "Instructions: list only the catalog documents above that clearly match the request (title + link). Do NOT invent paper links or question content. If no exact paper is listed, say papers are archived by branch/semester/regulation on the Previous Question Papers page and ask for branch/semester/regulation when that would help.",
+  ].join("\n");
+  return { extraContext, papers, filters };
+}
+
 module.exports = {
   isQuestionPaperQuery,
   extractQpFilters,
   searchQuestionPapers,
   hydratePapersWithSignedUrls,
   searchQuickLinks,
+  searchCatalog,
+  buildExamContext,
+  paperContext,
 };

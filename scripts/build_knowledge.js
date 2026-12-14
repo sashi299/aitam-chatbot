@@ -1,0 +1,1269 @@
+#!/usr/bin/env node
+/*
+ * Build the AITAM knowledge base from data/crawl/{pages,pdfs}.json.
+ *
+ * Outputs:
+ *   data/kb/pages.json          full page records (for full-page reading)
+ *   data/kb/cards.json          page cards (summary/entities/questions/synonyms)
+ *   data/kb/docs.json           separate PDF document index (chunks)
+ *   data/kb/entities.json       faculty/programs/departments/leadership/contacts/facts
+ *   data/kb/index.json          precomputed BM25 postings + dense hashed embeddings
+ *   data/kb/sitemap.txt         compact website site map for the router prompt
+ *   data/kb/MANIFEST.json       build statistics + quality flags
+ */
+const fs = require("fs");
+const path = require("path");
+const crypto = require("crypto");
+const T = require("../netlify/functions/lib/text.js");
+
+const ROOT = path.resolve(__dirname, "..");
+const CRAWL = path.join(ROOT, "data", "crawl");
+const OUT = path.join(ROOT, "data", "kb");
+const LEGACY = path.join(ROOT, "data", "college_data.json");
+
+const EMBED_DIM = 384;
+const MAX_PDF_CHUNKS = 12;
+const PDF_CHUNK_WORDS = 550;
+const PDF_CHUNK_OVERLAP = 90;
+
+const NOW = new Date().toISOString();
+
+function readJson(p, fallback) {
+  try {
+    return JSON.parse(fs.readFileSync(p, "utf8"));
+  } catch (_) {
+    return fallback;
+  }
+}
+
+function writeJson(p, obj) {
+  fs.mkdirSync(path.dirname(p), { recursive: true });
+  fs.writeFileSync(p, JSON.stringify(obj));
+}
+
+function sha1(s) {
+  return crypto.createHash("sha1").update(String(s)).digest("hex");
+}
+
+function compact(s, n = 260) {
+  let t = String(s || "").replace(/\s+/g, " ").trim();
+  if (t.length <= n) return t;
+  const cut = t.slice(0, n);
+  const end = Math.max(cut.lastIndexOf(". "), cut.lastIndexOf("; "), cut.lastIndexOf(", "));
+  return (end > n * 0.55 ? cut.slice(0, end + 1) : cut).trim() + "…";
+}
+
+function cleanPageText(p) {
+  let t = String(p.text || "").replace(/\uFFFD/g, "'").replace(/\s+/g, " ").trim();
+  // Drop the repeated title / breadcrumb prefix where possible.
+  const title = String(p.title || "").replace(/\s+/g, " ").trim();
+  if (title && t.toLowerCase().startsWith(title.toLowerCase())) t = t.slice(title.length).trim();
+  t = t.replace(/^(Home\s+|Quick Links\s+|Aitam \| Tekkali\s+)+/i, "").trim();
+  return t;
+}
+
+function sectionLabel(section) {
+  const labels = {
+    admissions: "Admissions", fees: "Fees", programs: "Programs", departments: "Departments",
+    faculty: "Faculty", leadership: "Leadership", placements: "Placements", hostel: "Hostel",
+    transport: "Transport", library: "Library", facilities: "Facilities", contact: "Contact",
+    examinations: "Examinations", circulars: "Circulars & Notices", accreditation: "Accreditation & Approvals",
+    research: "Research", campus: "Campus Life", governance: "Governance & IQAC", about: "About AITAM",
+    downloads: "Downloads", syllabus: "Syllabus & Regulations", results: "Results", general: "General",
+    "question-papers": "Question Papers",
+  };
+  return labels[section] || "General";
+}
+
+function pageSlug(url) {
+  try {
+    const u = new URL(url);
+    let p = decodeURIComponent(u.pathname || "/").replace(/^\/+|\/+$/g, "");
+    if (!p) p = "home";
+    p = p.replace(/\.php$/i, "").replace(/\.html?$/i, "").replace(/[^a-zA-Z0-9_-]+/g, "-").replace(/-+/g, "-").toLowerCase();
+    return (u.hostname.startsWith("exams.") ? "exams-" : "") + p.slice(0, 90);
+  } catch (_) {
+    return "page-" + sha1(url).slice(0, 8);
+  }
+}
+
+function makePageId(url, used) {
+  let base = "web:" + pageSlug(url);
+  let id = base;
+  let i = 2;
+  while (used.has(id)) id = `${base}-${i++}`;
+  used.add(id);
+  return id;
+}
+
+function makePdfId(url, used) {
+  let name = "doc";
+  try {
+    name = decodeURIComponent(new URL(url).pathname.split("/").pop() || "doc").replace(/\.pdf$/i, "");
+  } catch (_) {}
+  name = name.replace(/[^a-zA-Z0-9_-]+/g, "-").replace(/-+/g, "-").toLowerCase().slice(0, 70);
+  let base = "pdf:" + (name || sha1(url).slice(0, 8));
+  let id = base;
+  let i = 2;
+  while (used.has(id)) id = `${base}-${i++}`;
+  used.add(id);
+  return id;
+}
+
+const DEPT_NAMES = {
+  cse: "Computer Science & Engineering (CSE)",
+  ece: "Electronics & Communication Engineering (ECE)",
+  eee: "Electrical & Electronics Engineering (EEE)",
+  mech: "Mechanical Engineering (ME)",
+  civil: "Civil Engineering (CIVIL)",
+  it: "Information Technology (IT)",
+  csm: "CSE (Artificial Intelligence & Machine Learning) (CSM)",
+  csd: "CSE (Data Science) (CSD)",
+  csc: "CSE (Cyber Security) (CSC)",
+  bsh: "Basic Sciences & Humanities (BSH)",
+  mba: "Management Studies (MBA)",
+  mca: "Computer Applications (MCA)",
+  bba: "Business Administration (BBA)",
+  bca: "Computer Applications (BCA)",
+  diploma: "Diploma / Polytechnic",
+  general: "General",
+};
+
+function deptFromUrl(url) {
+  const low = String(url).toLowerCase();
+  if (/civil/.test(low)) return "civil";
+  if (/mech/.test(low)) return "mech";
+  if (/ece/.test(low)) return "ece";
+  if (/eee/.test(low)) return "eee";
+  if (/\bitfaculty|it\.php|information-technology/.test(low)) return "it";
+  if (/csdfaculty|csd\.php/.test(low)) return "csd";
+  if (/cscfaculty|csc\.php/.test(low)) return "csc";
+  if (/csmfaculty|csm\.php/.test(low)) return "csm";
+  if (/csefaculty|cse\.php/.test(low)) return "cse";
+  if (/bshfaculty|bsh\.php/.test(low)) return "bsh";
+  if (/mbafaculty|mba\.php|managementstudies/.test(low)) return "mba";
+  if (/bcafaculty|bca\.php/.test(low)) return "bca";
+  if (/bbafaculty|bba\.php/.test(low)) return "bba";
+  if (/mcafaculty|mca\.php|computerapplications/.test(low)) return "mca";
+  if (/diploma|polytechnic/.test(low)) return "diploma";
+  return "";
+}
+
+function normKey(s) {
+  return String(s || "").toLowerCase().replace(/[^a-z]/g, "");
+}
+
+function branchLabel(dept) {
+  return {
+    cse: "CSE", ece: "ECE", eee: "EEE", mech: "ME", civil: "CIVIL", it: "IT",
+    csm: "CSM (AI & ML)", csd: "CSD (Data Science)", csc: "CSC (Cyber Security)",
+    bsh: "BSH", mba: "MBA", mca: "MCA", bba: "BBA", bca: "BCA", diploma: "Diploma",
+  }[dept] || dept.toUpperCase();
+}
+
+function extractEmails(text) {
+  return [...new Set((String(text).match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi) || []).map((s) => s.toLowerCase()))].slice(0, 12);
+}
+
+function extractPhones(text) {
+  const out = [];
+  const re = /(?:\+?91[\s-]?)?(?:0?\(?)?([6-9]\d{2,4})[)\s-]?(\d{3,4})[\s-]?(\d{3,4})/g;
+  let m;
+  while ((m = re.exec(String(text))) !== null) {
+    const digits = (m[1] + m[2] + m[3]).replace(/\D/g, "");
+    if (digits.length >= 10 && digits.length <= 12) out.push(digits.slice(-10));
+    if (out.length >= 10) break;
+  }
+  return [...new Set(out)];
+}
+
+function extractDates(text) {
+  const out = [...String(text).matchAll(/\b(20\d{2})[-/.](\d{1,2})[-/.](\d{1,2})\b/g)].map((m) => `${m[1]}-${String(m[2]).padStart(2, "0")}-${String(m[3]).padStart(2, "0")}`);
+  const out2 = [...String(text).matchAll(/\b(\d{1,2})[-/.](\d{1,2})[-/.](20\d{2})\b/g)].map((m) => {
+    const d = Number(m[1]), mo = Number(m[2]);
+    if (d >= 1 && d <= 31 && mo >= 1 && mo <= 12) return `${m[3]}-${String(mo).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+    return "";
+  });
+  return [...new Set([...out, ...out2].filter(Boolean))].slice(0, 8);
+}
+
+function extractNames(text) {
+  const out = [];
+  const re = /\b(?:Dr\.?|Prof\.?|Sri\.?|Mr\.?|Mrs\.?|Ms\.?)\s*[A-Z][A-Za-z.'-]*(?:\s+[A-Z][A-Za-z.'-]*){0,3}/g;
+  let m;
+  while ((m = re.exec(text)) !== null) {
+    const v = m[0].replace(/\s+/g, " ").trim();
+    if (v.length >= 6 && v.length < 60 && !/^(Dr\.?|Prof\.?|Sri\.?|Mr\.?|Mrs\.?|Ms\.?)$/i.test(v)) out.push(v);
+    if (out.length >= 30) break;
+  }
+  return [...new Set(out)];
+}
+
+function extractBranches(text) {
+  const low = String(text).toLowerCase();
+  const found = [];
+  for (const [dept, aliases] of Object.entries(T.BRANCH_ALIASES)) {
+    if (aliases.some((a) => a.length > 2 && new RegExp(`\\b${a.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(low))) {
+      found.push(branchLabel(dept));
+    }
+  }
+  return [...new Set(found)].slice(0, 8);
+}
+
+function extractKeyEntities(p, text) {
+  const out = [];
+  const branches = extractBranches(text);
+  branches.forEach((b) => out.push(b));
+  const names = extractNames(text).slice(0, 8);
+  names.forEach((n) => out.push(n));
+  const emails = extractEmails(text).slice(0, 3);
+  emails.forEach((e) => out.push(e));
+  const phones = extractPhones(text).slice(0, 3);
+  phones.forEach((ph) => out.push(ph));
+  const dates = extractDates(text).slice(0, 3);
+  dates.forEach((d) => out.push(d));
+  // Money and intake numbers are high-value facts.
+  const money = [...String(text).matchAll(/(?:INR|Rs\.?|₹)\s*[:.]?\s*([\d,]{3,})/gi)].map((m) => m[1]).slice(0, 4);
+  money.forEach((x) => out.push(`₹${x}`));
+  const intake = [...String(text).matchAll(/\b(?:intake|seats?)\D{0,12}(\d{2,4})\b/gi)].map((m) => m[1]).slice(0, 4);
+  intake.forEach((x) => out.push(`${x} seats`));
+  // Roles
+  const roles = ["Principal", "Director", "Chairman", "HOD", "Dean", "TPO", "Registrar"];
+  roles.forEach((r) => { if (new RegExp(`\\b${r}\\b`, "i").test(text)) out.push(r); });
+  return [...new Set(out)].filter(Boolean).slice(0, 16);
+}
+
+function firstSentences(text, count = 2, max = 320) {
+  const clean = String(text || "").replace(/\s+/g, " ").trim();
+  if (!clean) return "";
+  const parts = clean.match(/[^.!?]+[.!?]+/g) || [clean];
+  let out = "";
+  for (const p of parts) {
+    if (out.length + p.length > max) break;
+    out += p.trim() + " ";
+    if (out.split(/[.!?]+/).filter(Boolean).length >= count) break;
+  }
+  return compact(out || clean, max);
+}
+
+function sectionSummary(section, p, text, entities) {
+  const t = text;
+  if (section === "faculty") {
+    const dept = deptFromUrl(p.url);
+    const n = (p.facultyEntries || []).length;
+    const hod = (p.facultyEntries || []).find((f) => /hod|head/i.test(f.designation || ""));
+    const names = (p.facultyEntries || []).slice(0, 4).map((f) => f.name).filter(Boolean);
+    return compact(`${DEPT_NAMES[dept] || p.title} faculty directory${n ? ` with ${n} listed members` : ""}${hod ? `; HOD ${hod.name}` : ""}${names.length ? `; includes ${names.join(", ")}` : ""}.`, 320);
+  }
+  if (section === "fees") {
+    const pairs = [...t.matchAll(/(B\.?Tech|MBA|MCA|M\.?Tech|BBA|BCA|Diploma|Polytechnic)[^.]{0,80}?INR\s*:?\s*([\d,]+)/gi)].slice(0, 6).map((m) => `${m[1]} ₹${m[2]}`);
+    if (pairs.length) return compact(`Fee structure: ${pairs.join("; ")}.`, 330);
+  }
+  if (section === "programs") {
+    const branches = [...t.matchAll(/(?:B\.?\s*Tech|M\.?\s*Tech|MBA|MCA|BBA|BCA|Diploma)[^.\n]{0,100}?(?:Intake|intake)\s*(\d{2,4})/g)].map((m) => m[0]).slice(0, 5);
+    if (branches.length) return compact(`${p.title}: ${branches.join("; ")}.`, 330);
+  }
+  if (section === "transport") {
+    const routes = ["Srikakulam", "Tekkali", "Palasa", "Amadalavalasa", "Rajam", "Pathapatnam", "Narasannapeta", "Sompeta", "Palakonda"].filter((r) => t.includes(r));
+    if (routes.length) return compact(`AITAM bus routes include ${routes.join(", ")}. Fleet and route/contact details are listed on this page.`, 300);
+  }
+  if (section === "hostel") {
+    if (/boys|girls/i.test(t)) return compact(`Separate boys and girls hostels with mess, internet, water, power and warden facilities. ${firstSentences(t, 1, 180)}`, 320);
+  }
+  if (section === "placements") {
+    const year = t.match(/\b(20\d{2})\b/);
+    const placed = t.match(/(\d{2,4})\+?\s*(?:students\s*)?placed/i);
+    return compact(`${year ? year[1] + " placements" : "Training & Placement Cell"}${placed ? `: ${placed[1]}+ placed` : ""}. Recruiters, packages and training details. ${firstSentences(t, 1, 170)}`, 330);
+  }
+  if (section === "leadership") {
+    return compact(`${p.title}. ${firstSentences(t.replace(/^.*?Message\s*/i, ""), 2, 240)}`, 320);
+  }
+  if (section === "contact") {
+    const emails = extractEmails(t).slice(0, 3);
+    const phones = extractPhones(t).slice(0, 3);
+    return compact(`${p.title}: key AITAM contacts${phones.length ? `, phone ${phones.join(", ")}` : ""}${emails.length ? `, email ${emails.join(", ")}` : ""}.`, 330);
+  }
+  if (section === "admissions") {
+    return compact(`${p.title}: admission procedure, eligibility, counselling/Category-B details and quick contacts. ${firstSentences(t, 1, 180)}`, 330);
+  }
+  if (section === "circulars") {
+    return compact(`${p.title}: latest AITAM notices/circulars with dates and PDF download links. ${firstSentences(t, 1, 160)}`, 320);
+  }
+  if (section === "library") {
+    return compact(`${p.title}: library resources, timings, rules and digital access. ${firstSentences(t, 1, 190)}`, 320);
+  }
+  if (section === "departments") {
+    return compact(`${p.title}: department overview, intake, HOD, programmes and faculty. ${firstSentences(t, 1, 200)}`, 330);
+  }
+  const meta = p.metaDescription || "";
+  return compact(meta && meta.length > 30 ? meta : firstSentences(t, 2, 300), 330);
+}
+
+function sectionQuestions(section, p, entities) {
+  const title = String(p.title || "").replace(/\s*\|\s*Aitam.*$/i, "").trim();
+  const dept = deptFromUrl(p.url);
+  const branch = dept ? branchLabel(dept) : "";
+  const qs = [];
+  if (section === "faculty" && dept) {
+    qs.push(`Who are the faculty in ${branch}?`, `${branch} faculty names list`, `Who is the HOD of ${branch}?`, `How many faculty members are in ${branch}?`, `${branch} faculty qualifications`, `${branch} professors and associate professors`);
+  } else if (section === "leadership") {
+    qs.push(`Who is the ${title.replace(/message/i, "").trim() || "leader"} of AITAM?`, `${title} name and contact`, `AITAM principal director chairman details`, `Who leads AITAM?`);
+  } else if (section === "fees") {
+    qs.push(`What is the B.Tech fee at AITAM?`, `AITAM fee structure`, `MBA MCA M.Tech fees`, `How much is the college fee?`, `Hostel and transport fee details`);
+  } else if (section === "programs") {
+    qs.push(`What programs are offered at AITAM?`, `B.Tech branches and intake`, `M.Tech specializations`, `MBA MCA BBA BCA courses`, `Diploma polytechnic branches`, `How many seats in each branch?`);
+  } else if (section === "departments") {
+    qs.push(`What departments are there at AITAM?`, `List of departments`, `${branch || title} department details`, `Which HOD leads ${branch || "the department"}?`);
+  } else if (section === "placements") {
+    qs.push(`AITAM placements`, `How many students are placed?`, `Top recruiters and packages`, `Training and placement cell contact`, `Placement statistics year wise`);
+  } else if (section === "hostel") {
+    qs.push(`AITAM hostel facilities`, `Are there separate boys and girls hostels?`, `Hostel fee and mess details`, `Hostel rooms internet water facilities`);
+  } else if (section === "transport") {
+    qs.push(`AITAM bus routes`, `Which towns are covered by college buses?`, `College bus fee and contact`, `Srikakulam to AITAM bus`);
+  } else if (section === "admissions") {
+    qs.push(`AITAM admission process`, `How to join B.Tech at AITAM?`, `EAPCET counselling and Category-B admission`, `Admission eligibility and important dates`, `Admission contact numbers`);
+  } else if (section === "contact") {
+    qs.push(`AITAM contact number and email`, `College address and location`, `Principal director phone number`, `Admissions office contact`);
+  } else if (section === "examinations") {
+    qs.push(`AITAM exam timetable`, `Latest exam circulars`, `Results and hall tickets`, `Exam cell contact`);
+  } else if (section === "circulars") {
+    qs.push(`Latest AITAM circulars`, `Recent notices and announcements`, `Today's college notice`, `Exam and fee circulars`);
+  } else if (section === "library") {
+    qs.push(`AITAM library timings`, `Library rules and books`, `Digital library and journals`);
+  } else if (section === "accreditation") {
+    qs.push(`AITAM NAAC NBA accreditation`, `NIRF ranking`, `AICTE approval and autonomous status`);
+  } else if (section === "about") {
+    qs.push(`About AITAM`, `AITAM vision and mission`, `When was AITAM established?`, `AITAM history and campus`);
+  } else {
+    qs.push(`What is ${title}?`, `Tell me about ${title}`, `${title} details`, `${title} AITAM`);
+  }
+  if (entities && entities.length) {
+    qs.push(`${title} ${entities[0]}`);
+  }
+  return [...new Set(qs)].slice(0, 7);
+}
+
+function multilingualQuestions(section, p, dept) {
+  const branch = dept ? branchLabel(dept) : "";
+  const te = [];
+  const ta = [];
+  if (section === "faculty" && dept) {
+    te.push(`${branch} అధ్యాపకుల పేర్లు చెప్పండి`, `${branch} విభాగాధిపతి ఎవరు?`, `${branch} లో ఎంత మంది ఫ్యాకల్టీ ఉన్నారు?`);
+    ta.push(`${branch} faculty names cheppandi`, `${branch} HOD evaru?`, `${branch} lo entha mandi faculty unnaru?`);
+  } else if (section === "fees") {
+    te.push(`కళాశాల ఫీజు ఎంత?`, `బీటెక్ ఫీజు వివరాలు చెప్పండి`, `హాస్టల్ ఫీజు ఎంత?`);
+    ta.push(`college fee entha?`, `btech fees entha untundi?`, `hostel fee entha?`);
+  } else if (section === "hostel") {
+    te.push(`హాస్టల్ సౌకర్యాలు ఏమిటి?`, `బాలురు మరియు బాలికల హాస్టళ్లు ఉన్నాయా?`);
+    ta.push(`hostel facilities ela unnayi?`, `boys girls hostels unnaya?`);
+  } else if (section === "transport") {
+    te.push(`కళాశాల బస్సు రూట్లు ఏమిటి?`, `శ్రీకాకుళం నుండి బస్సు ఉందా?`);
+    ta.push(`college bus routes enti?`, `Srikakulam nundi bus unda?`);
+  } else if (section === "placements") {
+    te.push(`ప్లేస్మెంట్లు ఎలా ఉన్నాయి?`, `ఎంత మంది విద్యార్థులు ప్లేస్ అయ్యారు?`);
+    ta.push(`placements ela unnayi?`, `entha mandi place ayyaru?`);
+  } else if (section === "admissions") {
+    te.push(`ప్రవేశ ప్రక్రియ ఏమిటి?`, `బీటెక్ అడ్మిషన్ ఎలా పొందాలి?`);
+    ta.push(`admission process ela untundi?`, `btech admission ela vastundi?`);
+  } else if (section === "contact") {
+    te.push(`సంప్రదింపు ఫోన్ నంబర్ ఏమిటి?`, `కళాశాల చిరునామా చెప్పండి`);
+    ta.push(`contact number enti?`, `college address cheppandi`);
+  } else if (section === "leadership") {
+    te.push(`ప్రిన్సిపాల్ ఎవరు?`, `డైరెక్టర్ పేరు చెప్పండి`);
+    ta.push(`principal evaru?`, `director name cheppandi`);
+  } else if (section === "departments") {
+    te.push(`విభాగాలు ఏమిటి?`, `డిపార్ట్మెంట్ వివరాలు చెప్పండి`);
+    ta.push(`departments enti?`, `department details cheppandi`);
+  } else {
+    const title = String(p.title || "").replace(/\s*\|\s*Aitam.*$/i, "").trim();
+    te.push(`${title} గురించి వివరాలు చెప్పండి`, `${title} ఏమిటి?`);
+    ta.push(`${title} gurinchi cheppandi`, `${title} enti?`);
+  }
+  return { te: [...new Set(te)].slice(0, 4), ta: [...new Set(ta)].slice(0, 4) };
+}
+
+function cardSynonyms(section, p, entities) {
+  const t = T.normalizeQuery(p.title || "");
+  const out = new Set();
+  out.add(p.title);
+  // section concept aliases
+  for (const c of T.CONCEPTS) {
+    if (c.section === section) c.aliases.forEach((a) => out.add(a));
+  }
+  for (const c of T.CONCEPTS) {
+    if (c.aliases.some((a) => T.phraseIn((p.title || "") + " " + (p.text || "").slice(0, 1200), a))) {
+      c.aliases.forEach((a) => out.add(a));
+    }
+  }
+  // branch aliases mentioned in the title/url
+  const dept = deptFromUrl(p.url);
+  if (dept && T.BRANCH_ALIASES[dept]) T.BRANCH_ALIASES[dept].forEach((a) => out.add(a));
+  // Title variants
+  const title = String(p.title || "");
+  const cleaned = title.replace(/\s*[|–-]\s*Aitam.*$/i, "").replace(/\s*[|–-]\s*Tekkali.*$/i, "").trim();
+  if (cleaned) out.add(cleaned);
+  out.add(cleaned.replace(/\s+/g, " ").toLowerCase());
+  // English/Telugu/Tanglish lexical bridges
+  const bridges = {
+    faculty: ["అధ్యాపకులు", "faculty names", "staff list", "teachers"],
+    fees: ["ఫీజు", "ఫీసు", "fee entha", "fees entha", "college fee"],
+    hostel: ["హాస్టల్", "hostel facilities", "vasathi"],
+    transport: ["బస్సు", "bus route", "bus fee"],
+    placements: ["ప్లేస్మెంట్", "placements", "jobs", "recruiters"],
+    admissions: ["ప్రవేశం", "అడ్మిషన్", "admission process"],
+    contact: ["సంప్రదింపు", "ఫోన్", "contact number", "phone"],
+    leadership: ["principal", "director", "chairman", "dean", "hod"],
+    departments: ["విభాగాలు", "departments", "dept list"],
+    programs: ["కోర్సులు", "బ్రాంచ్లు", "courses", "branches"],
+    library: ["లైబ్రరీ", "library"],
+    syllabus: ["సిలబస్", "syllabus", "curriculum", "regulation"],
+    examinations: ["పరీక్ష", "exam", "timetable"],
+    circulars: ["నోటీసు", "సర్క్యులర్", "latest notice", "circulars"],
+  };
+  (bridges[section] || []).forEach((x) => out.add(x));
+  // Entity strings
+  (entities || []).slice(0, 8).forEach((e) => out.add(e));
+  // Avoid huge cards; keep useful aliases.
+  return [...out].map((x) => compact(x, 90)).filter(Boolean).slice(0, 18);
+}
+
+function isGenericTitle(title) {
+  const t = String(title || "").replace(/\s+/g, " ").trim();
+  if (!t) return true;
+  if (/^aitam\s*(\|\s*tekkali)?\.?$/i.test(t)) return true;
+  if (/top engineering colleges/i.test(t)) return true;
+  if (/^aitam\s*\|?\s*tekkali/i.test(t) && t.length < 22) return true;
+  return false;
+}
+
+function humanSlug(url) {
+  try {
+    const seg = decodeURIComponent(new URL(url).pathname.split("/").filter(Boolean).pop() || "")
+      .replace(/\.php$/i, "")
+      .replace(/[_-]+/g, " ")
+      .replace(/([a-z])([A-Z])/g, "$1 $2")
+      .trim();
+    return seg.replace(/\b\w/g, (c) => c.toUpperCase());
+  } catch (_) {
+    return "";
+  }
+}
+
+function buildPages(pagesIn) {
+  const used = new Set();
+  const pages = [];
+  const cards = [];
+  const seenText = new Map();
+  for (const p of pagesIn) {
+    if (!p || !p.url) continue;
+    const text = cleanPageText(p);
+    if (text.length < 12 && !p.title) continue;
+    const h = sha1(text.slice(0, 12000));
+    if (text.length > 400 && seenText.has(h)) {
+      // Keep the first, but retain a duplicate note for the coverage report.
+      const first = seenText.get(h);
+      (first.duplicates = first.duplicates || []).push(p.url);
+      continue;
+    }
+    seenText.set(h, p);
+    const section = T.sectionForUrl(p.url, p.title);
+    const id = makePageId(p.url, used);
+    let displayTitle = p.title || p.url;
+    if (isGenericTitle(displayTitle)) {
+      const heading = (p.headings || []).find((h) => h && !isGenericTitle(h));
+      displayTitle = heading || humanSlug(p.url) || displayTitle;
+    }
+    const entities = extractKeyEntities(p, text);
+    const pT = { ...p, title: displayTitle };
+    const summary = sectionSummary(section, pT, text, entities);
+    const qs = sectionQuestions(section, pT, entities);
+    const ml = multilingualQuestions(section, pT, deptFromUrl(p.url));
+    const syn = cardSynonyms(section, pT, entities);
+    const fullText = [
+      text,
+      p.tables && p.tables.length ? "\n\nTABLES:\n" + p.tables.map((tb) => tb.rows.map((r) => r.join(" | ")).join("\n")).join("\n---\n") : "",
+      p.images && p.images.length ? "\n\nIMAGES: " + p.images.filter((im) => im.alt).map((im) => im.alt).join("; ") : "",
+      p.pdfLinks && p.pdfLinks.length ? "\n\nLINKED DOCUMENTS:\n" + p.pdfLinks.map((l) => `${l.label || "PDF"} (${l.url})`).join("\n") : "",
+    ].filter(Boolean).join("\n").slice(0, 90000);
+    const rec = {
+      id, url: p.url, title: displayTitle, section,
+      text: fullText,
+      textChars: text.length,
+      lastUpdated: p.lastUpdated || "",
+      fetchedAt: p.fetchedAt || "",
+      source: p.source || "crawl",
+      tables: p.tables ? p.tables.length : 0,
+      images: p.images ? p.images.length : 0,
+      pdfLinks: p.pdfLinks ? p.pdfLinks.length : 0,
+      thin: text.length < 150,
+      jsRendered: Boolean(p.jsRendered),
+      duplicates: p.duplicates || [],
+    };
+    pages.push(rec);
+    cards.push({
+      id, kind: "web", url: p.url, title: rec.title, section, sectionLabel: sectionLabel(section),
+      summary,
+      keyEntities: entities,
+      questions: qs,
+      questionsTe: ml.te,
+      questionsTa: ml.ta,
+      synonyms: syn,
+      textChars: text.length,
+      thin: rec.thin,
+    });
+  }
+  return { pages, cards };
+}
+
+function isCrypticTitle(title) {
+  const t = String(title || "").trim();
+  if (t.length < 7) return true;
+  if (/^microsoft word\b/i.test(t) && t.length < 40) return true;
+  if (/^\d[\d\s./-]*$/.test(t)) return true;
+  const words = t.toLowerCase().match(/[a-z]{4,}/g) || [];
+  return words.length < 2;
+}
+
+function buildPdfCards(pdfsIn, pageCards, catalog) {
+  const used = new Set();
+  const byUrl = new Map();
+  const docs = [];
+  const cards = [];
+  const labelByUrl = new Map((catalog || []).map((c) => [c.url, c.label || ""]));
+  const all = [...pdfsIn];
+  for (const c of catalog || []) {
+    if (!all.some((p) => p.url === c.url)) all.push({ url: c.url, title: c.label || "", text: "", catalogOnly: true });
+  }
+  for (const p of all) {
+    if (!p || !p.url || byUrl.has(p.url)) continue;
+    byUrl.set(p.url, true);
+    const id = makePdfId(p.url, used);
+    let title = (p.title || "").replace(/\s+/g, " ").trim() || decodeURIComponent((p.url.split("/").pop() || "PDF")).replace(/\.pdf$/i, "");
+    if (isCrypticTitle(title)) {
+      const label = (labelByUrl.get(p.url) || "").replace(/\s+/g, " ").trim();
+      if (label && !isCrypticTitle(label)) title = label;
+      else if (label && label.length > title.length) title = label;
+    }
+    const text = String(p.text || "").replace(/\s+/g, " ").trim();
+    // Classify from title + URL only: body text mentions (e.g. a closed-college
+    // circular mentioning buses) must not reclassify the document.
+    const low = `${title} ${p.url}`.toLowerCase();
+    let section = "downloads";
+    if (/syllabus|curriculum|course structure|regulation|ar-?\d\d/.test(low)) section = "syllabus";
+    // Circulars/notices first: a transport/hostel *circular* is a circular,
+    // not a fee document. Governance (committees, policies, minutes) also
+    // precedes fees/placements so e.g. "Recruitment Policy" is not a
+    // placements document.
+    else if (/circular|notice|notification|timetable/.test(low)) section = "circulars";
+    else if (/committee|minutes|iqac|policy|policies|governing/.test(low)) section = "governance";
+    else if (/admission|cat-?b|brochure|prospectus/.test(low)) section = "admissions";
+    else if (/fee|tuition/.test(low)) section = "fees";
+    else if (/hostel/.test(low)) section = "hostel";
+    else if (/transport|bus/.test(low)) section = "transport";
+    else if (/placement|recruit/.test(low)) section = "placements";
+    else if (/faculty|profile/.test(low)) section = "faculty";
+    else if (/exam|semester/.test(low)) section = "examinations";
+    else if (/question|qp|mid/.test(low)) section = "question-papers";
+    const summary = text ? firstSentences(text, 2, 320) : `PDF document: ${title}.`;
+    const qs = [
+      `${title} PDF`, `What does ${title} contain?`, `${title} details download`,
+      section === "syllabus" ? `${title} syllabus subjects and semester` : `${title} AITAM`,
+    ];
+    const rec = {
+      id, url: p.url, title, section, pages: p.pages || 0, bytes: p.bytes || 0,
+      text, extractor: p.extractor || "", ocr: Boolean(p.ocr), needsOcr: Boolean(p.needsOcr),
+      catalogOnly: Boolean(p.catalogOnly), fetchedAt: p.fetchedAt || "",
+    };
+    docs.push(rec);
+    cards.push({
+      id, kind: "pdf", url: p.url, title, section, sectionLabel: sectionLabel(section),
+      summary: compact(summary, 330),
+      keyEntities: extractKeyEntities({ url: p.url, title }, text).slice(0, 10),
+      questions: qs,
+      questionsTe: section === "syllabus" ? [`${title} సిలబస్ వివరాలు చెప్పండి`] : [`${title} పిడిఎఫ్ వివరాలు చెప్పండి`],
+      questionsTa: section === "syllabus" ? [`${title} syllabus details cheppandi`] : [`${title} pdf details cheppandi`],
+      synonyms: cardSynonyms(section, { url: p.url, title, text }, []),
+      textChars: text.length,
+      pages: p.pages || 0,
+      thin: text.length < 80,
+    });
+  }
+  return { docs, cards };
+}
+
+/* ---------------- entity extraction ---------------- */
+
+function parseFaculty(pages) {
+  const out = [];
+  const seen = new Set();
+  for (const p of pages) {
+    const list = p.facultyEntries || [];
+    for (const f of list) {
+      const dept = deptFromUrl(p.url) || f.departmentSlug || "";
+      const name = String(f.name || "").replace(/\s+/g, " ").trim();
+      if (!name) continue;
+      const key = `${name.toLowerCase()}|${dept}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push({
+        id: "faculty:" + sha1(key).slice(0, 10),
+        name, designation: cleanDesignation(f.designation), department: dept,
+        departmentName: DEPT_NAMES[dept] || dept,
+        qualification: f.qualification || "", joiningDate: f.joiningDate || "",
+        employeeId: f.employeeId || "", profileUrl: f.profileUrl || "", photoUrl: f.photoUrl || "",
+        sourceUrl: p.url, sourceId: p.id || "",
+      });
+    }
+  }
+  return out;
+}
+
+function cleanDesignation(d) {
+  return String(d || "")
+    .replace(/\s+/g, " ")
+    .replace(/\s*&\s*/g, " & ")
+    .trim();
+}
+
+function parsePrograms(pages, faculty) {
+  const programs = [];
+  const pPrograms = pages.find((p) => /\/programs\.php$/i.test(p.url));
+  const pBtech = pages.find((p) => /\/btech\.php$/i.test(p.url));
+  const pMtech = pages.find((p) => /\/mtech\.php$/i.test(p.url));
+  const pDiploma = pages.find((p) => /\/diploma\.php$/i.test(p.url));
+  const pMBA = pages.find((p) => /\/mba\.php$/i.test(p.url));
+  const pMCA = pages.find((p) => /\/mca\.php$/i.test(p.url));
+  const pBBA = pages.find((p) => /\/bba\.php$/i.test(p.url));
+  const pBCA = pages.find((p) => /\/bca\.php$/i.test(p.url));
+  const add = (program, level, branch, intake, duration, source) => {
+    if (!branch) return;
+    const key = `${program}|${branch}`.toLowerCase();
+    if (programs.some((x) => `${x.program}|${x.branch}`.toLowerCase() === key)) return;
+    programs.push({ id: "program:" + sha1(key).slice(0, 10), program, level, branch, intake: intake || "", duration: duration || "", sourceId: source ? source.id : "", sourceUrl: source ? source.url : "" });
+  };
+  // Prefer the structured programs table.
+  if (pPrograms) {
+    const t = pPrograms.text;
+    const rows = [...t.matchAll(/(B\.?\s*Tech|M\.?\s*Tech|MBA|MCA|BBA|BCA|Diploma|Polytechnic)[\s-]+([^0-9]{2,110}?)\s+(20\d{2})\s+([1-4])\s+(\d{2,4})/g)];
+    for (const m of rows) {
+      const prog = m[1].replace(/\s+/g, " ").replace(/\.\s*/g, ".").trim();
+      const branch = m[2].replace(/\s+/g, " ").trim();
+      add(prog, /B\.?\s*Tech/i.test(prog) ? "UG" : /M\.?\s*Tech/i.test(prog) ? "PG" : "PG", branch, m[5], m[4] + " years", pPrograms);
+    }
+  }
+  const parseSimple = (p, prog, level, duration) => {
+    if (!p) return;
+    const re = /(?:^|\|)\s*([A-Z][A-Z &()./-]{3,90}?)\s*\|\s*(\d{2,4})\s*(?=\||$)/g;
+    let m;
+    while ((m = re.exec(p.text)) !== null) {
+      if (/name of the branch|intake|sno/i.test(m[1])) continue;
+      add(prog, level, m[1].trim(), m[2], duration, p);
+    }
+    // Fallback: "BRANCH NAME 360" sequences after the table header.
+    if (!programs.some((x) => x.sourceId === p.id)) {
+      const re2 = /([A-Z][A-Z &()./-]{5,80}?)\s+(\d{2,4})\b/g;
+      let m2;
+      while ((m2 = re2.exec(p.text)) !== null) {
+        if (/INTAKE|PROGRAM|BRANCH|SEATS|YEAR|FEES|COUNSEL/i.test(m2[1])) continue;
+        add(prog, level, m2[1].trim(), m2[2], duration, p);
+      }
+    }
+  };
+  parseSimple(pBtech, "B.Tech", "UG", "4 years");
+  parseSimple(pMtech, "M.Tech", "PG", "2 years");
+  parseSimple(pDiploma, "Diploma", "Diploma", "3 years");
+  // Department pages carry intake/HOD for MBA/MCA/BBA/BCA.
+  for (const [p, prog, level, dur] of [[pMBA, "MBA", "PG", "2 years"], [pMCA, "MCA", "PG", "2 years"], [pBBA, "BBA", "UG", "3 years"], [pBCA, "BCA", "UG", "3 years"]]) {
+    if (!p) continue;
+    const m = p.text.match(/(?:Students\s+)?Intake\s*:?\s*(\d{2,4})/i);
+    add(prog, level, prog, m ? m[1] : "", dur, p);
+  }
+  return programs;
+}
+
+function parseDepartments(pages, faculty, programs) {
+  const deptPage = pages.find((p) => /\/departments\.php$/i.test(p.url));
+  const out = [];
+  const keys = ["civil", "eee", "ece", "mech", "cse", "it", "csm", "csd", "csc", "mba", "mca", "bsh", "bba", "bca"];
+  for (const d of keys) {
+    const facultyPage = pages.find((p) => p.url.toLowerCase().includes(`/${d}faculty.php`));
+    const mainPage = pages.find((p) => new RegExp(`/${d}\\.php$`, "i").test(p.url)) || pages.find((p) => new RegExp(`/${d}(dept|department)?\\.php$`, "i").test(p.url));
+    const members = faculty.filter((f) => f.department === d);
+    const hod = members.find((f) => /hod|head of department/i.test(f.designation));
+    const deptPrograms = programs.filter((p) => {
+      const aliases = (T.BRANCH_ALIASES[d] || []).filter((a) => a.length >= 4);
+      return aliases.some((a) => {
+        if (/^[a-z ]+$/.test(a)) return new RegExp(`\\b${a.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(p.branch);
+        return p.branch.toLowerCase().includes(a.toLowerCase());
+      }) || normKey(p.program) === d;
+    });
+    if (!mainPage && !facultyPage && !members.length) continue;
+    out.push({
+      id: "dept:" + d, key: d, name: DEPT_NAMES[d] || d.toUpperCase(),
+      shortName: branchLabel(d),
+      hod: hod ? hod.name : "",
+      hodDesignation: hod ? hod.designation : "",
+      facultyCount: members.length,
+      intake: deptPrograms.map((p) => p.intake).filter(Boolean).join(", "),
+      programs: deptPrograms.map((p) => `${p.program} ${p.branch}`),
+      sourceId: (mainPage || deptPage || facultyPage || {}).id || "",
+      facultyPageId: facultyPage ? facultyPage.id : "",
+      sourceUrl: (mainPage || facultyPage || {}).url || "",
+    });
+  }
+  return out;
+}
+
+function cleanPersonName(raw) {
+  return String(raw || "")
+    .replace(/\b(Message|Home|Pages|View\s+Profile|Profile|About|Contact|Read\s+More)\b/gi, " ")
+    .replace(/\bPh\.?\s*D\.?\b/gi, " ")
+    .replace(/\bM\.?\s*Tech\b|\bB\.?\s*Tech\b/gi, " ")
+    .replace(/^[\s,.:;-]+|[\s,.:;-]+$/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function parseLeadership(pages, contacts) {
+  const out = [];
+  const contactPage = pages.find((p) => /\/contact\.php$/i.test(p.url));
+  const seen = new Set();
+  const add = (role, name, email, phone, sourceId, sourceUrl) => {
+    if (!name) return;
+    const key = `${role}|${name}`.toLowerCase();
+    if (seen.has(key)) return;
+    seen.add(key);
+    out.push({ id: "leader:" + sha1(key).slice(0, 10), role, name, email: email || "", phone: phone || "", sourceId: sourceId || "", sourceUrl: sourceUrl || "" });
+  };
+  // Contact page is the canonical directory for role + direct numbers.
+  if (contactPage) {
+    for (const c of contacts) {
+      if (/director|principal|chairman|secretary|dean|hod|registrar|tpo|officer/i.test(c.role)) {
+        add(c.role, c.name, c.email, c.phone, contactPage.id, contactPage.url);
+      }
+    }
+  }
+  // Message pages are authoritative for the named office holder.
+  for (const p of pages) {
+    if (!/(principalmessage|directormessage|chairmanmessage|secretarymessage)\.php/i.test(p.url)) continue;
+    const role = (p.url.match(/(principal|director|chairman|secretary)message/i) || [])[1];
+    const person = p.text.match(/\b(?:Dr|Prof|Sri|Mr|Mrs|Ms)\.?\s*[A-Z][A-Za-z.'-]*(?:\s+[A-Z][A-Za-z.'-]*){0,4}/);
+    let name = person ? cleanPersonName(person[0]) : "";
+    if (!name) {
+      const m = p.text.match(new RegExp(`${role}\\s+([A-Z][A-Za-z.'-]+(?:\\s+[A-Z][A-Za-z.'-]+){1,3})`, "i"));
+      name = m ? cleanPersonName(m[1]) : "";
+    }
+    if (name && /^(message|home|pages|principal|director|chairman|secretary|profile)$/i.test(name)) name = "";
+    const email = (p.text.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i) || [])[0] || "";
+    const phone = (p.text.match(/(?:\+?91[\s-]?)?[6-9]\d{9}/) || [])[0] || "";
+    if (name) add(role[0].toUpperCase() + role.slice(1), name, email, phone.replace(/\D/g, "").slice(-10), p.id, p.url);
+  }
+  // HODs from contact/department data.
+  return out;
+}
+
+function cleanContactName(raw) {
+  return String(raw || "")
+    .replace(/\b(Message|Home|Pages|View\s+Profile|Profile|Read\s+More|About\s+Us)\b/gi, " ")
+    .replace(/\bPh\.?\s*D\.?\b/gi, " ")
+    .replace(/\bM\.?\s*Tech\b|\bB\.?\s*Tech\b|\bPost\s*Doc\b/gi, " ")
+    .replace(/^(Prof\.?|Dr\.?|Sri\.?|Mr\.?|Mrs\.?|Ms\.?)\s*/gi, "")
+    .replace(/^[\s,.:;-]+|[\s,.:;-]+$/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+const CONTACT_ROLES = [
+  "Vice Chairman",
+  "Chairman",
+  "Secretary",
+  "Director(R&D)",
+  "Director (R&D)",
+  "Dean Development & Planning",
+  "Dean Training & Placement",
+  "DEAN Admin (CSE &Allied Branches)",
+  "DEAN - STUDENT AFFAIRS",
+  "Dean Academics",
+  "Dean R & D",
+  "Associate Dean",
+  "Head - Placement Training",
+  "Controller of Examinations",
+  "NSS Programme Officer",
+  "Associate NCC Officer(ANO)",
+  "NCC Officer",
+  "Chief Accounts Officer",
+  "Administrative Officer",
+  "Student Admissions",
+  "Assistant TPO",
+  "Placement Officer",
+  "Physical Director",
+  "Estate Manager",
+  "Librarian",
+  "HOD-BSH (CSE,CSM,CSD,IT)",
+  "HOD-BSH (ECE,EEE,CIVIL,MECH)",
+  "HOD-MBA & BBA",
+  "HOD-MCA & BCA",
+  "HOD- CSD & CSC",
+  "HOD-CSE",
+  "HOD-CSM",
+  "HOD-ECE",
+  "HOD-MECH",
+  "HOD-IT",
+  "HOD-EEE",
+  "HOD-CIVIL",
+  "DIRECTOR",
+  "PRINCIPAL",
+  "REGISTRAR",
+  "TPO",
+].sort((a, b) => b.length - a.length);
+
+function roleBefore(before) {
+  const low = before.toLowerCase();
+  let best = null;
+  for (const role of CONTACT_ROLES) {
+    const idx = low.lastIndexOf(role.toLowerCase());
+    if (idx < 0) continue;
+    const end = idx + role.length;
+    if (!best || end > best.end) best = { role, end };
+  }
+  if (best) return best;
+  const m = before.match(/\b(?:DEAN|HOD|Dean|Hod)\s*[-–]?\s*[A-Z][A-Za-z&,() /-]{0,32}$/);
+  if (m) return { role: m[0].trim(), end: before.length };
+  return null;
+}
+
+function stripDegrees(raw) {
+  return String(raw || "")
+    .replace(/\b(?:Ph\.?\s*D\.?|Post\s*Doc|M\.?\s*E\.?|M\.?\s*Tech|B\.?\s*Tech|M\.?\s*B\.?\s*A\.?|B\.?\s*B\.?\s*A\.?|M\.?\s*S\.?\s*c\.?|B\.?\s*S\.?\s*c\.?|M\.?\s*C\.?\s*A\.?|B\.?\s*C\.?\s*A\.?|M\.?\s*A\.?|M\.?\s*P\.?\s*Ed\.?|B\.?\s*Ed\.?)(?=[\s,.)]|$)/gi, " ")
+    .replace(/\(\s*\)/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function parseContacts(pages, faculty) {
+  const contactPage = pages.find((p) => /\/contact\.php$/i.test(p.url));
+  const out = [];
+  if (contactPage) {
+    const text = String(contactPage.text || "").replace(/\s+/g, " ");
+    const emailRe = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi;
+    let m;
+    while ((m = emailRe.exec(text)) !== null) {
+      const email = m[0].toLowerCase();
+      const before = text.slice(Math.max(0, m.index - 180), m.index);
+      const roleHit = roleBefore(before);
+      if (!roleHit) continue;
+      let name = cleanContactName(stripDegrees(before.slice(roleHit.end)));
+      name = name.replace(/^[\s,.:;/-]+/, "").replace(/[\s,.:;/-]+$/, "").trim();
+      if (!name || name.length < 3 || name.length > 70) continue;
+      if (!/[A-Za-z]{3}/.test(name)) continue;
+      if (/^(principal|director|chairman|secretary|dean|hod|tpo|registrar|message|home|pages|profile|andhra|pradesh)$/i.test(name)) continue;
+      const after = text.slice(m.index, m.index + 70);
+      const phone = (after.match(/(?:\+?91[\s-]?)?[6-9]\d{9}/) || [])[0] || "";
+      const role = roleHit.role.replace(/\s+/g, " ").trim();
+      if (out.some((c) => c.email && c.email === email)) continue;
+      out.push({
+        id: "contact:" + sha1(role + name).slice(0, 10),
+        role,
+        name,
+        email,
+        phone: phone.replace(/\D/g, "").slice(-10),
+        sourceId: contactPage.id,
+        sourceUrl: contactPage.url,
+      });
+    }
+  }
+  // Fall back to HOD entries from the faculty index.
+  for (const f of faculty) {
+    if (!/hod|head of department/i.test(f.designation)) continue;
+    if (out.some((c) => c.name.toLowerCase() === f.name.toLowerCase())) continue;
+    out.push({ id: "contact:" + sha1("HOD" + f.department + f.name).slice(0, 10), role: `HOD ${branchLabel(f.department)}`, name: f.name, email: "", phone: "", sourceId: f.sourceId, sourceUrl: f.sourceUrl });
+  }
+  return out;
+}
+
+function parseFees(pages) {
+  const feePage = pages.find((p) => /\/collegefee\.php$/i.test(p.url));
+  const out = [];
+  const seen = new Set();
+  const push = (program, duration, a, b) => {
+    const key = `${program}|${duration}`.toLowerCase();
+    if (seen.has(key)) return;
+    seen.add(key);
+    out.push({
+      program,
+      duration,
+      aCategory: a ? Number(String(a).replace(/,/g, "")) : null,
+      bCategory: b ? Number(String(b).replace(/,/g, "")) : null,
+      sourceId: feePage.id,
+      sourceUrl: feePage.url,
+    });
+  };
+  if (feePage) {
+    // Rows look like: "MBA [Master of Business Administration] 2 Years INR:41,600 INR:65,000"
+    const re = /(B\.Tech|Degree|MBA|MCA|M\.Tech|Polytechnic)\s*\[([^\]]*)\]\s*(\d)\s*Years?\s*INR\s*:?\s*([\d,]+)(?:\s*INR\s*:?\s*([\d,]+))?/gi;
+    let m;
+    while ((m = re.exec(feePage.text)) !== null) {
+      const years = `${m[3]} years`;
+      if (m[1].toLowerCase() === "degree") {
+        push("BBA", years, m[4], m[5]);
+        push("BCA", years, m[4], m[5]);
+      } else {
+        push(m[1], years, m[4], m[5]);
+      }
+    }
+  }
+  return out;
+}
+
+function parseTransport(pages) {
+  const p = pages.find((x) => /\/transport\.php$/i.test(x.url));
+  if (!p) return { routes: [] };
+  const routes = [];
+  const known = ["Srikakulam", "Tekkali", "Palasa", "Amadalavalasa", "Singupuram", "Komanapalli", "Pathapatnam", "Rajam", "Narasannapeta", "Parlakimudi", "Sompeta", "Palakonda", "Haripuram", "Challapeta", "Ranastalam", "Nandigam"];
+  for (const r of known) if (new RegExp(`\\b${r}\\b`, "i").test(p.text)) routes.push(r);
+  const contacts = extractPhones(p.text).slice(0, 5);
+  return { routes, contacts, sourceId: p.id, sourceUrl: p.url };
+}
+
+function parsePlacements(pages) {
+  const p = pages.find((x) => /\/placements\.php$/i.test(x.url)) || pages.find((x) => /placementdetails\.php$/i.test(x.url));
+  if (!p) return {};
+  const placed = p.text.match(/\bPlaced\s*[:\s]*(\d{2,4})\+?/i) || p.text.match(/\b(\d{2,4})\+?\s*(?:students\s*)?placed\b/i);
+  const year = p.text.match(/\bYear\s+(20\d{2})/i) || p.text.match(/\b(20\d{2})\s+Placed/i);
+  const recruiters = [...p.text.matchAll(/\b(TCS|Infosys|Wipro|HCL|Accenture|Cognizant|Tech Mahindra|Capgemini|Amazon|IBM|Deloitte|Service Now|Tessolve|Trysol|Mckinley|LTIMindtree|Virtusa|Qualcomm|Zoho|Bosch)\b/gi)].map((m) => m[1]);
+  const count = placed ? placed[1] : "";
+  // Highest-package figures are published on the homepage carousel, not on
+  // placements.php. Collect every distinct "Highest Package in AITAM X LPA"
+  // mention from the home page so package questions can be answered from
+  // the entity layer instead of the generic placements paragraph.
+  const home = pages.find((x) => /adityatekkali\.edu\.in\/?$/i.test(String(x.url || "").replace(/\/$/, "")) || x.url === "https://adityatekkali.edu.in/");
+  const packageMentions = [];
+  if (home && home.text) {
+    for (const m of String(home.text).matchAll(/Highest Package in AITAM\s*(\d+(?:\.\d+)?)\s*LPA/gi)) {
+      if (!packageMentions.includes(`${m[1]} LPA`)) packageMentions.push(`${m[1]} LPA`);
+    }
+  }
+  // The separate homepage/hero page that carries the carousel in the crawl
+  // is keyed by its own id; fall back to scanning all pages for the phrase.
+  if (!packageMentions.length) {
+    for (const x of pages) {
+      for (const m of String(x.text || "").matchAll(/Highest Package in AITAM\s*(\d+(?:\.\d+)?)\s*LPA/gi)) {
+        if (!packageMentions.includes(`${m[1]} LPA`)) packageMentions.push(`${m[1]} LPA`);
+      }
+      if (packageMentions.length) break;
+    }
+  }
+  return {
+    year: year ? year[1] : "",
+    placed: count && Number(count) < 2000 ? count : "",
+    recruiters: [...new Set(recruiters)].slice(0, 20),
+    highestPackage: packageMentions[0] || "",
+    packageMentions,
+    sourceId: p.id,
+    sourceUrl: p.url,
+  };
+}
+
+function parseAccreditation(pages) {
+  const about = pages.find((x) => /\/about\.php$/i.test(x.url));
+  const naac = pages.find((x) => /\/naac\.php$/i.test(x.url));
+  const out = { sourceId: about ? about.id : naac ? naac.id : "", sourceUrl: about ? about.url : naac ? naac.url : "" };
+  const text = about ? String(about.text || "").replace(/\s+/g, " ") : "";
+  if (text) {
+    // e.g. "grade from 'B' (CGPA 2.44) in 2011 to 'A+' (CGPA 3.30) in 2019"
+    const g = text.match(/NAAC[^]{0,220}?to\s*['‘‘]?(A\+|A|AA\+)['’']?\s*\(CGPA\s*([\d.]+)\)\s*in\s*(\d{4})/i)
+      || text.match(/reaccredited in\s*(\d{4})[^]{0,80}?with\s*(A\+|A)\s*Grade/i)
+      || text.match(/NAAC with\s*["']?(A\+|A)["']?\s*Grade/i);
+    if (g) {
+      if (/CGPA/i.test(g[0])) { out.naacGrade = g[1]; out.naacCgpa = g[2]; out.naacYear = g[3]; }
+      else if (/\d{4}/.test(g[1])) { out.naacYear = g[1]; out.naacGrade = g[2]; }
+      else out.naacGrade = g[1];
+    }
+    if (/\bNAAC\b/i.test(text)) out.naacAccredited = true;
+  }
+  // AICTE approval wording lives on other pages (mandatory disclosure etc.);
+  // take the first clean "approved by AICTE" sentence from any crawled page.
+  for (const pg of pages) {
+    const t = String(pg.text || "").replace(/\s+/g, " ");
+    const m = t.match(/[^.]{0,80}\bAITAM\b[^.]{0,100}\bapproved by (the )?AICTE\b[^.]{0,80}\.?/i) || t.match(/[^.]{0,80}\bapproved by (the )?AICTE\b[^.]{0,100}\bAITAM\b[^.]{0,80}\.?/i);
+    if (m && !/Skill Test|Portal/i.test(m[0])) { out.aicteNote = m[0].trim(); break; }
+  }
+  if (!out.aicteNote && pages.some((x) => /aicte/i.test(x.url || "") && /disclosure/i.test(x.url || "") || (x.pdfLinks || []).some((l) => /aicte/i.test(l.url || "") && /disclosure/i.test(l.url || "")) || /aicte\w*disclosure/i.test(String(x.text || "")))) {
+    out.aicteNote = "AITAM publishes its AICTE mandatory disclosure (approval documents) on the website.";
+  }
+  if (pages.some((x) => /autonomous/i.test(x.url || ""))) {
+    out.autonomousNote = "AITAM is an autonomous institution (see the Autonomous section of the website).";
+  }
+  return out;
+}
+
+function parseHostel(pages) {
+  const p = pages.find((x) => /\/hostels\.php$/i.test(x.url));
+  if (!p) return {};
+  let text = String(p.text || "").replace(/\s+/g, " ").trim();
+  const marker = text.search(/(Our Institute|The Institute|AITAM (has|provides|offers)|Separate (hostels|boarding))/i);
+  if (marker > 0) text = text.slice(marker);
+  // Keep the detail sentences (mess, wardens, rooms/internet/power) as a
+  // separate list so the resolver can answer sub-intent questions
+  // ("mess food?", "wardens?") instead of only the first summary sentences.
+  const sentences = (text.match(/[^.!?]+[.!?]/g) || [])
+    .map((s) => s.trim())
+    .filter((s) => s.length >= 25 && s.length <= 320 && /(hostel|mess|warden|boys|girls|internet|power|water|rooms|accommodation|food|meals|telephone|t\.v\.|sports|coolers|heaters)/i.test(s));
+  return { summary: firstSentences(text, 3, 600), details: [...new Set(sentences)].slice(0, 12), sourceId: p.id, sourceUrl: p.url };
+}
+
+/* ---------------- index ---------------- */
+
+function hashToken(t, seed) {
+  let h = 2166136261 ^ seed;
+  for (let i = 0; i < t.length; i++) {
+    h ^= t.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return (h >>> 0);
+}
+
+function embedTokens(tokens) {
+  const v = new Float32Array(EMBED_DIM);
+  for (const t of tokens) {
+    const h1 = hashToken(t, 0x9e3779b9);
+    const h2 = hashToken(t, 0x85ebca6b);
+    const sign = (h1 & 1) ? 1 : -1;
+    v[h1 % EMBED_DIM] += sign * (1 + Math.log(1 + (h2 % 7)));
+    v[(h1 >>> 7) % EMBED_DIM] += sign * 0.5;
+  }
+  let norm = 0;
+  for (let i = 0; i < EMBED_DIM; i++) norm += v[i] * v[i];
+  norm = Math.sqrt(norm) || 1;
+  const q = new Int8Array(EMBED_DIM);
+  for (let i = 0; i < EMBED_DIM; i++) q[i] = Math.max(-127, Math.min(127, Math.round((v[i] / norm) * 127)));
+  return q;
+}
+
+function cardFields(c) {
+  return {
+    title: T.lemmaTokens(`${c.title} ${c.title} ${c.sectionLabel || c.section}`),
+    entities: T.lemmaTokens((c.keyEntities || []).join(" ")),
+    questions: T.lemmaTokens([...(c.questions || []), ...(c.questionsTe || []), ...(c.questionsTa || [])].join(" ")),
+    summary: T.lemmaTokens(`${c.summary} ${(c.synonyms || []).join(" ")}`),
+    synonyms: T.lemmaTokens((c.synonyms || []).join(" ")),
+  };
+}
+
+function buildIndex(cards) {
+  const postings = new Map();
+  const df = new Map();
+  let totalLen = 0;
+  const embeddings = [];
+  const docMeta = [];
+  const weights = { title: 4, entities: 2.5, questions: 1.8, summary: 1.4, synonyms: 3.2 };
+  cards.forEach((c, idx) => {
+    const fields = cardFields(c);
+    const all = [];
+    for (const [f, toks] of Object.entries(fields)) {
+      for (const t of toks) for (let i = 0; i < weights[f]; i++) all.push(t);
+    }
+    // Cap repeated title tokens so long pages don't dominate.
+    const tf = new Map();
+    for (const t of all) tf.set(t, (tf.get(t) || 0) + 1);
+    for (const [t, n] of tf) {
+      if (!postings.has(t)) postings.set(t, []);
+      postings.get(t).push([idx, n]);
+      df.set(t, (df.get(t) || 0) + 1);
+    }
+    totalLen += all.length;
+    if (c.kind === "web") {
+      const q = embedTokens(all);
+      embeddings.push(Buffer.from(q.buffer).toString("base64"));
+    } else {
+      embeddings.push("");
+    }
+    docMeta.push({ id: c.id, kind: c.kind, section: c.section, title: c.title, url: c.url, len: all.length });
+  });
+  return {
+    version: 2, builtAt: NOW, dim: EMBED_DIM,
+    avgLen: totalLen / Math.max(cards.length, 1),
+    docs: docMeta,
+    postings: Object.fromEntries([...postings.entries()].sort((a, b) => a[0].localeCompare(b[0]))),
+    df: Object.fromEntries([...df.entries()].sort((a, b) => a[0].localeCompare(b[0]))),
+    embeddings,
+  };
+}
+
+function buildDocChunks(docs) {
+  const chunks = [];
+  const ALLOWED = new Set(["syllabus", "fees", "circulars", "admissions", "examinations", "results"]);
+  const PER_DOC = 4;
+  const MAX_TOTAL = 2600;
+  for (const d of docs) {
+    if (!d.text || chunks.length >= MAX_TOTAL) continue;
+    if (!ALLOWED.has(d.section)) continue;
+    const words = d.text.split(/\s+/).filter(Boolean);
+    let idx = 0;
+    for (let i = 0; i < words.length && idx < PER_DOC && chunks.length < MAX_TOTAL; i += PDF_CHUNK_WORDS - PDF_CHUNK_OVERLAP) {
+      const text = words.slice(i, i + PDF_CHUNK_WORDS).join(" ");
+      if (!text) continue;
+      chunks.push({ id: `${d.id}#c${idx}`, docId: d.id, url: d.url, title: d.title, section: d.section, idx, text });
+      idx++;
+      if (i + PDF_CHUNK_WORDS >= words.length) break;
+    }
+  }
+  return chunks;
+}
+
+function buildDocIndex(chunks) {
+  const postings = new Map();
+  const df = new Map();
+  let totalLen = 0;
+  chunks.forEach((c, idx) => {
+    const toks = T.lemmaTokens(`${c.title} ${c.title} ${c.text}`);
+    const tf = new Map();
+    for (const t of toks) tf.set(t, (tf.get(t) || 0) + 1);
+    for (const [t, n] of tf) {
+      if (!postings.has(t)) postings.set(t, []);
+      postings.get(t).push([idx, n]);
+      df.set(t, (df.get(t) || 0) + 1);
+    }
+    totalLen += toks.length;
+  });
+  return {
+    avgLen: totalLen / Math.max(chunks.length, 1),
+    chunks,
+    postings: Object.fromEntries([...postings.entries()].sort((a, b) => a[0].localeCompare(b[0]))),
+    df: Object.fromEntries([...df.entries()].sort((a, b) => a[0].localeCompare(b[0]))),
+  };
+}
+
+function buildSitemap(cards) {
+  // Keep this prompt budget around ~10k tokens: id | section | title | a few
+  // high-signal aliases only (no summaries/questions).
+  const web = cards
+    .filter((c) => c.kind === "web" && !c.thin)
+    .sort((a, b) => a.section.localeCompare(b.section) || a.id.localeCompare(b.id));
+  const lines = ["AITAM SITE MAP (id | section | title | aliases)"];
+  for (const c of web) {
+    const aliases = (c.synonyms || [])
+      .filter((s) => s && s.length <= 28 && s.toLowerCase() !== String(c.title || "").toLowerCase())
+      .slice(0, 3)
+      .join("; ");
+    lines.push(`${c.id} | ${c.section} | ${compact(c.title, 56)} | ${compact(aliases, 76)}`);
+  }
+  return lines.join("\n");
+}
+
+function main() {
+  fs.mkdirSync(OUT, { recursive: true });
+  let pagesIn = readJson(path.join(CRAWL, "pages.json"), null);
+  let pdfsIn = readJson(path.join(CRAWL, "pdfs.json"), null);
+  const failures = readJson(path.join(CRAWL, "failures.json"), []);
+  const excluded = readJson(path.join(CRAWL, "excluded.json"), []);
+  let source = "crawl";
+  if (!Array.isArray(pagesIn) || !pagesIn.length) {
+    // Fallback to the legacy knowledge file so the build still works offline.
+    const legacy = readJson(LEGACY, []);
+    pagesIn = legacy.filter((p) => p.type === "html").map((p) => ({
+      url: p.url, title: p.title, text: p.text, tables: [], images: [], pdfLinks: [], facultyEntries: [],
+      fetchedAt: p.lastSeen || "", source: "legacy",
+    }));
+    pdfsIn = legacy.filter((p) => p.type === "pdf").map((p) => ({
+      url: p.url, title: p.title, text: p.text, pages: 0, bytes: 0, extractor: "legacy", ocr: false, needsOcr: false,
+    }));
+    source = "legacy-college_data";
+  }
+  const { pages, cards: pageCards } = buildPages(pagesIn);
+  // Attach page ids to faculty entries before entity extraction.
+  const pageById = new Map(pages.map((p) => [p.url, p]));
+  for (const p of pages) {
+    const orig = pagesIn.find((x) => x.url === p.url);
+    if (orig && orig.facultyEntries) p.facultyEntries = orig.facultyEntries;
+  }
+  // PDF catalog: all links discovered on HTML pages + sitemap-derived URLs.
+  const catalogMap = new Map();
+  for (const p of pagesIn) {
+    for (const l of p.pdfLinks || []) {
+      if (l.url && !catalogMap.has(l.url)) catalogMap.set(l.url, { url: l.url, label: l.label || "" });
+    }
+  }
+  const catalog = [...catalogMap.values()];
+  const { docs, cards: pdfCards } = buildPdfCards(pdfsIn || [], pageCards, catalog);
+
+  const faculty = parseFaculty(pages);
+  const contacts = parseContacts(pages, faculty);
+  const leadership = parseLeadership(pages, contacts);
+  const programs = parsePrograms(pages, faculty);
+  const departments = parseDepartments(pages, faculty, programs);
+  const fees = parseFees(pages);
+  const transport = parseTransport(pages);
+  const placements = parsePlacements(pages);
+  const hostel = parseHostel(pages);
+  const accreditation = parseAccreditation(pages);
+
+  const cards = [...pageCards, ...pdfCards];
+  const index = buildIndex(cards);
+  const docChunks = buildDocChunks(docs);
+  const docsIndex = buildDocIndex(docChunks);
+  const sitemap = buildSitemap(cards);
+
+  const entities = {
+    generatedAt: NOW,
+    faculty,
+    programs,
+    departments,
+    leadership,
+    contacts,
+    fees,
+    hostel,
+    transport,
+    placements,
+    accreditation,
+  };
+
+  writeJson(path.join(OUT, "pages.json"), pages);
+  writeJson(path.join(OUT, "cards.json"), cards);
+  writeJson(path.join(OUT, "docs.json"), { documents: docs, chunks: docsIndex.chunks, index: docsIndex });
+  writeJson(path.join(OUT, "entities.json"), entities);
+  writeJson(path.join(OUT, "index.json"), index);
+  fs.writeFileSync(path.join(OUT, "sitemap.txt"), sitemap + "\n");
+  writeJson(path.join(OUT, "pdf_catalog.json"), catalog);
+
+  const manifest = {
+    builtAt: NOW,
+    source,
+    pages: pages.length,
+    pdfsDownloaded: docs.filter((d) => !d.catalogOnly).length,
+    pdfsCatalogOnly: docs.filter((d) => d.catalogOnly).length,
+    pdfChunks: docsIndex.chunks.length,
+    cards: cards.length,
+    webpageCards: pageCards.length,
+    pdfCards: pdfCards.length,
+    thinPages: pages.filter((p) => p.thin).length,
+    emptyPdfs: docs.filter((d) => !d.text).length,
+    ocrPdfs: docs.filter((d) => d.ocr).length,
+    sitemapChars: sitemap.length,
+    sitemapTokensApprox: Math.round(sitemap.length / 4),
+    indexBytes: fs.statSync(path.join(OUT, "index.json")).size,
+    cardsBytes: fs.statSync(path.join(OUT, "cards.json")).size,
+    pagesBytes: fs.statSync(path.join(OUT, "pages.json")).size,
+    docsBytes: fs.statSync(path.join(OUT, "docs.json")).size,
+    faculty: faculty.length,
+    programs: programs.length,
+    departments: departments.length,
+    leadership: leadership.length,
+    contacts: contacts.length,
+    crawlFailures: failures.length,
+    excludedUrls: excluded.length,
+    coverage: {
+      pagesInCrawl: pagesIn.length,
+      pageDuplicates: pagesIn.length - pages.length,
+      failedHtml: failures.filter((f) => f.kind === "html").length,
+      failedPdfs: failures.filter((f) => f.kind === "pdf").length,
+      pdfCatalogUrls: catalog.length,
+    },
+  };
+  writeJson(path.join(OUT, "MANIFEST.json"), manifest);
+  console.log(JSON.stringify(manifest, null, 2));
+  if (manifest.faculty < 250) console.warn(`WARNING: only ${manifest.faculty} faculty parsed (expected ~336).`);
+  if (manifest.sitemapTokensApprox > 14000) console.warn(`WARNING: site map is ${manifest.sitemapTokensApprox} tokens (>10k target).`);
+}
+
+main();

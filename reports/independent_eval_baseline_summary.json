@@ -1,0 +1,157 @@
+{
+  "run": "baseline",
+  "only": "all",
+  "generatedAt": "2026-12-14T15:42:35.258Z",
+  "setSha256": "5e898c796b2352c364a1303dfcff49b05d16d5f5254beb3eb2b9e49e0ae72b7a",
+  "llmAvailableAtStart": true,
+  "geminiVarsLoaded": 3,
+  "sourceEnvFile": ".env",
+  "overall": {
+    "total": 166,
+    "correct": 119,
+    "rate": 0.7169
+  },
+  "core16": {
+    "total": 16,
+    "correct": 9,
+    "rate": 0.5625
+  },
+  "ind150": {
+    "total": 150,
+    "correct": 110,
+    "rate": 0.7333
+  },
+  "byCategory": {
+    "programs": {
+      "total": 15,
+      "correct": 15
+    },
+    "leadership": {
+      "total": 1,
+      "correct": 1
+    },
+    "faculty": {
+      "total": 26,
+      "correct": 13
+    },
+    "fees": {
+      "total": 15,
+      "correct": 8
+    },
+    "questionpaper": {
+      "total": 9,
+      "correct": 6
+    },
+    "admissions": {
+      "total": 12,
+      "correct": 10
+    },
+    "departments": {
+      "total": 10,
+      "correct": 8
+    },
+    "hostel": {
+      "total": 11,
+      "correct": 8
+    },
+    "transport": {
+      "total": 10,
+      "correct": 7
+    },
+    "placements": {
+      "total": 11,
+      "correct": 8
+    },
+    "exams": {
+      "total": 12,
+      "correct": 8
+    },
+    "syllabus": {
+      "total": 4,
+      "correct": 3
+    },
+    "library": {
+      "total": 3,
+      "correct": 3
+    },
+    "campus": {
+      "total": 5,
+      "correct": 5
+    },
+    "contact": {
+      "total": 8,
+      "correct": 8
+    },
+    "scholarships": {
+      "total": 8,
+      "correct": 5
+    },
+    "noanswer": {
+      "total": 6,
+      "correct": 3
+    }
+  },
+  "answerModes": {
+    "entity": 74,
+    "entity-llm": 24,
+    "llm": 67,
+    "clarify": 1
+  },
+  "fallbackEvents": 0,
+  "blankReplies": 0,
+  "lowConfidence": 1,
+  "latencyMsOverall": {
+    "p50": 1595,
+    "p95": 9433,
+    "max": 16690
+  },
+  "failures": [
+    "core-05",
+    "core-06",
+    "core-08",
+    "core-09",
+    "core-10",
+    "core-11",
+    "core-15",
+    "ind-016",
+    "ind-023",
+    "ind-030",
+    "ind-032",
+    "ind-034",
+    "ind-035",
+    "ind-036",
+    "ind-037",
+    "ind-038",
+    "ind-039",
+    "ind-042",
+    "ind-045",
+    "ind-048",
+    "ind-049",
+    "ind-055",
+    "ind-058",
+    "ind-064",
+    "ind-065",
+    "ind-068",
+    "ind-073",
+    "ind-075",
+    "ind-078",
+    "ind-082",
+    "ind-084",
+    "ind-087",
+    "ind-091",
+    "ind-095",
+    "ind-096",
+    "ind-099",
+    "ind-104",
+    "ind-107",
+    "ind-108",
+    "ind-110",
+    "ind-133",
+    "ind-134",
+    "ind-138",
+    "ind-140",
+    "ind-145",
+    "ind-148",
+    "ind-150"
+  ]
+}

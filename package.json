@@ -8,7 +8,17 @@
   },
   "scripts": {
     "dev": "netlify dev",
+    "dev:local": "node scripts/dev_server.js",
     "scrape": "python scraper/scrape.py",
+    "crawl": "python scraper/crawl.py",
+    "build:knowledge": "node scripts/build_knowledge.js",
+    "build:coverage": "node scripts/build_coverage_report.js",
+    "tests:generate": "node scripts/generate_tests.js",
+    "tests:run": "node scripts/run_generated_tests.js",
+    "sync:site": "python scraper/crawl.py --workers 8 && node scripts/build_knowledge.js && node scripts/build_coverage_report.js && node scripts/generate_tests.js",
+    "loadtest": "node scripts/load_test.js",
+    "mobile": "node scripts/mobile_check.js",
+    "failures": "node scripts/weekly_failures.js",
     "test": "node --test tests/node/*.test.js"
   },
   "dependencies": {

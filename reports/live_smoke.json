@@ -1,0 +1,272 @@
+{
+  "base": "https://aitam-chatbot-tekkali.netlify.app",
+  "generatedAt": "2026-12-14T16:41:55.936Z",
+  "homeStatus": 200,
+  "widgetStatus": 200,
+  "results": [
+    {
+      "id": "core-principal",
+      "q": "who is the principal",
+      "status": 200,
+      "ms": 1734,
+      "answerMode": "entity",
+      "confidence": 0.92,
+      "lowConfidence": false,
+      "replyLen": 141,
+      "blank": false,
+      "sources": [
+        "https://adityatekkali.edu.in/contact.php"
+      ],
+      "replyExcerpt": "PRINCIPAL: **A.S.Srinivasa Rao** — phone 94401 21465, email principal@adityatekkali.edu.in. Source: https://adityatekkali.edu.in/contact.php"
+    },
+    {
+      "id": "core-courses",
+      "q": "what courses are offered",
+      "status": 200,
+      "ms": 1236,
+      "answerMode": "entity",
+      "confidence": 0.86,
+      "lowConfidence": false,
+      "replyLen": 889,
+      "blank": false,
+      "sources": [
+        "https://adityatekkali.edu.in/programs.php",
+        "https://adityatekkali.edu.in/btech.php",
+        "https://adityatekkali.edu.in/mbastaff.php"
+      ],
+      "replyExcerpt": "AITAM programmes and intake: • B.Tech — Civil Engineering: 60 seats (4 years) • B.Tech — Electrical And Electronics Engineering: 120 seats (4 years) • B.Tech — Electronics & Communication Engineering: 300 seats (4 years) • B.Tech — Mechanical Engineering: 120 seats (4 years) • B.Tech — Computer Science and Engineering: 360 seats (4 years)"
+    },
+    {
+      "id": "core-branches",
+      "q": "btech branches",
+      "status": 200,
+      "ms": 831,
+      "answerMode": "entity",
+      "confidence": 0.86,
+      "lowConfidence": false,
+      "replyLen": 908,
+      "blank": false,
+      "sources": [
+        "https://adityatekkali.edu.in/programs.php",
+        "https://adityatekkali.edu.in/btech.php",
+        "https://adityatekkali.edu.in/mbastaff.php"
+      ],
+      "replyExcerpt": "AITAM programmes and intake: • B.Tech — Civil Engineering: 60 seats (4 years) • B.Tech — Electrical And Electronics Engineering: 120 seats (4 years) • B.Tech — Electronics & Communication Engineering: 300 seats (4 years) • B.Tech — Mechanical Engineering: 120 seats (4 years) • B.Tech — Computer Science and Engineering: 360 seats (4 years)"
+    },
+    {
+      "id": "core-faculty-ece",
+      "q": "ece faculty names",
+      "status": 200,
+      "ms": 1340,
+      "answerMode": "entity",
+      "confidence": 0.88,
+      "lowConfidence": false,
+      "replyLen": 893,
+      "blank": false,
+      "sources": [
+        "https://adityatekkali.edu.in/ecefaculty.php",
+        "https://adityatekkali.edu.in/faculty.php"
+      ],
+      "replyExcerpt": "ECE has **46 faculty members**; HOD: **Dr.V.Ashok Kumar**. • Dr.A.S.Srinivasa Rao — Professor / Principal • Dr.M.Jayamanmadha Rao — Professor & Chief Warden • Dr.V.Ashok Kumar — Professor & HOD • Dr.Bonula Rama Rao — Professor & Prof.IC(APSSDC) • Dr.D.Yugandhar — Professor & Associate Dean, • Dr.G. Sateesh Kumar — Professor & Dean(IIC) • "
+    },
+    {
+      "id": "core-hostel-fee",
+      "q": "hostel fee",
+      "status": 200,
+      "ms": 1456,
+      "answerMode": "entity",
+      "confidence": 0.82,
+      "lowConfidence": false,
+      "replyLen": 415,
+      "blank": false,
+      "sources": [
+        "https://adityatekkali.edu.in/hostels.php",
+        "https://adityatekkali.edu.in/collegefee.php"
+      ],
+      "replyExcerpt": "AITAM hostel fee: the published fee structure lists tuition fees by programme/category — it does not publish a separate hostel charge. The hostels page describes two boys' hostels and two girls' hostels with independent mess, internet, uninterrupted power/water and warden facilities. For the current hostel charges, contact AITAM office: 9"
+    },
+    {
+      "id": "core-mfcs-paper",
+      "q": "mfcs question paper",
+      "status": 200,
+      "ms": 7208,
+      "answerMode": "llm",
+      "confidence": 0.87,
+      "lowConfidence": false,
+      "replyLen": 455,
+      "blank": false,
+      "sources": [
+        "https://adityatekkali.edu.in/examcellpreviousquestionpapers.php",
+        "https://adityatekkali.edu.in/downloads/B.Tech II-II Mid & Quiz Time table 06-06-2014.pdf",
+        "https://adityatekkali.edu.in/downloads/Mid & Online Postponed.pdf"
+      ],
+      "replyExcerpt": "* Previous question papers are archived by branch, semester, and regulation on the college website. * Please specify your branch, semester, and regulation to find the exact MFCS question paper. * You can access past question papers directly through the Previous Question Papers page: [AITAM Previous Question Papers](https://adityatekkali.e"
+    },
+    {
+      "id": "core-cse-hod-tanglish",
+      "q": "cse hod evaru",
+      "status": 200,
+      "ms": 2221,
+      "answerMode": "entity-llm",
+      "confidence": 0.9,
+      "lowConfidence": false,
+      "replyLen": 210,
+      "blank": false,
+      "sources": [
+        "https://adityatekkali.edu.in/cse.php",
+        "https://adityatekkali.edu.in/csefaculty.php",
+        "https://adityatekkali.edu.in/contact.php"
+      ],
+      "replyExcerpt": "Namaste! AITAM CSE department HOD evaroo chuddam: * HOD peru: **Dr. Yegireddi Ramesh** (Professor & HOD) * Email: hod.cse@adityatekkali.edu.in * Phone: 98497 65747 Source: https://adityatekkali.edu.in/cse.php"
+    },
+    {
+      "id": "tanglish-courses",
+      "q": "mee college lo em courses unnayi",
+      "status": 200,
+      "ms": 3692,
+      "answerMode": "entity-llm",
+      "confidence": 0.86,
+      "lowConfidence": false,
+      "replyLen": 711,
+      "blank": false,
+      "sources": [
+        "https://adityatekkali.edu.in/programs.php",
+        "https://adityatekkali.edu.in/btech.php",
+        "https://adityatekkali.edu.in/mbastaff.php"
+      ],
+      "replyExcerpt": "Namaste! Manam college lo offer chestunna B.Tech mariyu M.Tech courses and seats details ikkada chudocchu: * **B.Tech Civil Engineering:** 60 seats (4 years) * **B.Tech EEE:** 120 seats (4 years) * **B.Tech ECE:** 300 seats (4 years) * **B.Tech Mechanical Engineering:** 120 seats (4 years) * **B.Tech CSE:** 360 seats (4 years) * **B.Tech "
+    },
+    {
+      "id": "tanglish-faculty-it",
+      "q": "IT department lo staff evaru",
+      "status": 200,
+      "ms": 1921,
+      "answerMode": "entity-llm",
+      "confidence": 0.88,
+      "lowConfidence": false,
+      "replyLen": 445,
+      "blank": false,
+      "sources": [
+        "https://adityatekkali.edu.in/itfaculty.php"
+      ],
+      "replyExcerpt": "Namaste! IT department lo total **24 faculty members** unnaru. Key staff details: • **HOD:** Dr Balaka Ramesh Naidu (Professor & HOD) • Dr.D.Bhattacharyya — Professor & Director(R & D) • Dr. B. Venkata Ramana — Prof & Dean(Academics) • Dr. G.Nageswara Rao — Professor • Dr.H.Swapna Rekha & Dr.P.Sudheer Kumar — Associate Professors • And in"
+    },
+    {
+      "id": "fees-category-b",
+      "q": "category B fee BTech",
+      "status": 200,
+      "ms": 1191,
+      "answerMode": "entity",
+      "confidence": 0.9,
+      "lowConfidence": false,
+      "replyLen": 267,
+      "blank": false,
+      "sources": [
+        "https://adityatekkali.edu.in/collegefee.php",
+        "https://adityatekkali.edu.in/Files/afrc.pdf",
+        "https://adityatekkali.edu.in/downloads/Hostel Fee Hike 02-06-2014.pdf"
+      ],
+      "replyExcerpt": "AITAM B-Category / management quota fees: • B.Tech (4 years): Management quota / B-Category: shown as \"INR (Upto)\" on the fee page — no fixed amount is published for this programme: A-category (Counselling) ₹79,600 Source: https://adityatekkali.edu.in/collegefee.php"
+    },
+    {
+      "id": "naac",
+      "q": "NAAC rating",
+      "status": 200,
+      "ms": 1234,
+      "answerMode": "entity",
+      "confidence": 0.86,
+      "lowConfidence": false,
+      "replyLen": 208,
+      "blank": false,
+      "sources": [
+        "https://adityatekkali.edu.in/about.php",
+        "https://adityatekkali.edu.in/naac.php"
+      ],
+      "replyExcerpt": "AITAM accreditation: • NAAC: accredited with grade **A+** (CGPA 3.30) in 2019. • AITAM is an autonomous institution (see the Autonomous section of the website). Source: https://adityatekkali.edu.in/about.php"
+    },
+    {
+      "id": "placements-package",
+      "q": "highest package",
+      "status": 200,
+      "ms": 720,
+      "answerMode": "entity",
+      "confidence": 0.84,
+      "lowConfidence": false,
+      "replyLen": 314,
+      "blank": false,
+      "sources": [
+        "https://adityatekkali.edu.in/",
+        "https://adityatekkali.edu.in/placements.php"
+      ],
+      "replyExcerpt": "AITAM placements: • 2026: 800+ students placed • Recruiters include Infosys, Wipro, TCS • Highest package highlighted by AITAM: 33 LPA (homepage highlights also show 15.6 LPA) • The Training & Placement Cell handles training, internships and campus recruitment. Source: https://adityatekkali.edu.in/placements.php"
+    },
+    {
+      "id": "transport-timings",
+      "q": "bus timmings",
+      "status": 200,
+      "ms": 675,
+      "answerMode": "entity",
+      "confidence": 0.84,
+      "lowConfidence": false,
+      "replyLen": 504,
+      "blank": false,
+      "sources": [
+        "https://adityatekkali.edu.in/transport.php",
+        "https://adityatekkali.edu.in/downloads/Transport 24-06-2014.pdf",
+        "https://adityatekkali.edu.in/autonomous/EEE%20M.Tech%20Sylabus%20AR%20-16.pdf"
+      ],
+      "replyExcerpt": "AITAM transport: • College buses cover: Srikakulam, Tekkali, Palasa, Amadalavalasa, Singupuram, Komanapalli, Pathapatnam, Rajam, Narasannapeta, Parlakimudi, Sompeta, Palakonda, Haripuram, Challapeta, Ranastalam, Nandigam. • Bus timings are not listed on the transport page — it lists routes, drivers/staff-incharge and contact numbers. For "
+    },
+    {
+      "id": "typo-fess",
+      "q": "1st year fess total",
+      "status": 200,
+      "ms": 767,
+      "answerMode": "entity",
+      "confidence": 0.9,
+      "lowConfidence": false,
+      "replyLen": 335,
+      "blank": false,
+      "sources": [
+        "https://adityatekkali.edu.in/collegefee.php",
+        "https://adityatekkali.edu.in/downloads/Hostel Fee Hike 02-06-2014.pdf",
+        "https://adityatekkali.edu.in/Files/afrc.pdf"
+      ],
+      "replyExcerpt": "AITAM fee structure: • B.Tech (4 years): A-category ₹79,600 • BBA (3 years): A-category ₹18,600 • BCA (3 years): A-category ₹18,600 • MBA (2 years): A-category ₹41,600: B-category ₹65,000 • MCA (2 years): A-category ₹35,000 • M.Tech (2 years): A-category ₹90,000: B-category ₹60,000 Source: https://adityatekkali.edu.in/collegefee.php"
+    },
+    {
+      "id": "nonsense-noanswer",
+      "q": "xyzzy nonsense qq",
+      "status": 200,
+      "ms": 13684,
+      "answerMode": "llm",
+      "confidence": 0.28,
+      "lowConfidence": true,
+      "replyLen": 274,
+      "blank": false,
+      "sources": [
+        "https://adityatekkali.edu.in/principalmessage.php",
+        "https://adityatekkali.edu.in/collegeinfrastructure.php",
+        "https://adityatekkali.edu.in/apssdc.php"
+      ],
+      "replyExcerpt": "I am the official AITAM website assistant. That information is not available on the college website. For further assistance, please contact admissions at 92466 57908 / 92466 57913 or email info@adityatekkali.edu.in. Source: https://adityatekkali.edu.in/principalmessage.php"
+    },
+    {
+      "id": "open-ended-human",
+      "q": "Tell me about studying CSE at AITAM for a student coming from Srikakulam district, in simple words",
+      "status": 200,
+      "ms": 9550,
+      "answerMode": "llm",
+      "confidence": 0.9,
+      "lowConfidence": false,
+      "replyLen": 648,
+      "blank": false,
+      "sources": [
+        "https://adityatekkali.edu.in/about.php",
+        "https://adityatekkali.edu.in/cse.php",
+        "https://adityatekkali.edu.in/cseachievements.php"
+      ],
+      "replyExcerpt": "* The Department of Computer Science & Engineering (CSE) at AITAM was established in 2001. * The approved intake for the B.Tech CSE program is 300 students for the academic year 2024-25. * The department is headed by Dr. Yegireddi Ramesh and includes 50 teaching faculty members. * Both B.Tech and M.Tech programs are approved by AICTE, the"
+    }
+  ]
+}

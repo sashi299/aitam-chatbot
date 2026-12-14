@@ -1,0 +1,26 @@
+{
+  "ok": true,
+  "checks": {
+    "launcherClicked": true,
+    "sent": true,
+    "replyContainsFee": true,
+    "overflow": {
+      "scrollW": 360,
+      "clientW": 360,
+      "bodyScrollW": 360
+    },
+    "noHorizontalOverflow": true,
+    "panel": {
+      "left": 0,
+      "right": 360,
+      "width": 360,
+      "top": 0,
+      "bottom": 800
+    },
+    "panelWithinViewport": true,
+    "feedbackButtons": 2
+  },
+  "replyExcerpt": "నమస్తే! 👋 I'm the AITAM Assistant. Ask me about admissions, fees, courses, hostels, placements or previous question papers. | What is the B.Tech CSE fee structure for 2026-27? | 06:51 PM | AITAM fee structure: | B.Tech (4 years): A-category ₹79,600 | Source: https://adityatekkali.edu.in/collegefee.php | Source: College Fee | Source: B.Tech Fee Structure | B.Tech Fee Structure PDF | What does B.Tec",
+  "pageErrors": [],
+  "screenshot": "C:\\Users\\hp\\Downloads\\Review chatbot files without wasting credits\\aitam-chatbot\\docs\\screenshots\\mobile-360.png"
+}

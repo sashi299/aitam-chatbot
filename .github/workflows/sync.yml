@@ -2,7 +2,7 @@ name: Sync AITAM Website Data
 
 on:
   schedule:
-    - cron: "0 */2 * * *"
+    - cron: "0 2 * * *"
   workflow_dispatch:
 
 permissions:
@@ -20,22 +20,36 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
       - name: Install scraper dependencies
-        run: pip install requests beautifulsoup4 pypdf
+        run: pip install requests beautifulsoup4 pypdf pymupdf
 
-      - name: Run AITAM scraper
-        run: python scraper/scrape.py
+      - name: Crawl AITAM site (sitemap + links + PDFs)
+        run: python scraper/crawl.py --workers 8 --max-pdfs 700 --no-ocr
 
-      - name: Commit and push updated knowledge base if changed
+      - name: Regenerate knowledge base, coverage report, generated tests
+        run: |
+          node scripts/build_knowledge.js
+          node scripts/build_coverage_report.js
+          node scripts/generate_tests.js
+
+      - name: Commit and push regenerated knowledge
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if git diff --quiet -- data/college_data.json && [ -z "$(git ls-files --others --exclude-standard -- data/college_data.json)" ]; then
-            echo "No changes in data/college_data.json"
+          git add data/kb data/crawl/pages.json data/crawl/pdfs.json \
+                  data/crawl/failures.json data/crawl/excluded.json data/crawl/manifest.json \
+                  data/college_data.json docs/coverage_report.md docs/coverage_report.json \
+                  tests/generated/questions.json
+          if git diff --cached --quiet; then
+            echo "No knowledge changes"
           else
-            git add data/college_data.json
-            git commit -m "chore(data): sync AITAM website data"
+            git commit -m "chore(kb): regenerate AITAM knowledge + coverage + tests"
             git push
           fi

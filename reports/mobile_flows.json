@@ -1,0 +1,73 @@
+{
+  "ok": true,
+  "geminiVarsLoaded": 3,
+  "flows": {
+    "faculty": {
+      "question": "ece faculty names",
+      "expectHit": true,
+      "replyExcerpt": "a V Muralidhar — Associate Professor | Dr. Lokeshraju Vysyaraju — Assoc Prof & Assoc Co-ord(IQAC) | Dr. Sirish Kumar Pagoti — Associate Professor | Dr.S.Uma Maheswara Rao — Assoc.Prof & Asst.HOD(P & H) | …and 30 more | Source: https://adityatekkali.edu.in/ece.php | Source: Aitam - ECE Faculty | Source: Faculty | Tekkali | Who are the faculty in ECE? | ECE faculty names list | Who is the HOD of ECE? | 10:32 PM | 👍 | 👎",
+      "noHorizontalOverflow": true,
+      "panel": {
+        "left": 0,
+        "right": 360,
+        "width": 360
+      },
+      "panelWithinViewport": true,
+      "screenshot": "C:\\Users\\hp\\Downloads\\Review chatbot files without wasting credits\\aitam-chatbot\\docs\\screenshots\\mobile-360-faculty.png"
+    },
+    "courses": {
+      "question": "what courses are offered",
+      "expectHit": true,
+      "replyExcerpt": "0 seats (4 years) | B.Tech — Artificial Intelligence and Machine Learning: 30 seats (4 years) | B.Tech — Data Science: 30 seats (4 years) | M.Tech — VLSI System Design: 12 seats (2 years) | Source: https://adityatekkali.edu.in/programs.php | Source: PROGRAMS | Source: U.G (B.Tech) Program | Source: MBA Staff | What programs are offered at AITAM? | B.Tech branches and intake | M.Tech specializations | 10:33 PM | 👍 | 👎",
+      "noHorizontalOverflow": true,
+      "panel": {
+        "left": 0,
+        "right": 360,
+        "width": 360
+      },
+      "panelWithinViewport": true,
+      "screenshot": "C:\\Users\\hp\\Downloads\\Review chatbot files without wasting credits\\aitam-chatbot\\docs\\screenshots\\mobile-360-courses.png"
+    },
+    "principal": {
+      "question": "who is the principal",
+      "expectHit": true,
+      "replyExcerpt": "e about admissions, fees, courses, hostels, placements or previous question papers. | who is the principal | 10:33 PM | PRINCIPAL: A.S.Srinivasa Rao — phone 94401 21465, email principal@adityatekkali.edu.in. | Source: https://adityatekkali.edu.in/contact.php | Source: Important Contacts | Who is the Principal of AITAM? | Principal Message name and contact | AITAM principal director chairman details | 10:33 PM | 👍 | 👎",
+      "noHorizontalOverflow": true,
+      "panel": {
+        "left": 0,
+        "right": 360,
+        "width": 360
+      },
+      "panelWithinViewport": true,
+      "screenshot": "C:\\Users\\hp\\Downloads\\Review chatbot files without wasting credits\\aitam-chatbot\\docs\\screenshots\\mobile-360-principal.png"
+    },
+    "exam-paper": {
+      "question": "mfcs question paper",
+      "expectHit": true,
+      "replyExcerpt": "d by branch, semester, and regulation on the Previous Question Papers page. | Please specify your branch, semester, and regulation to get the relevant document. | Source: https://adityatekkali.edu.in/examcellpreviousquestionpapers.php | Source: AITAM - Previous Question Papers | Source: AITAM - Examination Cell | Source: View | AITAM exam timetable | Latest exam circulars | Results and hall tickets | 10:33 PM | 👍 | 👎",
+      "noHorizontalOverflow": true,
+      "panel": {
+        "left": 0,
+        "right": 360,
+        "width": 360
+      },
+      "panelWithinViewport": true,
+      "screenshot": "C:\\Users\\hp\\Downloads\\Review chatbot files without wasting credits\\aitam-chatbot\\docs\\screenshots\\mobile-360-exam-paper.png"
+    },
+    "no-answer": {
+      "question": "xyzzy nonsense qq",
+      "expectHit": true,
+      "replyExcerpt": "estion papers. | xyzzy nonsense qq | 10:33 PM | I'm not sure how to help with that. Could you please specify what information you are looking for regarding AITAM college? | Source: Principal Message | Source: College Infrastructure | Admissions | Departments | Placements | Fee Structure | Who is the Principal of AITAM? | Principal Message name and contact | AITAM principal director chairman details | 10:33 PM | 👍 | 👎",
+      "noHorizontalOverflow": true,
+      "panel": {
+        "left": 0,
+        "right": 360,
+        "width": 360
+      },
+      "panelWithinViewport": true,
+      "screenshot": "C:\\Users\\hp\\Downloads\\Review chatbot files without wasting credits\\aitam-chatbot\\docs\\screenshots\\mobile-360-no-answer.png"
+    }
+  },
+  "launcherClicked": true,
+  "pageErrors": []
+}

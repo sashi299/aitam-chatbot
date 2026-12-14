@@ -1,0 +1,45 @@
+{
+  "generatedAt": "2026-12-14T17:03:45.767Z",
+  "geminiVarsLoaded": 3,
+  "port": 8899,
+  "levels": {
+    "10": {
+      "users": 10,
+      "success": 10,
+      "successRate": 1,
+      "fallback": 0,
+      "fallbackRate": 0,
+      "answerModes": {
+        "llm": 5,
+        "entity": 5
+      },
+      "latencyMs": {
+        "p50": 3116,
+        "p95": 6285,
+        "max": 6285
+      },
+      "statuses": {
+        "200": 10
+      }
+    },
+    "30": {
+      "users": 30,
+      "success": 30,
+      "successRate": 1,
+      "fallback": 0,
+      "fallbackRate": 0,
+      "answerModes": {
+        "llm": 15,
+        "entity": 15
+      },
+      "latencyMs": {
+        "p50": 92,
+        "p95": 3935,
+        "max": 3937
+      },
+      "statuses": {
+        "200": 30
+      }
+    }
+  }
+}

@@ -1,0 +1,330 @@
+// Answer pipeline: normalize -> deterministic entity -> page retrieval ->
+// optional LLM routing/answering -> extractive fallback. Never returns blank.
+
+const T = require("./text");
+const KB = require("./knowledge");
+const llm = require("./llm");
+
+const CACHE = new Map();
+const CACHE_TTL_MS = 15 * 60 * 1000;
+const CACHE_MAX = 400;
+const INFLIGHT = new Map();
+
+function cacheGet(key) {
+  const hit = CACHE.get(key);
+  if (!hit) return null;
+  if (Date.now() - hit.ts > CACHE_TTL_MS) {
+    CACHE.delete(key);
+    return null;
+  }
+  return hit.value;
+}
+
+function cacheSet(key, value) {
+  if (CACHE.size > CACHE_MAX) {
+    const oldest = [...CACHE.entries()].sort((a, b) => a[1].ts - b[1].ts).slice(0, 80);
+    for (const [k] of oldest) CACHE.delete(k);
+  }
+  CACHE.set(key, { ts: Date.now(), value });
+}
+
+function logTraffic(event) {
+  try {
+    const traffic = require("./traffic");
+    if (traffic && typeof traffic.logEvent === "function") traffic.logEvent(event);
+  } catch (_) {
+    // Traffic logging is optional; never break the chat path.
+  }
+}
+
+function combinedQuestion(messages, last) {
+  const users = messages.filter((m) => m.role === "user").map((m) => m.content);
+  const prev = users.length > 1 ? users[users.length - 2] : "";
+  const text = String(last.content || "");
+  if (prev && text.trim().split(/\s+/).length <= 4 && text.length < 40) {
+    return `${text} ${prev}`.trim();
+  }
+  if (prev && /^(yes|no|details|more|tell me more|explain|why|how)\b/i.test(text.trim())) {
+    return `${text} ${prev}`.trim();
+  }
+  return text;
+}
+
+function dedupeSources(sources, limit = 3) {
+  const out = [];
+  for (const s of sources || []) {
+    if (!s || !s.url) continue;
+    if (out.some((x) => x.url === s.url)) continue;
+    out.push({
+      id: s.id || "",
+      url: s.url,
+      title: s.title || s.url,
+      section: s.section || "",
+      summary: s.summary || "",
+    });
+    if (out.length >= limit) break;
+  }
+  return out;
+}
+
+function resultSources(results, limit = 3) {
+  return dedupeSources(
+    results.map((r) => ({
+      id: r.card.id,
+      url: r.card.url,
+      title: r.card.title,
+      section: r.card.section,
+      summary: r.card.summary,
+    })),
+    limit
+  );
+}
+
+function pageById(pages, id) {
+  return pages.get(id) || null;
+}
+
+function cleanBody(text, title) {
+  let t = String(text || "").replace(/\s+/g, " ").trim();
+  const ti = String(title || "").replace(/\s+/g, " ").trim();
+  if (ti && t.toLowerCase().startsWith(ti.toLowerCase())) t = t.slice(ti.length).trim();
+  t = t.replace(/^(Home\s+|Quick Links\s+|Aitam \| Tekkali\s+)+/i, "").trim();
+  return t;
+}
+
+function extractiveAnswer(nq, results, pages) {
+  const top = results[0];
+  if (!top) return null;
+  const card = top.card;
+  const page = pageById(pages, card.id);
+  const body = cleanBody((page && page.text) || "", card.title);
+  const tokens = new Set(T.lemmaTokens(nq.text || ""));
+  const sentences = body.match(/[^.!?\n]+[.!?]?/g) || [];
+  const scored = [];
+  for (const s of sentences) {
+    const line = s.replace(/\s+/g, " ").trim();
+    if (line.length < 25 || line.length > 260) continue;
+    const lt = new Set(T.lemmaTokens(line));
+    let hits = 0;
+    for (const t of tokens) if (lt.has(t)) hits += 1;
+    if (hits) scored.push({ line, hits });
+  }
+  scored.sort((a, b) => b.hits - a.hits);
+  const picked = [];
+  for (const s of scored) {
+    if (picked.some((p) => p.toLowerCase() === s.line.toLowerCase())) continue;
+    picked.push(s.line);
+    if (picked.length >= 4) break;
+  }
+  const intro = card.summary || (picked[0] || "").slice(0, 240);
+  const bullets = picked.filter((p) => p !== intro).slice(0, 4);
+  let reply = intro ? `${intro}` : "";
+  if (bullets.length) reply += `\n${bullets.map((b) => `• ${b.replace(/^\W+/, "")}`).join("\n")}`;
+  if (!reply) reply = `I found the relevant page “${card.title}”, but it has very little readable text.`;
+  reply += `\n\nSource: ${card.url}`;
+  return reply.trim();
+}
+
+function noDataAnswer(nq, entities) {
+  const c = KB.defaultContact(entities || {});
+  return (
+    `I could not find a clear answer to this on the AITAM website right now.\n` +
+    `• Try asking about admissions, fees, programmes, departments, faculty, hostel, transport, placements, exams or contact details.\n` +
+    `• ${c.text}\n\nSource: ${c.url}`
+  );
+}
+
+async function rewriteInLanguage(question, facts, lang) {
+  if (!llm.available()) return null;
+  try {
+    return await llm.answerWithContext(question, facts, lang);
+  } catch (_) {
+    return null;
+  }
+}
+
+async function runAnswer({ messages, extraContext = "" }) {
+  const last = messages[messages.length - 1];
+  const question = String(last.content || "").trim();
+  const queryText = combinedQuestion(messages, last);
+  const nq = T.normalizeQuery(queryText);
+  const lang = nq.language || "en";
+
+  const core = await KB.loadCore();
+  const entities = core ? core.entities : {};
+  const results = await KB.searchCards(nq, { k: 8, raw: queryText });
+  const pages = await KB.loadPages();
+
+  // 1. Deterministic entity answer (fast, exact, no key needed).
+  const ent = KB.resolveEntities(core, nq, queryText, pages);
+  if (ent) {
+    let reply = ent.reply;
+    let answerMode = "entity";
+    if (lang !== "en" && llm.available()) {
+      const facts =
+        `QUESTION: ${question}\nVERIFIED FACTS (answer only from these):\n${ent.reply}\n` +
+        `Official source URL: ${(ent.sources && ent.sources[0] && ent.sources[0].url) || ""}`;
+      const rewritten = await rewriteInLanguage(question, facts, lang);
+      if (rewritten) {
+        reply = rewritten;
+        answerMode = "entity-llm";
+      }
+    }
+    const entSection = ent.sources && ent.sources[0] ? ent.sources[0].section : "";
+    const extraSources = resultSources(results, 6).filter((s) => !entSection || !s.section || s.section === entSection);
+    const sources = dedupeSources([...(ent.sources || []), ...extraSources], 3);
+    return {
+      reply,
+      sources,
+      suggestions: KB.suggestionsFrom(results, nq, 3),
+      clarify: null,
+      confidence: ent.confidence || 0.85,
+      lowConfidence: false,
+      answerMode,
+      meta: { language: lang, entityType: ent.type, candidates: results.slice(0, 5).map((r) => r.card.id) },
+    };
+  }
+
+  // 2. Optional LLM router when the head of the ranking is ambiguous.
+  let routed = [];
+  const margin = results.length > 1 ? results[0].score - results[1].score : results[0] ? results[0].score : 0;
+  if (llm.available() && core && core.sitemap && results.length && margin < 0.12 && queryText.length > 12) {
+    try {
+      const route = await llm.routeWithSitemap(queryText, core.sitemap);
+      for (const id of route.ids || []) {
+        const card = core.byId.get(id);
+        if (card && !routed.some((r) => r.card.id === id)) routed.push({ card, score: 1.0, bm25: 1, cosine: 0, routed: true });
+      }
+      if (route.clarify && (!results.length || results[0].score < 0.35)) {
+        return {
+          reply: route.clarify.question,
+          sources: resultSources(results, 2),
+          suggestions: KB.suggestionsFrom(results, nq, 3),
+          clarify: { question: route.clarify.question, buttons: (route.clarify.buttons || []).slice(0, 8).map((b) => ({ label: b, value: b })) },
+          confidence: 0.3,
+          lowConfidence: true,
+          answerMode: "clarify",
+          meta: { language: lang, candidates: results.slice(0, 5).map((r) => r.card.id) },
+        };
+      }
+    } catch (_) {
+      // Router is optional.
+    }
+  }
+  const merged = [...routed, ...results.filter((r) => !routed.some((x) => x.card.id === r.card.id))];
+
+  // 3. No relevant page at all -> help + closest pages + contact (never a dead end).
+  if (!merged.length) {
+    const clarify = KB.clarifyFor(nq, merged);
+    const reply = noDataAnswer(nq, entities);
+    return {
+      reply: clarify ? `${clarify.question}\n\n${reply}` : reply,
+      sources: [],
+      suggestions: KB.suggestionsFrom([], nq, 3),
+      clarify: clarify || null,
+      confidence: 0.15,
+      lowConfidence: true,
+      answerMode: "no-data",
+      meta: { language: lang, candidates: [] },
+    };
+  }
+
+  // 4. LLM answer over full pages (1-4) + gated PDF chunks.
+  let reply = null;
+  let answerMode = "llm";
+  if (llm.available()) {
+    try {
+      const context = await KB.buildContext(nq, merged, { maxPages: 4, charBudget: 24000 });
+      const hist = messages.slice(-5, -1).map((m) => `${m.role === "user" ? "User" : "Assistant"}: ${m.content}`).join("\n");
+      const lead = [extraContext, hist ? `RECENT CONVERSATION:\n${hist}` : ""].filter(Boolean).join("\n\n---\n\n");
+      const fullContext = lead ? `${lead}\n\n---\n\n${context}` : context;
+      reply = await llm.answerWithContext(question, fullContext, lang);
+    } catch (err) {
+      // 429/503/timeout -> deterministic answer below, never an error bubble.
+      console.error("LLM answer failed:", String((err && err.message) || err).slice(0, 200));
+      reply = null;
+    }
+  }
+
+  let confidence = Math.min(0.9, Math.max(0.25, (merged[0].score || 0) * 0.85 + margin * 0.3));
+  if (!reply) {
+    reply = extractiveAnswer(nq, merged, pages) || noDataAnswer(nq, entities);
+    answerMode = "extractive";
+    confidence = Math.min(confidence, 0.45);
+  }
+
+  const clarify = !reply ? KB.clarifyFor(nq, merged) : KB.clarifyFor(nq, merged);
+  const lowConfidence = confidence < 0.35;
+
+  return {
+    reply: reply.trim(),
+    sources: resultSources(merged, 3),
+    suggestions: KB.suggestionsFrom(merged, nq, 3),
+    clarify: clarify || null,
+    confidence: Number(confidence.toFixed(2)),
+    lowConfidence,
+    answerMode,
+    meta: {
+      language: lang,
+      candidates: merged.slice(0, 5).map((r) => r.card.id),
+      topScore: merged[0] ? Number((merged[0].score || 0).toFixed(3)) : 0,
+    },
+  };
+}
+
+/**
+ * Public entry point. Caches and dedupes identical questions.
+ */
+async function answer({ messages, extraContext = "" }) {
+  const last = messages[messages.length - 1];
+  const question = String((last && last.content) || "").trim();
+  const nq = T.normalizeQuery(question);
+  const key = `${nq.language}|${nq.normalized}|${question.toLowerCase().slice(0, 120)}`;
+  const cached = cacheGet(key);
+  if (cached) return { ...cached, meta: { ...cached.meta, cached: true } };
+  if (INFLIGHT.has(key)) return INFLIGHT.get(key);
+
+  const job = (async () => {
+    try {
+      return await runAnswer({ messages, extraContext });
+    } catch (err) {
+      console.error("Pipeline error:", String((err && err.message) || err).slice(0, 300));
+      const fb = {
+        reply:
+          "I hit a temporary problem answering that. Please try again, or contact AITAM admissions at 92466 57908 / 92466 57913.\n\nSource: https://adityatekkali.edu.in/contact.php",
+        sources: [],
+        suggestions: ["What programmes does AITAM offer?", "What is the fee structure?", "Where is AITAM?"],
+        clarify: null,
+        confidence: 0.1,
+        lowConfidence: true,
+        answerMode: "error-fallback",
+        meta: { language: nq.language },
+      };
+      return fb;
+    }
+  })();
+
+  INFLIGHT.set(key, job);
+  try {
+    const result = await job;
+    if (result && result.reply) cacheSet(key, result);
+    logTraffic({
+      kind: "chat",
+      question,
+      normalized: nq.normalized,
+      language: nq.language,
+      reply: result.reply,
+      answerMode: result.answerMode,
+      confidence: result.confidence,
+      lowConfidence: result.lowConfidence,
+      sourceIds: (result.sources || []).map((s) => s.id).filter(Boolean),
+      sourceUrls: (result.sources || []).map((s) => s.url).filter(Boolean),
+      clarify: result.clarify ? result.clarify.question : "",
+    });
+    return result;
+  } finally {
+    INFLIGHT.delete(key);
+  }
+}
+
+module.exports = { answer, combinedQuestion };

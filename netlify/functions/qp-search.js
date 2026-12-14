@@ -1,6 +1,5 @@
 const { hasDatabase, query } = require("./lib/db");
 const { extractQpFilters, searchQuestionPapers, hydratePapersWithSignedUrls, searchQuickLinks } = require("./lib/qp-search");
-const { hasStaticCatalogue, searchStaticPhotoMatch } = require("./lib/static-catalogue");
 
 const MAX_PHOTO_BODY = 6 * 1024 * 1024;
 
@@ -95,11 +94,7 @@ exports.handler = async (event) => {
         return {
           statusCode: 200,
           headers,
-          body: JSON.stringify({
-            configured: hasDatabase() || hasStaticCatalogue(),
-            count: links.length,
-            quickLinks: links,
-          }),
+          body: JSON.stringify({ configured: hasDatabase(), count: links.length, quickLinks: links }),
         };
       }
 
@@ -134,17 +129,14 @@ exports.handler = async (event) => {
       const mimeType = /^image\/(png|jpeg|jpg|webp)$/i.test(body.mimeType || "") ? body.mimeType : "image/jpeg";
       const extracted = await extractPhotoMetadata(body.imageBase64, mimeType);
       if (!hasDatabase()) {
-        const staticRes = searchStaticPhotoMatch(extracted, 6);
         return {
           statusCode: 200,
           headers,
           body: JSON.stringify({
-            configured: staticRes.configured,
+            configured: false,
             extracted,
-            papers: staticRes.papers || [],
-            note: staticRes.papers && staticRes.papers.length
-              ? "Matched against the verified AITAM static catalogue."
-              : "No matching archived question paper was found in the verified AITAM catalogue.",
+            papers: [],
+            note: "PostgreSQL database is not yet configured; showing OCR identification only.",
           }),
         };
       }
@@ -179,16 +171,6 @@ exports.handler = async (event) => {
 
       // Require meaningful confidence or multi-signal overlap to avoid false exact-match claims
       const matched = await hydratePapersWithSignedUrls(rowsRes.rows, "photo_match");
-      if (!matched.length) {
-        const staticRes = searchStaticPhotoMatch(extracted, 6);
-        if (staticRes.papers && staticRes.papers.length) {
-          return {
-            statusCode: 200,
-            headers,
-            body: JSON.stringify({ configured: true, extracted, papers: staticRes.papers, source: "static" }),
-          };
-        }
-      }
       return {
         statusCode: 200,
         headers,

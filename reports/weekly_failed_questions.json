@@ -1,0 +1,45 @@
+{
+  "generatedAt": "2026-12-14T13:21:58.327Z",
+  "windowDays": 7,
+  "windowLabel": "last 7 days",
+  "criteria": [
+    "thumbs_down",
+    "low_confidence",
+    "no_source"
+  ],
+  "eventsRead": 4133,
+  "totalGroups": 2,
+  "showing": 2,
+  "questions": [
+    {
+      "question": "CSE faculty names list",
+      "normalizedQuestion": "cse faculty names list",
+      "count": 9,
+      "downvotes": 0,
+      "lowConfidence": 1,
+      "noSource": 1,
+      "failures": 2,
+      "lastSeen": "2026-12-14T13:19:08.041Z",
+      "sampleReply": "I hit a temporary problem answering that. Please try again, or contact AITAM admissions at 92466 57908 / 92466 57913.\n\nSource: https://adityatekkali.edu.in/contact.php",
+      "sourceIds": [
+        "web:csefaculty",
+        "web:cseachievements",
+        "web:mcafaculty"
+      ]
+    },
+    {
+      "question": "How many faculty members are in CSE?",
+      "normalizedQuestion": "how many faculty members are in cse",
+      "count": 2,
+      "downvotes": 0,
+      "lowConfidence": 1,
+      "noSource": 1,
+      "failures": 2,
+      "lastSeen": "2026-12-14T12:57:22.505Z",
+      "sampleReply": "I hit a temporary problem answering that. Please try again, or contact AITAM admissions at 92466 57908 / 92466 57913.\n\nSource: https://adityatekkali.edu.in/contact.php",
+      "sourceIds": [
+        "web:csefaculty"
+      ]
+    }
+  ]
+}

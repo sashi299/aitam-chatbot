@@ -1,0 +1,52 @@
+{
+  "startedAt": "2026-12-14T13:20:07.532Z",
+  "finishedAt": "2026-12-14T13:20:08.174Z",
+  "baseUrl": "http://127.0.0.1:8888/.netlify/functions/chat",
+  "config": {
+    "users": 30,
+    "workers": 30,
+    "requests": 120,
+    "timeoutMs": 30000
+  },
+  "durationMs": 641,
+  "throughputRps": 187.2,
+  "totalRequests": 120,
+  "statusCounts": {
+    "200": 120
+  },
+  "errorCount": 0,
+  "errorRatePct": 0,
+  "blankReplies": 0,
+  "slowOver10s": 0,
+  "latencyMs": {
+    "min": 13.5,
+    "avg": 151.7,
+    "p50": 18.5,
+    "p95": 557,
+    "max": 560
+  },
+  "pass": true,
+  "thresholds": {
+    "maxErrorRatePct": 2,
+    "blankRepliesAllowed": 0,
+    "maxP95Ms": 12000
+  },
+  "questions": [
+    "What is the B.Tech CSE fee structure for 2026-27?",
+    "Show me the AR-25 CSE Data Science syllabus.",
+    "When is the next semester exam timetable released?",
+    "What is the hostel fee for an AC room in the boys hostel?",
+    "Which bus routes run from Srikakulam to AITAM?",
+    "What are the placement packages for CSE students?",
+    "How do I get admission through EAPCET counselling?",
+    "కళాశాల ఫీజు ఎంత?",
+    "ప్లేస్మెంట్ వివరాలు చెప్పండి",
+    "పరీక్షల టైమ్ టేబుల్ ఎప్పుడు వస్తుంది?",
+    "CSE fee entha undi?",
+    "Hostel lo AC room fee entha?",
+    "Exam timetable eppudu vastundi?",
+    "Show previous question papers for the ADS subject.",
+    "What is the contact number of the AITAM admissions office?"
+  ],
+  "failures": []
+}

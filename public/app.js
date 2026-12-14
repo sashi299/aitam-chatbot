@@ -45,7 +45,7 @@ document.addEventListener("DOMContentLoaded", function () {
         var data = await r.json();
         if (!r.ok) throw new Error(data.error || "Search failed");
         if (!data.configured) {
-          renderResults([], "The verified AITAM archive is not available yet. Please try again after the next scheduled sync.");
+          renderResults([], "PostgreSQL/R2 index is awaiting cloud configuration. Once enabled, original question paper images and PDFs will appear here.");
           return;
         }
         var papers = data.papers || [];
@@ -100,36 +100,18 @@ document.addEventListener("DOMContentLoaded", function () {
     });
   }
 
-  // Hydrate Quick Links dynamically, MERGING with the links already rendered
-  // in index.html. The static page list is never discarded: API links are
-  // appended only when their destination is not already present.
+  // Hydrate Quick Links dynamically from PostgreSQL when available
   fetch("/.netlify/functions/qp-search?mode=quicklinks")
     .then(function (r) { return r.ok ? r.json() : null; })
     .then(function (data) {
       if (!data || !data.configured || !data.quickLinks || !data.quickLinks.length) return;
       var grid = document.getElementById("quick-links-grid");
       if (!grid) return;
-      function normKey(raw) {
-        try {
-          var u = new URL(raw, window.location.href);
-          return (u.hostname + u.pathname + u.search).toLowerCase().replace(/\/+$/, "");
-        } catch (e) {
-          return String(raw || "").toLowerCase().replace(/\/+$/, "");
-        }
-      }
-      var seen = {};
-      grid.querySelectorAll("a[href]").forEach(function (a) {
-        seen[normKey(a.getAttribute("href"))] = true;
-      });
-      data.quickLinks.forEach(function (ql) {
-        var dest = ql.destination_url || ql.final_url;
-        if (!dest) return;
-        var key = normKey(dest);
-        if (seen[key]) return;
-        seen[key] = true;
+      grid.innerHTML = "";
+      data.quickLinks.slice(0, 24).forEach(function (ql) {
         var a = document.createElement("a");
         a.className = "ql-item";
-        a.href = dest;
+        a.href = ql.destination_url;
         a.target = "_blank";
         a.rel = "noopener noreferrer";
         var st = document.createElement("strong");
