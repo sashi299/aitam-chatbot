@@ -3,22 +3,27 @@
   "functions": {
     "api/chat.js": {
       "maxDuration": 60,
+      "regions": ["bom1"],
       "includeFiles": "data/kb/**\ndata/catalogue.json"
     },
     "api/qp-search.js": {
       "maxDuration": 60,
+      "regions": ["bom1"],
       "includeFiles": "data/kb/**\ndata/catalogue.json"
     },
     "api/feedback.js": {
       "maxDuration": 30,
+      "regions": ["bom1"],
       "includeFiles": "data/kb/**\ndata/catalogue.json"
     },
     "api/admin-docs.js": {
       "maxDuration": 60,
+      "regions": ["bom1"],
       "includeFiles": "data/kb/**\ndata/catalogue.json"
     },
     "api/health.js": {
       "maxDuration": 60,
+      "regions": ["bom1"],
       "includeFiles": "data/kb/**\ndata/catalogue.json"
     }
   }

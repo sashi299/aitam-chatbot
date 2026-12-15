@@ -1007,6 +1007,16 @@
       });
   }
 
+  // Transient network failures (stale pooled connection reset by a proxy/
+  // campus NAT, flaky mobile route) are retried once automatically: the
+  // chat request is read-only, and a fresh connection almost always
+  // succeeds where the reused one was reset before reaching the server.
+  // Aborts (the 30s overall timeout) are never retried.
+  function isRetryableNetworkError(err) {
+    if (!err || err.name === "AbortError") return false;
+    return err.name === "TypeError" || /failed to fetch|networkerror|load failed|network request failed/i.test(String(err.message || err));
+  }
+
   // Works on both hosts: configured data-api first, then the Vercel route,
   // then the Netlify route (falls through only on 404).
   function chatFetch(options) {
@@ -1014,13 +1024,24 @@
     [API, "/api/chat", "/.netlify/functions/chat"].forEach(function (u) {
       if (u && candidates.indexOf(u) === -1) candidates.push(u);
     });
-    function attempt(i) {
-      return fetch(candidates[i], options).then(function (res) {
-        if (res.status === 404 && i < candidates.length - 1) return attempt(i + 1);
-        return res;
-      });
+    function attempt(i, retried) {
+      return fetch(candidates[i], options)
+        .then(function (res) {
+          if (res.status === 404 && i < candidates.length - 1) return attempt(i + 1, false);
+          return res;
+        })
+        .catch(function (err) {
+          if (!retried && isRetryableNetworkError(err) && !(options.signal && options.signal.aborted)) {
+            return new Promise(function (resolve) {
+              setTimeout(resolve, 350);
+            }).then(function () {
+              return attempt(i, true);
+            });
+          }
+          throw err;
+        });
     }
-    return attempt(0);
+    return attempt(0, false);
   }
 
   function clearRetries() {

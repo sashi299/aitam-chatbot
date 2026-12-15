@@ -396,6 +396,22 @@ test("widget keeps the full API listing so Show-more can reveal beyond the first
   assert.match(src, /Show more papers/, "renderPapers must keep the incremental reveal");
 });
 
+test("widget automatically retries a transient network failure once, but never an abort", () => {
+  const fs = require("fs");
+  const path = require("path");
+  const src = fs.readFileSync(path.join(__dirname, "../../public/widget.js"), "utf8");
+  const start = src.indexOf("function isRetryableNetworkError");
+  const end = src.indexOf("function clearRetries", start);
+  assert.ok(start > 0 && end > start, "network-retry helpers not found");
+  const block = src.slice(start, end);
+  assert.match(block, /err\.name === "TypeError"/, "fetch network errors surface as TypeError and must be retryable");
+  assert.match(block, /err\.name === "AbortError"/, "aborts (overall timeout) must not be retried");
+  assert.match(block, /attempt\(i, true\)/, "chatFetch must retry the same candidate once after a network error");
+  const vercel = JSON.parse(fs.readFileSync(path.join(__dirname, "../../vercel.json"), "utf8"));
+  assert.deepEqual(vercel.functions["api/chat.js"].regions, ["bom1"], "chat function must run near Indian students (bom1), not iad1");
+  assert.deepEqual(vercel.functions["api/health.js"].regions, ["bom1"]);
+});
+
 test("database path falls back to the catalogue when no DATABASE_URL is configured", async () => {
   const saved = process.env.DATABASE_URL;
   delete process.env.DATABASE_URL;
