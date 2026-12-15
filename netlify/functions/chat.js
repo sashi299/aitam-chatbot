@@ -1101,6 +1101,33 @@ exports.handler = async (event) => {
               meta: { subject: subjectCodeDirect.subject },
             };
       } else if (
+        syllabusDirectReply &&
+        !/\b(?:question\s*)?papers?\b/i.test(last.content) &&
+        T.normalizeQuery(last.content).language === "en"
+      ) {
+        // English syllabus/subject-list asks with a verified deterministic
+        // reply (verbatim course rows parsed from the official syllabus
+        // document) answer directly: routing them through the LLM first
+        // burned the full LLM budget on the slowest cases (observed live:
+        // 18s for "all 4 years CSE syllabus") before falling back to this
+        // exact reply. Telugu/Tanglish asks keep the LLM path so the
+        // answer can be rendered in the student's language, with this
+        // reply as the grounded fallback. Compound paper+syllabus asks
+        // keep the pipeline so neither half is dropped.
+        const sylBranch = filters && filters.branch ? String(filters.branch).toUpperCase() : "";
+        result = {
+          reply: syllabusDirectReply,
+          sources: syllabusSources || [],
+          suggestions: sylBranch
+            ? [`Who is the HOD of ${sylBranch}?`, `${sylBranch} faculty`, `${sylBranch} question papers`]
+            : [],
+          clarify: null,
+          confidence: 0.8,
+          lowConfidence: false,
+          answerMode: "syllabus-direct",
+          meta: {},
+        };
+      } else if (
         papers.length &&
         papers[0].matchType !== "catalog" &&
         !syllabusDirectReply &&

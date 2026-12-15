@@ -355,6 +355,34 @@ test("chat handler answers joined-word listing deterministically with real paper
   }
 });
 
+test("chat handler answers English all-years syllabus asks with the deterministic subject list", async () => {
+  const savedDb = process.env.DATABASE_URL;
+  const savedKeys = {};
+  for (const k of ["LLM_API_KEY", "GEMINI_API_KEY", "GEMINI_API_KEY_2", "GROQ_API_KEY", "OPENAI_API_KEY"]) {
+    savedKeys[k] = process.env[k];
+    delete process.env[k];
+  }
+  delete process.env.DATABASE_URL;
+  try {
+    const { handler } = require("../../netlify/functions/chat");
+    const res = await handler({
+      httpMethod: "POST",
+      headers: { origin: "https://aitam-chatbot.vercel.app", "content-type": "application/json", "x-forwarded-for": "203.0.113.209" },
+      body: JSON.stringify({ messages: [{ role: "user", content: "all 4 years CSE syllabus" }] }),
+    });
+    const body = JSON.parse(res.body);
+    assert.equal(body.answerMode, "syllabus-direct", `expected deterministic syllabus reply, got ${body.answerMode}: ${body.reply}`);
+    assert.match(body.reply, /\b\d{2}[A-Z]{2,4}\d{3}/, "direct reply must list real course codes");
+    assert.ok((body.sources || []).length > 0, "syllabus-direct must cite the syllabus document(s)");
+    assert.ok(!(body.sources || []).some((s) => /github\.io|githubusercontent/.test(s.url)));
+  } finally {
+    if (savedDb !== undefined) process.env.DATABASE_URL = savedDb;
+    for (const [k, v] of Object.entries(savedKeys)) {
+      if (v !== undefined) process.env[k] = v;
+    }
+  }
+});
+
 test("widget keeps the full API listing so Show-more can reveal beyond the first six", () => {
   const fs = require("fs");
   const path = require("path");
