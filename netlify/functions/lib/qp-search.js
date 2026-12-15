@@ -904,12 +904,14 @@ async function buildExamContext(text = "", prevText = "") {
       // window — observed live as client fetch failures at ~19-26s on
       // broad listings that answer in <1s when warm). On deadline expiry
       // we fall through to the static catalogue below, which is a complete
-      // verified mirror of the same papers.
+      // verified mirror of the same papers. 6s is generous for a warm DB
+      // (broad listings answer in <1s) and keeps cold-instance TTFB
+      // comfortably inside the edge window.
       const dbAttempt = searchQuestionPapers(filters, filters.subject || filters.subjectCode ? 20 : 60);
       dbAttempt.catch(() => {});
       const qp = await Promise.race([
         dbAttempt,
-        new Promise((_, rej) => setTimeout(() => rej(new Error("qp db deadline")), 9000)),
+        new Promise((_, rej) => setTimeout(() => rej(new Error("qp db deadline")), 6000)),
       ]);
       const papers = qp.papers || [];
       if (papers.length) {
@@ -1085,7 +1087,7 @@ async function buildSubjectCodeContext(text = "", prevText = "") {
       dbAttempt.catch(() => {});
       const r = await Promise.race([
         dbAttempt,
-        new Promise((_, rej) => setTimeout(() => rej(new Error("qp db deadline")), 9000)),
+        new Promise((_, rej) => setTimeout(() => rej(new Error("qp db deadline")), 6000)),
       ]);
       papers = (r && r.papers) || [];
     } catch (_) {}
