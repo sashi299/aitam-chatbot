@@ -97,13 +97,19 @@ function loadCore() {
     let index = null;
     let entities = {};
     let sitemap = "";
-    const snapCards = parseSnapshot(await loadSnapshot("cards"));
-    const snapIndex = parseSnapshot(await loadSnapshot("index"));
+    const [snapCardsText, snapIndexText, snapEntitiesText, snapSitemap] = await Promise.all([
+      loadSnapshot("cards"),
+      loadSnapshot("index"),
+      loadSnapshot("entities"),
+      loadSnapshot("sitemap"),
+    ]);
+    const snapCards = parseSnapshot(snapCardsText);
+    const snapIndex = parseSnapshot(snapIndexText);
     if (snapCards && snapIndex) {
       cards = snapCards;
       index = snapIndex;
-      entities = parseSnapshot(await loadSnapshot("entities")) || {};
-      sitemap = (await loadSnapshot("sitemap")) || "";
+      entities = parseSnapshot(snapEntitiesText) || {};
+      sitemap = snapSitemap || "";
     } else {
       const cardsPath = findFile("cards.json");
       const indexPath = findFile("index.json");
