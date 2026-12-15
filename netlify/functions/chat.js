@@ -249,6 +249,24 @@ function buildPapersReply(papers, filters = {}, totals = null) {
   return parts.join("\n");
 }
 
+// A pure paper listing ("csd 2-1 papers", "DBMS old papers") is fully
+// answered by the verified catalogue rows: routing it through the LLM only
+// adds seconds of latency and risks the model re-labelling common papers,
+// collapsing distinct exam sessions or printing asset-host URLs as sources.
+// Compound questions (teacher + papers, syllabus units, fees, ...) keep the
+// full pipeline.
+function isPurePaperListing(text) {
+  const t = String(text || "");
+  if (!/\b(?:question\s*)?papers?\b/i.test(t) && !isQuestionPaperQuery(t)) return false;
+  if (
+    /\b(syllabi|syllabus|curriculum|units?|teach\w*|teachers?|faculty|hod|principal|fees?|hostel|placements?|admissions?|eligib\w+|timetables?|library|transport|notifications?)\b/i.test(t)
+  ) {
+    return false;
+  }
+  if (/\b(who|email|phone|contact)\b/i.test(t) && !/\bpapers?\b/i.test(t)) return false;
+  return true;
+}
+
 function paperFollowUps(filters = {}) {
   const branch = filters.branch ? String(filters.branch).toUpperCase() : "";
   const out = [];
@@ -1021,6 +1039,24 @@ exports.handler = async (event) => {
               answerMode: "subject-code",
               meta: { subject: subjectCodeDirect.subject },
             };
+      } else if (
+        papers.length &&
+        papers[0].matchType !== "catalog" &&
+        !syllabusDirectReply &&
+        !syllabusSources &&
+        isPurePaperListing(last.content)
+      ) {
+        // Deterministic verified listing — no LLM call (see isPurePaperListing).
+        result = {
+          reply: buildPapersReply(papers, filters || {}, paperTotals),
+          sources: paperSources(papers),
+          suggestions: paperFollowUps(filters || {}),
+          clarify: null,
+          confidence: 0.85,
+          lowConfidence: false,
+          answerMode: "papers-direct",
+          meta: {},
+        };
       } else {
         result = await pipelineAnswer({ messages, extraContext });
       }

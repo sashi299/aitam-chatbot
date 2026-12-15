@@ -104,6 +104,42 @@ test("static search: broad listing reports a unique total and paginates", () => 
   assert.equal(new Set(ids).size, ids.length, "no duplicate document in one page");
 });
 
+test("chat handler answers pure paper listings deterministically (no LLM relabelling)", async () => {
+  const savedDb = process.env.DATABASE_URL;
+  const savedKeys = {};
+  for (const k of ["LLM_API_KEY", "GEMINI_API_KEY", "GEMINI_API_KEY_2", "GROQ_API_KEY", "OPENAI_API_KEY"]) {
+    savedKeys[k] = process.env[k];
+    delete process.env[k];
+  }
+  delete process.env.DATABASE_URL;
+  try {
+    const { handler } = require("../../netlify/functions/chat");
+    const ask = async (content, ip) => {
+      const res = await handler({
+        httpMethod: "POST",
+        headers: { origin: "https://aitam-chatbot.vercel.app", "content-type": "application/json", "x-forwarded-for": ip },
+        body: JSON.stringify({ messages: [{ role: "user", content }] }),
+      });
+      return JSON.parse(res.body);
+    };
+    const csd = await ask("csd 2-1 papers", "203.0.113.201");
+    assert.equal(csd.answerMode, "papers-direct");
+    assert.match(csd.reply, /Common to all branches/);
+    assert.doesNotMatch(csd.reply, /Exact branch match/);
+    assert.ok(csd.papersAllCommon || csd.papers.every((p) => p.scope === "common"));
+    assert.ok(!(csd.sources || []).some((s) => /github\.io|githubusercontent/.test(s.url)), "sources must not cite the asset host");
+    // "all subjects question papers" is a paper listing, not a syllabus clarify.
+    const allSubjects = await ask("CSD 2-1 all subjects question papers", "203.0.113.202");
+    assert.equal(allSubjects.answerMode, "papers-direct");
+    assert.ok(allSubjects.papers.length > 0);
+  } finally {
+    if (savedDb !== undefined) process.env.DATABASE_URL = savedDb;
+    for (const [k, v] of Object.entries(savedKeys)) {
+      if (v !== undefined) process.env[k] = v;
+    }
+  }
+});
+
 test("database path falls back to the catalogue when no DATABASE_URL is configured", async () => {
   const saved = process.env.DATABASE_URL;
   delete process.env.DATABASE_URL;
