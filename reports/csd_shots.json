@@ -1,0 +1,22 @@
+{
+  "steps": {
+    "desktop_launcher": true,
+    "csd_paper_cards": 3,
+    "csd_common_labelled": true,
+    "csd_badges": [
+      "Common to all branches",
+      "Common to all branches",
+      "Common to all branches"
+    ],
+    "csd-2-1-common-only-desktop.png": 113667,
+    "mobile_launcher": true,
+    "mobile_cse_cards_initial": 6,
+    "mobile_show_more_present": true,
+    "mobile_show_more_clicked": "Show more papers (24 more)",
+    "mobile_cse_cards_after_more": 12,
+    "mobile_no_overflow": true,
+    "cse-2-1-papers-360.png": 92910
+  },
+  "pageErrors": [],
+  "ok": true
+}

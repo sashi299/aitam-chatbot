@@ -14,6 +14,57 @@ this report's Phase 1 numbers. Nothing below hides that remainder.
 
 ---
 
+## Production repair release — 2026-12-16 (question-paper accuracy, DB sync, attribution)
+
+### Deployment
+- Production URL: https://aitam-chatbot.vercel.app/ (existing Vercel project `aitam-chatbot`, production target; previous deployments retained by Vercel for rollback)
+- Final deployed commit: `727968c658d766336140c2834b7d9d81eb777241` (repair sequence: `04eac25` scope/provenance/sync/health → `5916ac8` deterministic paper listings → `727968c` widget listing fix)
+- Final deployment ID: `dpl_57NPveaeifV239MgP39BetLzB98p` (`aitam-chatbot-eu5irsgxf-…`, created 2026-12-16 01:01 IST, Ready)
+- Health verification (2026-12-15T19:31:50Z): `GET /api/health` → `status: ok`, deployment commit matches `727968c…`, environment `production`; KB loader `postgres`, `dbDown:false`, `fresh:true`; QP source `postgres`; database configured+reachable; `warnings: []`. No credentials exposed (counts/versions/timestamps only).
+
+### `csd 2-1 papers` — root cause and verified behaviour
+- Reproduced live before the fix: three Python Programming (23EST206) rows all labelled `matchType: exact`, branch `ALL`, GitHub Pages URLs presented as sources, slow LLM-shaped replies.
+- Catalogue truth (audited, not assumed): **0 CSD-exclusive II-I papers exist**; only **3 branch-`ALL` II-I papers** (23EST206, three distinct exam sessions: 2025-26 Nov 2025, 2025-26 Mar 2026, 2024-25 Jan 2025). No records were invented.
+- Fixed generally (no CSD/Python hardcoding): per-row scope (`exact`/`multi`/`common`/`other`), identity dedupe (subject + branch set + academic year + exam type/date + page count + filename; different sessions stay separate), ordering exact→shared→common, branch filter never relaxed, total-unique counts with client-side "Show more" pagination (backend cap 60, widget reveals 6 at a time).
+- Live result now: `CSD • II-I — 3 unique question papers indexed`, all under **Common to all branches**, with the honest sentence that no CSD-exclusive paper is indexed yet for that slot. `CSE 2-1 papers` → 36 unique (3 exact / 30 shared / 3 common); `CSM 2-1` → 28 (9/16/3); `ECE 2-1` → 34 (28/3/3); `AR25 CSD` → 3 common. No unrelated branches, no duplicate documents, no common paper labelled exact.
+- Pure paper listings bypass the LLM entirely (`papers-direct`): verified rows are answered deterministically. Compound asks (teacher+paper, syllabus units, fees…) still use the full pipeline.
+- Widget bug found by screenshot test and fixed: `normalizePapers` truncated API results to 6 cards before the Show-more control existed, hiding broad listings. Verified in the production UI: CSE 2-1 mobile shows 6 cards → "Show more papers (24 more)" → 12 visible, no horizontal overflow at 360px.
+
+### Source attribution
+- Distinct fields everywhere (catalogue → DB columns → API → cards): `officialSourcePageUrl` (AITAM exams archive), `officialSourcePdfUrl` (when available; `null` otherwise — never invented), `assetPdfUrl` (archived PDF copy behind Open PDF), `pageImageUrls`, `thumbnailUrls`.
+- The GitHub Pages asset host is never presented as the official college source (`githubSources: 0` in every live critical-query response's `sources`). Cards show one **Open PDF** action, actual scanned page previews belonging to that record, and a separate **Official: AITAM source** link. Sample PDFs verified by HTTP 200 `application/pdf` (e.g. the 23EST206 and 23CST202 archived copies).
+- DB provenance coverage after migration: `official_pages=1667/1667`, `asset_pdfs=1667/1667`.
+
+### Database synchronisation
+- `scripts/verify_sync.js` → `ok:true, problems:[]` (content-hash + count parity, not just connectivity):
+  - KB: 2,298 documents, 11,500 chunks, 355 pages, 2,653 cards, 332 faculty, 11 entities, 11 snapshots; source built `2026-12-15T02:41:35.172Z`, DB synced `2026-12-15T19:03:09.952Z`.
+  - QP: 1,667 documents, 46 archives, 2,874 pages, 4 duplicate rows marked; catalogue generated `2026-12-14T16:53:54Z`, DB synced `2026-12-15T18:36:31.466Z`.
+  - Versioned rows recorded in `dataset_sync_state` (`kb`/`qp`); reloads are transactional truncate-and-reload — readers never see a half-loaded dataset.
+- Workflows now close the old gaps: `ingest-qp.yml` audits the catalogue, runs `migrate_db.js --apply`, then `verify_sync.js --qp` (fails visibly when `DATABASE_URL` is absent); `sync.yml` runs `migrate_kb_to_db.js` + `verify_sync.js --kb` after the crawl/rebuild; new `sync-db.yml` is the manual recovery path (dataset choice, concurrency-guarded).
+- Runtime remains DB-first with bundled-file fallback; the health endpoint reports loader (`postgres` vs `bundled-files`), `dbDown`, freshness and any fallback warning.
+
+### Data quality (repeatable audit: `scripts/audit_catalogue.js` → `docs/data_quality_report.{json,md}`)
+- 1,667 papers, 46 archives, 2,874 rendered pages, 0 missing official pages / asset PDFs / page images, 0 asset-host mislabels.
+- Duplicates: 127 duplicate page-spans already resolved at build + 27 cross-archive SHA duplicates producing 0 rows; **4 true metadata-identical duplicate rows** (`23CSE322`, `23CST208`, `22MBA4015`, `22MBA4016`) are marked `is_duplicate` in Postgres, collapsed by runtime dedupe, and removed by the new metadata-identity dedupe in `worker/build_catalogue.py` at the next catalogue build. Until that build runs, the audit honestly reports `FAIL` for those 4 rows (no other problems).
+- Different exam sessions of the same subject are preserved as separate documents (verified by tests and by the three distinct 23EST206 sessions above).
+
+### Testing (all run for this release; nothing claimed unrun)
+- Unit: `npm test` → **40/40 pass** (incl. new paper-scope suite + handler-level deterministic-listing and widget-pagination regression tests).
+- Local probes (dev server, DB connected): universal **78/78**, acceptance **61/61**, messy **190/190**, faculty **1139/1139**.
+- Production critical-20 (`reports/live_critical20.json`, run against the `5916ac8` API build; `727968c` changed only the static widget): all 20 correct — papers grouped/labelled as above with AITAM-only sources; `dr.b.kirankumar` → Dr. Boddepalli Kiran Kumar (A5AIML00T20); Telugu `కిరణ్ కుమార్` → honest name clarification listing candidates incl. him; `all 4 years CSE syllabus` → full subject lists; branch-less paper asks → one-question branch clarification.
+- Latency (measured, live critical-20, n=20): **p50 1113 ms, p95 12309 ms, max 12309 ms**. Paper listings: 0.8–1.6 s warm (first cold call 4.9 s). The p95 tail is the cold-instance all-years syllabus load and LLM entity replies (8.5 s eligibility), not paper search. Targets were not reported as results.
+- Browser (Playwright, genuine production captures in `docs/screenshots/`): `csd-2-1-common-only-desktop.png` (3 “Common to all branches” cards, previews, Open PDF, Official AITAM source), `cse-2-1-papers-360.png` (Show-more verified), `question-papers-desktop.png`, `paper-viewer-desktop.png`, `syllabus-all-years-desktop.png`, `eligibility-tanglish-desktop.png`, `general-courses-tanglish-desktop.png`; no page errors in the CSD/mobile run, no 360px horizontal overflow.
+- Pre-fix live evidence preserved in `reports/live_predeploy_critical20.json` (old behaviour) vs `reports/live_critical20.json` (fixed behaviour).
+
+### Known limitations / required follow-ups (actual, not hidden)
+1. **Local full ingestion still running** (started 2026-12-15 21:02; checkpoint `pdfs.json` 1,595 records at 22:03, large-PDF downloads still active at 2026-12-16 01:01). The deployed KB/QP above are the last fully verified synced versions. When ingestion finishes: rebuild KB → rebuild catalogue (removes the 4 duplicate rows) → `migrate_kb_to_db.js` + `migrate_db.js --apply` → `verify_sync.js` → redeploy → amend this section.
+2. **GitHub Actions secret**: the sync workflows require a `DATABASE_URL` Actions secret and fail visibly without it. Repository owner must add/confirm it under Settings → Secrets and variables → Actions (never paste the value into chat). Not yet verified from this environment.
+3. **Rotate the Neon database password**: it was pasted into a chat in an earlier session; treat it as exposed. Update Vercel env, local `.env` and the Actions secret after rotating.
+4. Telugu OCR is RapidOCR-grade and RAR extraction is limited without `unrar`/`7z` (recorded in Phase 1 limits below).
+5. Cold-instance syllabus loads can take several seconds (75 MB docs snapshot); warm deterministic lookups measured 0.3–2.3 s locally.
+
+---
+
 ## Phase 0 — Baseline (measured before changes)
 
 Artifact: `reports/baseline_audit.md` / `.json` (script `scripts/baseline_audit.js`).
