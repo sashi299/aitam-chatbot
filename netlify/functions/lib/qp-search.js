@@ -277,7 +277,7 @@ async function hydratePapersWithSignedUrls(rows, matchType = "exact") {
   return out;
 }
 
-function buildFilterWhere(f, { relaxYear = false, relaxReg = false } = {}) {
+function buildFilterWhere(f, { relaxYear = false, relaxReg = false, relaxStudentYear = false, relaxSemester = false } = {}) {
   const conds = ["d.is_deleted = false", "d.is_duplicate = false", "d.doc_kind = 'question_paper'"];
   const params = [];
   const push = (val) => {
@@ -303,10 +303,10 @@ function buildFilterWhere(f, { relaxYear = false, relaxReg = false } = {}) {
   if (!relaxReg && f.regulation && f.regulation !== "unknown") {
     conds.push(`upper(d.regulation) = upper(${push(f.regulation)})`);
   }
-  if (f.studentYear && f.studentYear !== "unknown") {
+  if (!relaxStudentYear && f.studentYear && f.studentYear !== "unknown") {
     conds.push(`upper(d.student_year) = upper(${push(f.studentYear)})`);
   }
-  if (f.semester && f.semester !== "unknown") {
+  if (!relaxSemester && f.semester && f.semester !== "unknown") {
     conds.push(`upper(d.semester) = upper(${push(f.semester)})`);
   }
   if (f.examType && f.examType !== "unknown") {
@@ -319,10 +319,32 @@ function buildFilterWhere(f, { relaxYear = false, relaxReg = false } = {}) {
   let subjectExpr = "";
   const expanded = expandSubjectTerms(f.subject);
   if (expanded) {
-    const p = push(expanded);
-    const pLike = push(`%${f.subject}%`);
-    conds.push(`(d.search_vector @@ websearch_to_tsquery('english', ${p}) or coalesce(d.subject_name,'') ilike ${pLike} or d.ocr_text ilike ${pLike})`);
-    subjectExpr = `ts_rank(d.search_vector, websearch_to_tsquery('english', ${p}))`;
+    // Subject matching without the acronym trap: the expanded tsquery
+    // ("dbms database management systems") ANDed never matches a vector
+    // carrying only the long name (no "dbms" token), which made Postgres
+    // return zero rows for acronym queries. Match instead: the raw phrase
+    // (ilike / tsquery), the expanded tsquery, or ALL synonym-expansion
+    // tokens together (so "management" alone cannot pull in unrelated
+    // Managerial Economics papers).
+    const hay = `(coalesce(d.subject_name,'') || ' ' || coalesce(d.title,'') || ' ' || coalesce(d.original_filename,'') || ' ' || coalesce(d.subject_code,''))`;
+    const parts = [];
+    if (String(f.subject).trim().length > 2) {
+      const pPhrase = push(`%${f.subject}%`);
+      parts.push(`${hay} ilike ${pPhrase}`);
+      parts.push(`d.search_vector @@ websearch_to_tsquery('english', ${push(f.subject)})`);
+    }
+    parts.push(`d.search_vector @@ websearch_to_tsquery('english', ${push(expanded)})`);
+    const rawWords = new Set(String(f.subject).toLowerCase().split(/\s+/).filter(Boolean));
+    const synonymTokens = expanded
+      .split(/\s+/)
+      .filter(Boolean)
+      .filter((t) => t.length > 2 && !rawWords.has(t));
+    if (synonymTokens.length) {
+      const andClauses = synonymTokens.map((t) => `${hay} ilike ${push(`%${t}%`)}`);
+      parts.push(`(${andClauses.join(" and ")})`);
+    }
+    conds.push(`(${parts.join(" or ")})`);
+    subjectExpr = `ts_rank(d.search_vector, websearch_to_tsquery('english', ${push(expanded)}))`;
   }
 
   return { whereSql: conds.join(" and "), params, subjectExpr };
@@ -370,9 +392,23 @@ async function searchQuestionPapers(rawFilters = {}, limit = 8) {
     return { configured: true, exactCount: papers.length, alternativeCount: 0, papers };
   }
 
-  // Fallback alternatives only when user requested specific year/regulation and exact match wasn't found
-  if (f.academicYear || f.regulation) {
+  // Fallback alternatives only when user requested specific dimensions and
+  // exact match wasn't found. Stage A relaxes year/regulation (same slot);
+  // stage B also relaxes the year/semester slot (e.g. DBMS papers exist at
+  // III-I but not III-II) so the student gets labelled alternatives instead
+  // of a dead-end "not indexed yet".
+  const wantsYear = Boolean(f.academicYear || f.regulation);
+  const wantsSlot = Boolean(f.studentYear || f.semester);
+  if (wantsYear || wantsSlot) {
     rows = await runSearch({ relaxYear: true, relaxReg: Boolean(f.regulation) });
+    if (!rows.length && wantsSlot) {
+      rows = await runSearch({
+        relaxYear: true,
+        relaxReg: true,
+        relaxStudentYear: true,
+        relaxSemester: true,
+      });
+    }
     if (rows.length > 0) {
       const papers = await hydratePapersWithSignedUrls(rows, "alternative");
       return { configured: true, exactCount: 0, alternativeCount: papers.length, papers };
@@ -577,9 +613,13 @@ async function buildExamContext(text = "", prevText = "") {
     try {
       const qp = await searchQuestionPapers(filters, 6);
       const papers = qp.papers || [];
-      return { extraContext: paperContext(papers, filters, qp.exactCount, qp.alternativeCount), papers, filters };
+      if (papers.length) {
+        return { extraContext: paperContext(papers, filters, qp.exactCount, qp.alternativeCount), papers, filters };
+      }
+      // DB miss (exact + alternatives): fall through to the static
+      // catalogue below instead of dead-ending with an empty context.
     } catch (_) {
-      return { extraContext: paperContext([], filters, 0, 0), papers: [], filters };
+      // DB error: fall through to the static catalogue below.
     }
   }
   // Static question-paper catalogue (data/catalogue.json, ~1.6k papers with
