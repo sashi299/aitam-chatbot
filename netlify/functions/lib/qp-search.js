@@ -34,7 +34,7 @@ const QP_NEGATIVE_RE =
   /\b(research\s*papers?|papers?\s*(?:presentation|publication|publishing|submission|presenting)|newspaper|wall\s*paper)\b/i;
 
 function isQuestionPaperQuery(text) {
-  const t = String(text || "");
+  const t = splitJoinedQpTokens(String(text || ""));
   if (QP_INTENT_RE.test(t)) return true;
   // Bare "paper(s)" in a short student message is a question-paper request
   // ("Maths paper kavali", "All Python papers") unless it clearly means a
@@ -49,7 +49,7 @@ function isQuestionPaperQuery(text) {
  * Syllabus/subject-list and general-info queries are excluded.
  */
 function looksLikeQpShorthand(text = "") {
-  const t = String(text || "").trim();
+  const t = splitJoinedQpTokens(String(text || "")).trim();
   if (!t || t.length > 60) return false;
   if (/\b(syllabus|syllabi|curriculum|subjects?)\b/i.test(t)) return false;
   if (
@@ -119,7 +119,98 @@ function normalizeBranchMentions(input = "") {
   return t;
 }
 
+/**
+ * Split joined student tokens that glue a search dimension to a word:
+ * "csd2-1papers" -> "csd 2-1 papers", "dbmspapers" -> "dbms papers",
+ * "cse23cst208papers" -> "cse 23cst208 papers". Without this, word-boundary
+ * regexes miss the branch, the slot and even the word "papers", and the ask
+ * falls through to generic retrieval (observed live: an unrelated extractive
+ * reply with zero papers). Splits are conservative:
+ * - intact subject codes (23CST208), regulations (AR23) and ordinals (3rd)
+ *   are never split;
+ * - a trailing "paper(s)" is split only when the prefix carries a digit or
+ *   is a known subject token (so "newspaper"/"wallpaper" stay intact);
+ * - a branch-code prefix splits only before a digit or a known subject
+ *   token (so "civilization" is not mangled into branch CIVIL);
+ * - remaining letter<->digit boundaries split ("2024dbms" -> "2024 dbms").
+ * Telugu-script tokens carry no ASCII letter/digit transitions and pass
+ * through untouched.
+ */
+const JOINED_BRANCH_PREFIX_RE = /^(csd|cse|csc|csm|aiml|ece|eee|mech|civil|mba|mca|bba|bca)(.+)$/i;
+
+function isIntactJoinedPart(part) {
+  return (
+    /^\d{2}[a-z]{2,4}\d{3}[a-z]?$/i.test(part) || // subject code
+    /^ar\d{2}$/i.test(part) || // regulation
+    /^\d+(?:st|nd|rd|th)$/i.test(part) || // ordinal
+    /^[ivx]+$/i.test(part) // roman numeral slot
+  );
+}
+
+function splitJoinedQpToken(token, vocab) {
+  const m = String(token || "").match(/^([^a-z0-9-]*)([a-z0-9][a-z0-9-]*)([^a-z0-9-]*)$/i);
+  if (!m || !/[a-z]/i.test(m[2])) return token;
+  const [, head, core, tail] = m;
+  if (isIntactJoinedPart(core)) return token;
+  let parts = [core];
+  for (let pass = 0; pass < 3; pass++) {
+    const next = [];
+    let changed = false;
+    for (const part of parts) {
+      if (isIntactJoinedPart(part) || !/[a-z]/i.test(part)) {
+        next.push(part);
+        continue;
+      }
+      // Trailing paper-word glue.
+      const pm = part.match(/^(.{2,}?)(papers?)$/i);
+      if (pm && !/^(news|wall|research)$/i.test(pm[1])) {
+        const pre = pm[1].toLowerCase();
+        if (/\d/.test(pre) || vocab.has(pre)) {
+          next.push(pm[1], pm[2]);
+          changed = true;
+          continue;
+        }
+      }
+      // Branch-code prefix glued to a digit or a known subject token.
+      const bm = part.match(JOINED_BRANCH_PREFIX_RE);
+      if (bm) {
+        const rest = bm[2];
+        if (/^[0-9]/.test(rest) || vocab.has(rest.toLowerCase())) {
+          next.push(bm[1], rest);
+          changed = true;
+          continue;
+        }
+      }
+      // Letter<->digit boundaries.
+      if (/[a-z]\d|\d[a-z]/i.test(part)) {
+        const split = part.replace(/([a-z])(\d)/gi, "$1 $2").replace(/(\d)([a-z])/gi, "$1 $2");
+        if (split !== part) {
+          next.push(...split.split(" "));
+          changed = true;
+          continue;
+        }
+      }
+      next.push(part);
+    }
+    parts = next;
+    if (!changed) break;
+  }
+  return head + parts.join(" ") + tail;
+}
+
+function splitJoinedQpTokens(text) {
+  const t = String(text || "");
+  if (!/[a-z]/i.test(t)) return t;
+  const vocab = subjectVocab();
+  return t
+    .split(/(\s+)/)
+    .map((chunk) => (/^\s+$/.test(chunk) || !chunk ? chunk : splitJoinedQpToken(chunk, vocab)))
+    .join("");
+}
+
 function extractQpFilters(text = "", prevText = "") {
+  text = splitJoinedQpTokens(text);
+  prevText = splitJoinedQpTokens(prevText);
   const combined = `${text} ${prevText}`.trim();
   const filters = {
     programme: "",
@@ -1053,6 +1144,7 @@ module.exports = {
   buildQpClarificationIfNeeded,
   qpIntentForContext,
   isQpFollowUp,
+  splitJoinedQpTokens,
   canonicalSubjectText,
   buildSubjectCodeContext,
   expandSubjectTerms,

@@ -308,6 +308,53 @@ test("chat handler: typo listing and dimension-only follow-up are papers-direct"
   }
 });
 
+test("joined-word paper asks split into branch/slot/subject dimensions", async () => {
+  const { splitJoinedQpTokens } = require("../../netlify/functions/lib/qp-search");
+  assert.equal(splitJoinedQpTokens("csd2-1papers"), "csd 2-1 papers");
+  assert.equal(splitJoinedQpTokens("dbmspapers"), "dbms papers");
+  assert.equal(splitJoinedQpTokens("cse23cst208papers"), "cse 23cst208 papers");
+  assert.equal(splitJoinedQpTokens("newspaper"), "newspaper");
+  assert.equal(splitJoinedQpTokens("civilization syllabus"), "civilization syllabus");
+  assert.equal(isQuestionPaperQuery("csd2-1papers"), true);
+  assert.equal(isQuestionPaperQuery("newspaper"), false);
+  const f = extractQpFilters("csd2-1papers", "");
+  assert.equal(f.branch, "CSD");
+  assert.equal(f.studentYear, "II");
+  assert.equal(f.semester, "I");
+  assert.equal(f.subject, "");
+  const code = extractQpFilters("cse23cst208papers", "");
+  assert.equal(code.subjectCode, "23CST208");
+  const civ = extractQpFilters("civilization syllabus", "");
+  assert.equal(civ.branch, "", "civilization must not become branch CIVIL");
+});
+
+test("chat handler answers joined-word listing deterministically with real papers", async () => {
+  const savedDb = process.env.DATABASE_URL;
+  const savedKeys = {};
+  for (const k of ["LLM_API_KEY", "GEMINI_API_KEY", "GEMINI_API_KEY_2", "GROQ_API_KEY", "OPENAI_API_KEY"]) {
+    savedKeys[k] = process.env[k];
+    delete process.env[k];
+  }
+  delete process.env.DATABASE_URL;
+  try {
+    const { handler } = require("../../netlify/functions/chat");
+    const res = await handler({
+      httpMethod: "POST",
+      headers: { origin: "https://aitam-chatbot.vercel.app", "content-type": "application/json", "x-forwarded-for": "203.0.113.208" },
+      body: JSON.stringify({ messages: [{ role: "user", content: "csd2-1papers" }] }),
+    });
+    const body = JSON.parse(res.body);
+    assert.equal(body.answerMode, "papers-direct", `joined ask must list papers deterministically, got ${body.answerMode}: ${body.reply}`);
+    assert.equal(body.papers.length, 3);
+    assert.ok(body.papers.every((p) => p.scope === "common"));
+  } finally {
+    if (savedDb !== undefined) process.env.DATABASE_URL = savedDb;
+    for (const [k, v] of Object.entries(savedKeys)) {
+      if (v !== undefined) process.env[k] = v;
+    }
+  }
+});
+
 test("widget keeps the full API listing so Show-more can reveal beyond the first six", () => {
   const fs = require("fs");
   const path = require("path");
