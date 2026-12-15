@@ -204,6 +204,45 @@ function classifyFailure(f) {
   };
 }
 
+const SUPPORTED_FILE_EXTS = new Set([".pdf", ".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx", ".csv", ".txt", ".zip", ".rar", ".7z", ".jpg", ".jpeg", ".png", ".gif", ".bmp", ".tif", ".tiff", ".webp"]);
+
+function fileExtOf(url) {
+  const clean = String(url || "").split("#")[0].split("?")[0].toLowerCase();
+  const m = clean.match(/\.([a-z0-9]+)$/);
+  return m ? "." + m[1] : "";
+}
+
+function normalizeFile(p) {
+  p = p || {};
+  const rawText = String(p.text || "");
+  return {
+    url: oneLine(p.url),
+    title: oneLine(p.title) || basenameTitle(String(p.url || "").split("#")[0]),
+    kind: oneLine(p.kind) || fileExtOf(p.url).slice(1) || "file",
+    textChars: oneLine(rawText).length,
+    bytes: num(p.bytes) === null ? null : int(p.bytes),
+    extractor: oneLine(p.extractor),
+    ocr: Boolean(p.ocr),
+    needsOcr: Boolean(p.needsOcr),
+    skipped: Boolean(p.skipped),
+    skipReason: oneLine(p.skipReason),
+    failed: Boolean(p.failed),
+    error: oneLine(p.error),
+    hash: oneLine(p.hash),
+    sourceParent: oneLine(p.sourceParent || p.parentUrl),
+    archivePath: oneLine(p.archivePath),
+    metadata: p.metadata && typeof p.metadata === "object" ? p.metadata : {},
+  };
+}
+
+function fileStatus(rec) {
+  if (rec.failed) return "failed";
+  if (rec.skipped) return "skipped";
+  if (rec.textChars === 0) return rec.ocr ? "failed" : "OCR-needed";
+  if (rec.textChars < 80) return rec.needsOcr || !rec.ocr ? "OCR-needed" : "text";
+  return "indexed";
+}
+
 function pdfStatus(rec) {
   if (rec.catalogOnly) return "catalog-only";
   if (rec.textChars === 0) return rec.ocr ? "failed" : "OCR-needed";
@@ -215,6 +254,7 @@ function pdfStatus(rec) {
 
 const crawlPagesRaw = readJson("data/crawl/pages.json", null);
 const crawlPdfsRaw = readJson("data/crawl/pdfs.json", null);
+const crawlFilesRaw = readJson("data/crawl/files.json", []);
 const failuresRaw = readJson("data/crawl/failures.json", []);
 const excludedRaw = readJson("data/crawl/excluded.json", []);
 const crawlManifestRaw = readJson("data/crawl/manifest.json", null);
@@ -369,10 +409,53 @@ const pdfChars = pdfRecords.reduce((n, p) => n + p.textChars, 0);
 const pdfPages = pdfRecords.reduce((n, p) => n + (num(p.pages) || 0), 0);
 const pdfBytesKnown = pdfRecords.some((p) => p.bytes !== null && p.bytes !== undefined);
 const pdfPagesKnown = pdfRecords.some((p) => p.pages !== null && p.pages !== undefined);
-const PDF_CHAR_CAP = 100000; // scraper/scrape.py + scraper/crawl.py default MAX_PDF_CHARS
+const PDF_CHAR_CAP = 2000000; // scraper/crawl.py MAX_PDF_CHARS default (Phase 1 streaming extractor)
 const pdfTruncated = pdfRecords.filter(
   (p) => !p.catalogOnly && (p.rawChars === PDF_CHAR_CAP || p.textChars === PDF_CHAR_CAP),
 );
+
+/* ---------------- generic file metrics ---------------- */
+
+const fileRecords = [];
+const seenFile = new Set();
+if (!legacyMode && Array.isArray(crawlFilesRaw)) {
+  for (const raw of crawlFilesRaw) {
+    if (!raw || !raw.url) continue;
+    const rec = normalizeFile(raw);
+    if (seenFile.has(rec.url)) continue;
+    seenFile.add(rec.url);
+    rec.statusLabel = fileStatus(rec);
+    fileRecords.push(rec);
+  }
+}
+fileRecords.sort((a, b) => (a.url < b.url ? -1 : a.url > b.url ? 1 : 0));
+const fileRecordUrls = new Set(fileRecords.map((p) => p.url));
+const failedFileUrls = new Set(failures.filter((f) => f.kind !== "html" && f.kind !== "pdf").map((f) => f.url));
+// Supported files still only present in the pre-Phase-1 excluded list (or
+// failed fetches) are the honest remainder: discovered, not yet indexed.
+const fileRemainder = [];
+for (const e of excluded) {
+  const u = oneLine(e.url);
+  if (!u || fileRecordUrls.has(u) || failedFileUrls.has(u)) continue;
+  if (SUPPORTED_FILE_EXTS.has(fileExtOf(u)) && !fileExtOf(u).match(/^\.pdf$/)) {
+    fileRemainder.push({ url: u, reason: oneLine(e.reason) || "excluded before generic-file ingestion; not yet ingested" });
+  }
+}
+for (const f of failures) {
+  if (f.kind === "html" || f.kind === "pdf") continue;
+  if (fileRecordUrls.has(f.url)) continue;
+  fileRemainder.push({ url: f.url, reason: `failed (${f.status}; ${f.reason}) ${f.detail}`.trim() });
+}
+fileRemainder.sort((a, b) => (a.url < b.url ? -1 : a.url > b.url ? 1 : 0));
+const discoveredFileUrls = new Set([...fileRecordUrls, ...failedFileUrls, ...fileRemainder.map((r) => r.url)]);
+const filesIndexed = fileRecords.filter((p) => p.statusLabel === "indexed").length;
+const filesSkipped = fileRecords.filter((p) => p.statusLabel === "skipped").length;
+const filesText = fileRecords.filter((p) => p.textChars >= 80).length;
+const filesOcrNeeded = fileRecords.filter((p) => p.statusLabel === "OCR-needed").length;
+const filesFailedRecords = fileRecords.filter((p) => p.statusLabel === "failed").length;
+const filesByKind = {};
+for (const p of fileRecords) filesByKind[p.kind] = (filesByKind[p.kind] || 0) + 1;
+const fileChars = fileRecords.reduce((n, p) => n + p.textChars, 0);
 
 /* ---------------- content-loss audit ---------------- */
 
@@ -598,6 +681,8 @@ const manifestCounts = !legacyMode
       pdfNeedsOcr: num(manifest.pdfNeedsOcr),
       pdfOcred: num(manifest.pdfOcred),
       pdfFailed: num(manifest.pdfFailed),
+      filesIndexed: num(manifest.filesIndexed),
+      filesFailed: num(manifest.filesFailed),
       pagesInCrawl: num(manifest.coverage && manifest.coverage.pagesInCrawl),
       pdfCatalogUrls: num(manifest.coverage && manifest.coverage.pdfCatalogUrls),
       generatedAt: oneLine(manifest.generatedAt),
@@ -648,7 +733,7 @@ if (pdfNeedsOcr) {
 }
 if (pdfTruncated.length) {
   gapsRemaining.push({
-    area: "PDFs capped at 100,000 extracted chars",
+    area: "PDFs capped at the extraction char cap",
     count: pdfTruncated.length,
     detail: "Text beyond the scraper's MAX_PDF_CHARS cap is absent from the knowledge base.",
   });
@@ -658,6 +743,27 @@ if (catalogOnlyUrls.length) {
     area: "Catalog-only PDFs",
     count: catalogOnlyUrls.length,
     detail: "Linked PDFs were discovered but never downloaded or extracted.",
+  });
+}
+if (fileRemainder.length) {
+  gapsRemaining.push({
+    area: "Generic files not yet ingested",
+    count: fileRemainder.length,
+    detail: "Supported Office/archive/image files discovered before generic ingestion (or failed fetches) with no file record; each is listed in section 3b / JSON files.remainder with its exact reason.",
+  });
+}
+if (filesSkipped) {
+  gapsRemaining.push({
+    area: "Generic files skipped by safety/policy caps",
+    count: filesSkipped,
+    detail: "Archive members or images rejected by traversal/size/ratio/depth/pixel caps or recorded as decorative; exact per-file reason in section 3b / JSON files.all.",
+  });
+}
+if (filesOcrNeeded) {
+  gapsRemaining.push({
+    area: "Generic files needing OCR",
+    count: filesOcrNeeded,
+    detail: "Images/documents whose extracted text is under 80 chars; OCR did not recover enough text (see section 3b).",
   });
 }
 if (tableTextMissingPages.length) {
@@ -730,7 +836,8 @@ push("");
 push(`- **Sitemap URLs found:** ${legacyMode ? "not available (legacy fallback)" : fmt(sitemapUrlCount)}${!legacyMode && manifestCounts && manifestCounts.pdfCatalogUrls !== null ? `; PDF URLs in catalog: ${fmt(manifestCounts.pdfCatalogUrls)}` : ""}`);
 push(`- **HTML found:** ${fmt(htmlFound)} — indexed ${fmt(htmlIndexed)}, thin (<150 chars) ${fmt(htmlThin)}, deduped ${fmt(duplicatePages.length)}, failed ${fmt(failedHtml.length)}${skippedPages ? `, skipped (no usable text/title) ${fmt(skippedPages)}` : ""}`);
 push(`- **PDFs discovered:** ${fmt(discoveredPdfUrls.size)} — downloaded ${fmt(pdfDownloaded)}, catalog-only ${fmt(catalogOnlyUrls.length)}, empty (0 chars) ${fmt(pdfEmpty)}, OCR used ${fmt(pdfOcr)}, OCR-needed ${fmt(pdfNeedsOcr)}, failed ${fmt(failedPdf.length)}`);
-push(`- **PDF extraction cap:** ${fmt(pdfTruncated.length)} PDF(s) sit at the scraper's 100,000-char cap; text beyond the cap is not indexed.`);
+push(`- **PDF extraction cap:** ${fmt(pdfTruncated.length)} PDF(s) sit at the scraper's ${fmt(PDF_CHAR_CAP)}-char cap; text beyond the cap is not indexed.`);
+push(`- **Other files (Office/archives/images/text):** discovered ${fmt(discoveredFileUrls.size)} — indexed ${fmt(filesIndexed + (filesText - filesIndexed))} with text (${fmt(filesText)} records ≥80 chars), skipped ${fmt(filesSkipped)}, OCR-needed ${fmt(filesOcrNeeded)}, failed records ${fmt(filesFailedRecords)}, failed fetches ${fmt(failedFileUrls.size)}, not-yet-ingested remainder ${fmt(fileRemainder.length)}; ${fmt(fileChars)} text chars. See section 3b and the JSON \`files.all\` list for every record.`);
 push(`- **Image-only audit:** ${fmt(imageOnlyPages.length)} HTML page(s) have <150 chars and at least one image; ${fmt(altOnlyPages.length)} of those have alt text that is the only textual content. ${fmt(noTextPdfs.length)} PDF(s) have zero extractable text.`);
 push(`- **Indexed text volume:** HTML ${fmt(htmlChars)} chars; PDFs ${fmt(pdfChars)} chars${pdfPagesKnown ? ` across ${fmt(pdfPages)} pages` : " (page counts unavailable in legacy records)"}.`);
 push("");
@@ -843,7 +950,7 @@ if (normalPdfRows.length > normalPdfLimit) {
 push(`PDF totals: ${fmt(pdfRecords.length)} downloaded record(s), ${pdfBytesKnown ? fmt(pdfBytes) + " bytes" : "bytes unavailable (legacy records)"}, ${pdfPagesKnown ? fmt(pdfPages) + " pages" : "page counts unavailable"}, ${fmt(pdfChars)} text chars.`);
 if (pdfTruncated.length) {
   push("");
-  push(`${fmt(pdfTruncated.length)} PDF(s) reached the 100,000-char extraction cap (content after the cap is missing):`);
+  push(`${fmt(pdfTruncated.length)} PDF(s) reached the ${fmt(PDF_CHAR_CAP)}-char extraction cap (content after the cap is missing):`);
   for (const p of pdfTruncated.slice(0, 50)) {
     push(`- ${mdUrl(p.url)} — ${fmt(p.rawChars)} stored chars`);
   }
@@ -872,6 +979,28 @@ if (ocrRecoveredPdfs.length) {
 }
 push("");
 
+push("## 3b. Other files (DOC/DOCX/XLS/XLSX/PPT/PPTX/CSV/TXT/ZIP/RAR/7Z/images)");
+push("");
+push(`Discovered: ${fmt(discoveredFileUrls.size)} (records ${fmt(fileRecords.length)}, failed fetches ${fmt(failedFileUrls.size)}, not-yet-ingested remainder ${fmt(fileRemainder.length)}). Indexed text records (≥80 chars): ${fmt(filesText)}. By kind: ${Object.entries(filesByKind).sort().map(([k, v]) => `${k}=${fmt(v)}`).join(", ") || "—"}.`);
+push("");
+push("Every non-indexed file record is listed below with its exact reason; indexed records are listed in full in the JSON `files.all` array. Archive children appear as `archiveURL#/member/path` with the parent archive kept as provenance in the JSON.");
+push("");
+push("| URL | Kind | Text chars | Extractor | Status / exact reason |");
+push("|---|---|---:|---|---|");
+for (const p of fileRecords.filter((r) => r.statusLabel !== "indexed")) {
+  const reason = p.statusLabel === "skipped" ? p.skipReason || "skipped" : p.statusLabel === "failed" ? p.error || "failed" : "less than 80 chars extracted (OCR may be needed)";
+  push(`| ${mdUrl(p.url)} | ${mdCell(p.kind, 12)} | ${fmt(p.textChars)} | ${mdCell(p.extractor || "—", 24)} | ${p.statusLabel}: ${mdCell(reason, 110)} |`);
+}
+for (const r of fileRemainder) {
+  push(`| ${mdUrl(r.url)} | ${mdCell(fileExtOf(r.url).slice(1) || "file", 12)} | — | — | not-ingested: ${mdCell(r.reason, 110)} |`);
+}
+if (!fileRecords.filter((r) => r.statusLabel !== "indexed").length && !fileRemainder.length) {
+  push("| _No non-indexed generic files_ | — | — | — | — |");
+}
+push("");
+push(`Generic-file totals: ${fmt(fileRecords.length)} records, ${fmt(fileChars)} text chars; indexed ${fmt(filesText)}, skipped ${fmt(filesSkipped)}, OCR-needed ${fmt(filesOcrNeeded)}, failed records ${fmt(filesFailedRecords)}.`);
+push("");
+
 push("## 4. Content-loss audit");
 push("");
 push(`- Tables recorded: ${fmt(tablesTotal)} across ${fmt(pagesWithTables)} page(s); ${fmt(tableCellsTotal)} cells, ${fmt(tableCellsWithText)} of them ≥4 chars.`);
@@ -882,7 +1011,7 @@ push(`- Images recorded: ${fmt(imagesTotal)} across ${fmt(pagesWithImages)} page
 push(`- Pages where text <150 chars and images >0: ${fmt(imageOnlyPages.length)}.`);
 push(`- Pages where alt text is the only textual content (text <150 chars, images >0, at least one alt): ${fmt(altOnlyPages.length)}.`);
 push(`- PDFs that are image-only (0 extractable chars): ${fmt(noTextPdfs.length)}; OCR recovered text for ${fmt(ocrRecoveredPdfs.length)} PDF(s) overall.`);
-push(`- PDFs truncated at the 100,000-char extraction cap: ${fmt(pdfTruncated.length)}; trailing pages of these documents are not retrieved.`);
+push(`- PDFs truncated at the ${fmt(PDF_CHAR_CAP)}-char extraction cap: ${fmt(pdfTruncated.length)}; trailing pages of these documents are not retrieved.`);
 push("");
 
 if (legacyMode) {
@@ -923,7 +1052,7 @@ push("");
 if (legacyMode) {
   push("- Legacy records do not expose images, so image-only content cannot be enumerated. The crawler’s `images` and `tables` fields are required for a real audit.");
   if (pdfTruncated.length) {
-    push(`- ${fmt(pdfTruncated.length)} PDF(s) hit the 100,000-char extraction cap; content after that point is absent even though the PDF was downloaded.`);
+    push(`- ${fmt(pdfTruncated.length)} PDF(s) hit the ${fmt(PDF_CHAR_CAP)}-char extraction cap; content after that point is absent even though the PDF was downloaded.`);
   }
 } else {
   if (imageOnlyPages.length) {
@@ -933,7 +1062,7 @@ if (legacyMode) {
     push(`- ${fmt(noTextPdfs.length)} PDF(s) with no extractable text${noTextPdfs.filter((p) => p.ocrRecovered).length ? ` (${fmt(noTextPdfs.filter((p) => p.ocrRecovered).length)} recovered by OCR)` : ""}. Scanned result sheets, fee receipts and circulars are unreadable to retrieval until OCR/vision runs.`);
   }
   if (pdfTruncated.length) {
-    push(`- ${fmt(pdfTruncated.length)} PDF(s) hit the 100,000-char extraction cap; content after that point (often later syllabus semesters or regulation appendices) is not retrievable from the KB.`);
+    push(`- ${fmt(pdfTruncated.length)} PDF(s) hit the ${fmt(PDF_CHAR_CAP)}-char extraction cap; content after that point (often later syllabus semesters or regulation appendices) is not retrievable from the KB.`);
   }
   if (tableTextMissingPages.length) {
     push(`- ${fmt(tableTextMissingPages.length)} page(s) whose table cell text is absent from the indexed page text; any facts encoded there are unavailable to retrieval.`);
@@ -1041,6 +1170,7 @@ for (const rel of [
   "data/crawl/manifest.json",
   "data/crawl/pages.json",
   "data/crawl/pdfs.json",
+  "data/crawl/files.json",
   "data/crawl/failures.json",
   "data/crawl/excluded.json",
   "data/college_data.json",
@@ -1106,6 +1236,25 @@ const report = {
     truncatedAtCap: pdfTruncated.length,
     truncatedUrls: pdfTruncated.map((p) => p.url),
     failedItems: failedPdf,
+  },
+  files: {
+    discovered: discoveredFileUrls.size,
+    records: fileRecords.length,
+    indexed: filesText,
+    skipped: filesSkipped,
+    needsOcr: filesOcrNeeded,
+    failedRecords: filesFailedRecords,
+    failedFetches: [...failedFileUrls].sort(),
+    remainder: fileRemainder,
+    remainderCount: fileRemainder.length,
+    byKind: filesByKind,
+    textChars: fileChars,
+    all: fileRecords.map((p) => ({
+      url: p.url, title: p.title, kind: p.kind, textChars: p.textChars, bytes: p.bytes,
+      extractor: p.extractor, ocr: p.ocr, needsOcr: p.needsOcr, hash: p.hash,
+      sourceParent: p.sourceParent, archivePath: p.archivePath, metadata: p.metadata,
+      status: p.statusLabel, skipReason: p.skipReason, error: p.error,
+    })),
   },
   contentLoss: {
     tables: tablesTotal,

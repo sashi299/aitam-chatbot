@@ -36,7 +36,7 @@ jobs:
         # rapidocr-onnxruntime + numpy enable the crawler's offline OCR
         # fallback for scanned PDFs (previously --no-ocr left text-poor
         # PDFs permanently unindexed in scheduled syncs).
-        run: pip install requests beautifulsoup4 pypdf pymupdf numpy rapidocr-onnxruntime
+        run: pip install requests beautifulsoup4 pypdf pymupdf numpy rapidocr-onnxruntime openpyxl pillow rarfile py7zr
 
       - name: Crawl AITAM site (sitemap + links + PDFs)
         # Faculty profile PDFs use their own budget (default 400, included
@@ -59,7 +59,7 @@ jobs:
           # `git add` refuses them and the commit step fails every run.
           git add data/kb data/college_data.json docs/coverage_report.md docs/coverage_report.json \
                   docs/source_manifest.json tests/generated/questions.json
-          git add -f data/crawl/pages.json data/crawl/pdfs.json \
+          git add -f data/crawl/pages.json data/crawl/pdfs.json data/crawl/files.json \
                   data/crawl/failures.json data/crawl/excluded.json data/crawl/manifest.json
           if git diff --cached --quiet; then
             echo "No knowledge changes"

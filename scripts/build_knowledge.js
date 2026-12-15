@@ -674,7 +674,12 @@ function facultyAliases(fac, parsed) {
   const variants = new Set();
   const add = (v) => {
     const s = String(v || "").replace(/\s+/g, " ").trim();
-    if (s && s.length >= 3 && s.length <= 80) variants.add(s);
+    if (
+      s && s.length >= 3 && s.length <= 80 &&
+      s.split(/\s+/).filter((t) => /[A-Za-z]{2,}/.test(t) && !/\d/.test(t)).length <= 5 &&
+      !/^(of|the|and|in|on|for|to)\b/i.test(s) &&
+      !/\b(refereed|journal|international|national|title\s+of|year\s+of|publications?|conference|proceedings)\b/i.test(s)
+    ) variants.add(s);
   };
   add(fac.name);
   add(fac.listingName);
@@ -700,13 +705,18 @@ function isProfilePdfUrl(url) {
   return /\/profiles\//i.test(String(url || "")) && /\.pdf($|\?)/i.test(String(url || ""));
 }
 
-function buildPdfCards(pdfsIn, pageCards, catalog) {
+function isPdfUrl(url) {
+  return /\.pdf($|[?#])/i.test(String(url || "").split("#")[0] + (String(url || "").includes("#") ? "#" : ""));
+}
+
+function buildPdfCards(pdfsIn, pageCards, catalog, filesIn) {
   const used = new Set();
   const byUrl = new Map();
   const docs = [];
   const cards = [];
   const labelByUrl = new Map((catalog || []).map((c) => [c.url, c.label || ""]));
-  const all = [...pdfsIn];
+  const pdfUrls = new Set((pdfsIn || []).map((p) => p && p.url));
+  const all = [...(pdfsIn || []), ...((filesIn || []).filter((f) => f && f.url && !pdfUrls.has(f.url)))];
   for (const c of catalog || []) {
     if (!all.some((p) => p.url === c.url)) all.push({ url: c.url, title: c.label || "", text: "", catalogOnly: true });
   }
@@ -745,7 +755,7 @@ function buildPdfCards(pdfsIn, pageCards, catalog) {
     const profileDoc = isProfilePdfUrl(p.url);
     const profileParsed = profileDoc ? parseFacultyProfile(p) : null;
     if (profileParsed && profileParsed.name) title = `${profileParsed.name} — Faculty Profile`;
-    let summary = text ? firstSentences(text, 2, 320) : `PDF document: ${title}.`;
+    let summary = text ? firstSentences(text, 2, 320) : `${isPdfUrl(p.url) ? "PDF" : "Document"}: ${title}.`;
     if (profileParsed && profileParsed.name) {
       const bits = [`${profileParsed.designation || "Faculty"}${profileParsed.department ? `, ${profileParsed.department}` : ""}`];
       if (profileParsed.qualification) bits.push(`Qualifications: ${profileParsed.qualification}`);
@@ -762,11 +772,20 @@ function buildPdfCards(pdfsIn, pageCards, catalog) {
           `${title} PDF`, `What does ${title} contain?`, `${title} details download`,
           section === "syllabus" ? `${title} syllabus subjects and semester` : `${title} AITAM`,
         ];
+    const isFile = !isPdfUrl(p.url) && !p.catalogOnly;
+    const storedText = text.length > 30000 ? text.slice(0, 30000) : text;
     const rec = {
       id, url: p.url, title, section, pages: p.pages || 0, bytes: p.bytes || 0,
-      text, extractor: p.extractor || "", ocr: Boolean(p.ocr), needsOcr: Boolean(p.needsOcr),
+      text: storedText, textChars: text.length, textTruncated: text.length > 30000,
+      extractor: p.extractor || "", ocr: Boolean(p.ocr), needsOcr: Boolean(p.needsOcr),
       catalogOnly: Boolean(p.catalogOnly), fetchedAt: p.fetchedAt || "",
-      ...(profileDoc || section === "syllabus" ? { pageTexts: Array.isArray(p.pageTexts) ? p.pageTexts : [], profileName: (profileParsed && profileParsed.name) || "", employeeId: (profileParsed && profileParsed.employeeId) || "" } : {}),
+      kind: p.kind || (isPdfUrl(p.url) ? "pdf" : "file"),
+      contentType: p.contentType || (isPdfUrl(p.url) ? "pdf" : "file"),
+      hash: p.hash || "", sourceParent: p.sourceParent || p.parentUrl || "",
+      parentUrl: p.parentUrl || p.sourceParent || "", archivePath: p.archivePath || "",
+      metadata: p.metadata || {}, skipped: Boolean(p.skipped), skipReason: p.skipReason || "",
+      tables: Array.isArray(p.tables) ? p.tables : [],
+      ...(profileDoc || section === "syllabus" || isFile ? { pageTexts: Array.isArray(p.pageTexts) ? p.pageTexts : [], profileName: (profileParsed && profileParsed.name) || "", employeeId: (profileParsed && profileParsed.employeeId) || "" } : {}),
     };
     docs.push(rec);
     const keyEntities = extractKeyEntities({ url: p.url, title }, text).slice(0, 10);
@@ -776,7 +795,7 @@ function buildPdfCards(pdfsIn, pageCards, catalog) {
       }
     }
     cards.push({
-      id, kind: "pdf", url: p.url, title, section, sectionLabel: sectionLabel(section),
+      id, kind: isPdfUrl(p.url) ? "pdf" : "file", url: p.url, title, section, sectionLabel: sectionLabel(section),
       summary: compact(summary, 330),
       keyEntities: keyEntities.slice(0, 10),
       questions: qs,
@@ -806,6 +825,20 @@ function parseFaculty(pages) {
       // Some CSE cards append the college name to the faculty name text.
       const name = String(f.name || "").replace(/\s+/g, " ").trim().replace(/[\s.]+AITAM$/i, "").trim();
       if (!name) continue;
+      // Reject implausible "names" scraped from table headers/blobs (e.g.
+      // "of Refereed Journal National Title of the Paper Year of") so they
+      // never surface as people in the directory or CSE faculty lists.
+      // Count multi-letter tokens only, so initial-heavy real names
+      // ("Dr. V. V. V. S. S. P. S. Srikanth") are kept.
+      const longToks = name.split(/\s+/).filter((t) => /[A-Za-z]{2,}/.test(t) && !/\d/.test(t));
+      if (
+        longToks.length === 0 ||
+        longToks.length > 5 ||
+        /^(of|the|and|in|on|for|to)\b/i.test(name) ||
+        /\b(refereed|journal|international|national|title\s+of|year\s+of|publications?|conference|proceedings)\b/i.test(name)
+      ) {
+        continue;
+      }
       const key = `${name.toLowerCase()}|${dept}`;
       if (seen.has(key)) continue;
       seen.add(key);
@@ -853,7 +886,17 @@ function enrichFacultyWithProfiles(faculty, docs) {
     f.profile = parsed;
     f.profileStatus = "indexed";
     f.profilePages = doc.pages || 0;
-    if (parsed.name) {
+    if (
+      parsed.name &&
+      (
+        !/[A-Za-z]{2,}/.test(parsed.name) ||
+        parsed.name.split(/\s+/).filter((t) => /[A-Za-z]{2,}/.test(t) && !/\d/.test(t)).length > 5 ||
+        /^(of|the|and|in|on|for|to)\b/i.test(parsed.name) ||
+        /\b(refereed|journal|international|national|title\s+of|year\s+of|publications?|conference|proceedings)\b/i.test(parsed.name)
+      )
+    ) {
+      // implausible parsed name: keep listing name
+    } else if (parsed.name) {
       f.listingName = f.name;
       f.name = parsed.name;
     }
@@ -891,7 +934,12 @@ function dedupeFacultyRecords(faculty) {
     const aliasSet = new Set(p.aliases || []);
     for (const v of [f.name, f.listingName, ...(f.aliases || [])]) {
       const s = String(v || "").replace(/\s+/g, " ").trim();
-      if (s && s.length >= 3 && s.length <= 80) aliasSet.add(s);
+      if (
+        s && s.length >= 3 && s.length <= 80 &&
+        s.split(/\s+/).filter((t) => /[A-Za-z]{2,}/.test(t) && !/\d/.test(t)).length <= 5 &&
+        !/^(of|the|and|in|on|for|to)\b/i.test(s) &&
+        !/\b(refereed|journal|international|national|title\s+of|year\s+of|publications?|conference|proceedings)\b/i.test(s)
+      ) aliasSet.add(s);
     }
     p.aliases = [...aliasSet].slice(0, 12);
     if (!p.listingName && f.name && f.name !== p.name) p.listingName = f.name;
@@ -1414,7 +1462,7 @@ function buildDocChunks(docs) {
   // any subject). Chunk syllabus docs per extracted page, like faculty
   // profiles, with a generous cap; page numbers are preserved for citations.
   const PER_DOC_SYLLABUS = 220;
-  const MAX_TOTAL = 9000;
+  const MAX_TOTAL = 11500;
   for (const d of docs) {
     if (!d.text || chunks.length >= MAX_TOTAL) continue;
     if (!ALLOWED.has(d.section)) continue;
@@ -1510,11 +1558,15 @@ function buildSourceManifest(pages, docs, chunks, failures, excluded) {
       try { department = decodeURIComponent(seg[1]); } catch (_) {}
     }
     entries.push({
-      url: d.url, title: d.title || "", contentType: prof ? "faculty-profile-pdf" : "pdf",
-      department, extractionStatus: d.catalogOnly ? "catalog-only" : d.text ? "indexed" : d.needsOcr ? "needs-ocr" : "empty",
+      url: d.url, title: d.title || "", contentType: prof ? "faculty-profile-pdf" : d.contentType || d.kind || "pdf",
+      department, regulation: (d.metadata && d.metadata.regulation) || "", programme: (d.metadata && d.metadata.programme) || "",
+      semester: (d.metadata && d.metadata.semester) || "", year: (d.metadata && d.metadata.year) || "",
+      date: (d.metadata && d.metadata.date) || "", hash: d.hash || "",
+      sourceParent: d.sourceParent || "", archivePath: d.archivePath || "",
+      extractionStatus: d.skipped ? "skipped" : d.catalogOnly ? "catalog-only" : d.text ? "indexed" : d.needsOcr ? "needs-ocr" : "empty",
       indexingStatus: chunkedDocIds.has(d.id) ? "chunk-indexed" : "card-indexed",
       lastChecked: d.fetchedAt || "",
-      error: d.catalogOnly ? "body not downloaded; metadata indexed from link" : d.needsOcr ? "less than 80 chars extracted (OCR may be needed)" : "",
+      error: d.skipped ? String(d.skipReason || "skipped").slice(0, 300) : d.catalogOnly ? "body not downloaded; metadata indexed from link" : d.needsOcr ? "less than 80 chars extracted (OCR may be needed)" : "",
     });
   }
   for (const f of failures || []) {
@@ -1558,6 +1610,7 @@ function main() {
   fs.mkdirSync(OUT, { recursive: true });
   let pagesIn = readJson(path.join(CRAWL, "pages.json"), null);
   let pdfsIn = readJson(path.join(CRAWL, "pdfs.json"), null);
+  const filesIn = readJson(path.join(CRAWL, "files.json"), []);
   const failures = readJson(path.join(CRAWL, "failures.json"), []);
   const excluded = readJson(path.join(CRAWL, "excluded.json"), []);
   let source = "crawl";
@@ -1588,7 +1641,7 @@ function main() {
     }
   }
   const catalog = [...catalogMap.values()];
-  const { docs, cards: pdfCards } = buildPdfCards(pdfsIn || [], pageCards, catalog);
+  const { docs, cards: pdfCards } = buildPdfCards(pdfsIn || [], pageCards, catalog, filesIn);
 
   const faculty = enrichFacultyWithProfiles(parseFaculty(pages), docs);
   const contacts = parseContacts(pages, faculty);
@@ -1607,11 +1660,31 @@ function main() {
   const docsIndex = buildDocIndex(docChunks);
   const sitemap = buildSitemap(cards);
 
+  // Regulation entities derived from document metadata (provenance: the
+  // documents themselves). Links are recorded only where a source states
+  // them; unknown faculty-subject allocations stay unknown at runtime.
+  const regulationMap = new Map();
+  for (const d of docs) {
+    const regs = new Set();
+    const meta = d.meta || d.metadata || {};
+    for (const v of [meta.regulation, d.regulation, ...(Array.isArray(d.regulations) ? d.regulations : [])]) {
+      if (v) regs.add(String(v).toUpperCase());
+    }
+    for (const r of regs) {
+      if (!regulationMap.has(r)) regulationMap.set(r, { id: `regulation:${r.toLowerCase()}`, code: r, documents: 0, sourceUrl: d.url, urls: [] });
+      const rec = regulationMap.get(r);
+      rec.documents += 1;
+      if (rec.urls.length < 5) rec.urls.push(d.url);
+    }
+  }
+  const regulations = [...regulationMap.values()].sort((a, b) => a.code.localeCompare(b.code));
+
   const entities = {
     generatedAt: NOW,
     faculty,
     programs,
     departments,
+    regulations,
     leadership,
     contacts,
     fees,
@@ -1635,19 +1708,24 @@ function main() {
   writeJson(path.join(OUT, "index.json"), index);
   fs.writeFileSync(path.join(OUT, "sitemap.txt"), sitemap + "\n");
   writeJson(path.join(OUT, "pdf_catalog.json"), catalog);
+  writeJson(path.join(OUT, "file_catalog.json"), (filesIn || []).map((f) => ({ url: f.url, title: f.title || "", kind: f.kind || "", skipped: Boolean(f.skipped), skipReason: f.skipReason || "", sourceParent: f.sourceParent || "", archivePath: f.archivePath || "" })));
 
   const manifest = {
     builtAt: NOW,
     source,
     pages: pages.length,
-    pdfsDownloaded: docs.filter((d) => !d.catalogOnly).length,
+    pdfsDownloaded: docs.filter((d) => !d.catalogOnly && isPdfUrl(d.url)).length,
     pdfsCatalogOnly: docs.filter((d) => d.catalogOnly).length,
+    filesIndexed: docs.filter((d) => !isPdfUrl(d.url) && !d.skipped).length,
+    filesSkipped: docs.filter((d) => !isPdfUrl(d.url) && d.skipped).length,
+    filesFailed: failures.filter((f) => f.kind !== "html" && f.kind !== "pdf").length,
+    genericDocs: docs.filter((d) => !isPdfUrl(d.url)).length,
     pdfChunks: docsIndex.chunks.length,
     cards: cards.length,
     webpageCards: pageCards.length,
     pdfCards: pdfCards.length,
     thinPages: pages.filter((p) => p.thin).length,
-    emptyPdfs: docs.filter((d) => !d.text).length,
+    emptyPdfs: docs.filter((d) => isPdfUrl(d.url) && !d.text && !d.catalogOnly).length,
     ocrPdfs: docs.filter((d) => d.ocr).length,
     sitemapChars: sitemap.length,
     sitemapTokensApprox: Math.round(sitemap.length / 4),
