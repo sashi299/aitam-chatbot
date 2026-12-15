@@ -100,6 +100,23 @@ Fixed in `5651cd5`: raw-phrase/tsquery OR full-synonym-conjunction matching,
 progressive relaxation to labelled alternatives, static fallthrough on DB miss/error.
 Verified live after redeploy (papers 6/1/6 on DBMS/FOS/compound queries).
 
+### Full website KB in Neon (completed 2026-12-15)
+
+`scripts/migrate_kb_to_db.js` mirrors the entire built KB into Neon:
+`kb_documents` 2,298 · `kb_chunks` 11,500 (generated `tsvector` + GIN index) ·
+`kb_pages` 355 · `kb_cards` 2,653 · `kb_faculty` 332 · `kb_entities` 11 groups ·
+`kb_snapshots` 11 datasets verbatim (docs 75.7 MB, index, cards, entities, pages,
+pdf_catalog, file_catalog, manifest, sitemap, source_manifest, coverage_report).
+Verified by row counts and a tsvector probe (350 chunks match "database
+management systems"). The Neon database therefore holds the whole college
+website knowledge base (QP catalogue + crawl KB), not only question papers.
+Runtime (`knowledge.js`) is DB-first when `DATABASE_URL` is configured —
+core/pages/docs load from `kb_snapshots` — with bundled-file fallback on any
+DB error/timeout, so behaviour is identical either way (local DB-path smoke:
+principal/faculty/fees/HOD/syllabus/papers all correct, warm 134–192 ms;
+unit tests 31/31 on the file path). When background ingestion finishes, the
+same idempotent script re-migrates the enlarged KB.
+
 ## Phase 2 — Linked knowledge model
 
 Built at KB build time (`scripts/build_knowledge.js` → `data/kb/entities.json`):

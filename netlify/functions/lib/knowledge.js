@@ -60,22 +60,64 @@ function findFile(name) {
   return null;
 }
 
+// DB-first KB snapshots (Neon). The full built KB is mirrored in
+// public.kb_snapshots by scripts/migrate_kb_to_db.js; when DATABASE_URL is
+// configured the runtime loads identical structures from Postgres and falls
+// back to the bundled JSON files on any DB error/timeout.
+let SNAPSHOT_DB_DOWN = false;
+async function loadSnapshot(name) {
+  try {
+    if (SNAPSHOT_DB_DOWN) return null;
+    if (!process.env.DATABASE_URL) return null;
+    const { hasDatabase, query } = require("./db");
+    if (!hasDatabase()) return null;
+    const res = await Promise.race([
+      query("select payload from public.kb_snapshots where name = $1", [name]),
+      new Promise((_, rej) => setTimeout(() => rej(new Error("kb snapshot timeout")), 20000)),
+    ]);
+    const row = res && res.rows && res.rows[0];
+    if (!row || row.payload == null) return null;
+    return typeof row.payload === "string" ? row.payload : JSON.stringify(row.payload);
+  } catch (_) {
+    SNAPSHOT_DB_DOWN = true;
+    return null;
+  }
+}
+
+function parseSnapshot(text) {
+  if (!text) return null;
+  try { return JSON.parse(text); } catch (_) { return null; }
+}
+
 function loadCore() {
   if (CORE) return Promise.resolve(CORE);
   if (CORE_PROMISE) return CORE_PROMISE;
   CORE_PROMISE = (async () => {
-    const cardsPath = findFile("cards.json");
-    const indexPath = findFile("index.json");
-    if (!cardsPath || !indexPath) {
-      LOAD_ERROR = `knowledge files not found (looked in ${KB_CANDIDATES.join(", ")})`;
-      return null;
+    let cards = null;
+    let index = null;
+    let entities = {};
+    let sitemap = "";
+    const snapCards = parseSnapshot(await loadSnapshot("cards"));
+    const snapIndex = parseSnapshot(await loadSnapshot("index"));
+    if (snapCards && snapIndex) {
+      cards = snapCards;
+      index = snapIndex;
+      entities = parseSnapshot(await loadSnapshot("entities")) || {};
+      sitemap = (await loadSnapshot("sitemap")) || "";
+    } else {
+      const cardsPath = findFile("cards.json");
+      const indexPath = findFile("index.json");
+      if (!cardsPath || !indexPath) {
+        LOAD_ERROR = `knowledge files not found (looked in ${KB_CANDIDATES.join(", ")})`;
+        return null;
+      }
+      cards = readJson(cardsPath);
+      index = readJson(indexPath);
+      const entitiesPath = findFile("entities.json");
+      entities = entitiesPath ? readJson(entitiesPath) : {};
+      const sitemapPath = findFile("sitemap.txt");
+      sitemap = sitemapPath ? fs.readFileSync(sitemapPath, "utf8") : "";
     }
-    const cards = readJson(cardsPath);
-    const index = readJson(indexPath);
-    const entitiesPath = findFile("entities.json");
-    const entities = entitiesPath ? readJson(entitiesPath) : {};
-    const sitemapPath = findFile("sitemap.txt");
-    const sitemap = sitemapPath ? fs.readFileSync(sitemapPath, "utf8") : "";
 
     const byId = new Map();
     for (const c of cards) byId.set(c.id, c);
@@ -124,9 +166,12 @@ function loadPages() {
   if (PAGES) return Promise.resolve(PAGES);
   if (PAGES_PROMISE) return PAGES_PROMISE;
   PAGES_PROMISE = (async () => {
-    const p = findFile("pages.json");
-    if (!p) return new Map();
-    const list = readJson(p);
+    let list = parseSnapshot(await loadSnapshot("pages"));
+    if (!Array.isArray(list)) {
+      const p = findFile("pages.json");
+      if (!p) return new Map();
+      list = readJson(p);
+    }
     PAGES = new Map();
     for (const page of list) PAGES.set(page.id, page);
     return PAGES;
@@ -138,6 +183,11 @@ function loadDocs() {
   if (DOCS) return Promise.resolve(DOCS);
   if (DOCS_PROMISE) return DOCS_PROMISE;
   DOCS_PROMISE = (async () => {
+    const snap = parseSnapshot(await loadSnapshot("docs"));
+    if (snap && Array.isArray(snap.chunks)) {
+      DOCS = snap;
+      return DOCS;
+    }
     const p = findFile("docs.json");
     if (!p) return { index: { chunks: [], postings: {}, df: {}, avgLen: 1 }, chunks: [] };
     DOCS = readJson(p);
