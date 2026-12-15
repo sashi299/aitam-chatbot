@@ -81,9 +81,12 @@ async function loadSnapshot(name) {
     if (!hasDatabase()) return null;
     // Cap the DB wait well below the platform timeout: the bundled JSON
     // files are a hash-verified mirror of the same dataset, so a slow or
-    // cold DB must fall back fast instead of stalling the answer for ~20s.
+    // cold DB must fall back fast instead of stalling the answer. 4s (not
+    // 8s) because core and pages loads can stack on a cold instance;
+    // observed live, stacked 8s caps pushed general queries past the
+    // ~20s edge window where the platform drops the connection.
     const res = await query("select payload from public.kb_snapshots where name = $1", [name], {
-      queryTimeoutMs: 8000,
+      queryTimeoutMs: 4000,
     });
     const row = res && res.rows && res.rows[0];
     if (!row || row.payload == null) return null;

@@ -17,7 +17,7 @@ function getPool() {
       connectionString: connStr,
       max: 5,
       idleTimeoutMillis: 10000,
-      connectionTimeoutMillis: 6000,
+      connectionTimeoutMillis: 5000,
       ssl: needsSsl ? { rejectUnauthorized: false } : false,
     });
   }
