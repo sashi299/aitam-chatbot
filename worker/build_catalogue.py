@@ -515,6 +515,54 @@ def build(args: argparse.Namespace) -> int:
         ),
     )
 
+    # Final metadata-identity de-duplication. The text-hash gate above already
+    # removes byte-identical papers, but OCR noise on a paper extracted twice
+    # from the same PDF can leave two rows with identical subject/branch/year/
+    # session/page-count with no distinct exam session to justify it. Keep the
+    # first and record the rest so the catalogue and the database both carry
+    # exactly one document per real paper. Different exam sessions (different
+    # examDate) are never collapsed.
+    def _identity(p: Dict[str, Any]) -> tuple:
+        def _up(value: Any) -> str:
+            return str(value or "").strip().upper()
+
+        branch_list = p.get("branches") if isinstance(p.get("branches"), list) else []
+        branch_key = "/".join(sorted(_up(b) for b in branch_list if _up(b)))
+        if not branch_key:
+            branch_key = _up(p.get("branch"))
+        return (
+            _up(p.get("subjectCode")) or _up(p.get("subjectName")),
+            branch_key,
+            _up(p.get("academicYear")),
+            _up(p.get("examType")),
+            _up(p.get("examDate")),
+            str(int(p.get("pageCount") or 0)),
+            _up(p.get("originalFilename")),
+        )
+
+    kept_by_identity: Dict[tuple, Dict[str, Any]] = {}
+    deduped_papers: List[Dict[str, Any]] = []
+    for p in papers:
+        key = _identity(p)
+        keeper = kept_by_identity.get(key)
+        if keeper is None:
+            kept_by_identity[key] = p
+            deduped_papers.append(p)
+            continue
+        duplicates.append({
+            "kind": "paper",
+            "pdf": keeper.get("sourcePdf"),
+            "archive": keeper.get("archiveFilename"),
+            "start": p.get("sourcePageNumberStart"),
+            "end": p.get("sourcePageNumberEnd"),
+            "code": p.get("subjectCode"),
+            "duplicateOf": keeper.get("id"),
+            "reason": "duplicate_metadata_identity",
+        })
+    if len(deduped_papers) != len(papers):
+        log(f"metadata-identity dedupe: {len(papers)} -> {len(deduped_papers)} papers")
+    papers = deduped_papers
+
     # ---- stats -------------------------------------------------------------------
     programme_counts = Counter(p.get("programme") or "unknown" for p in papers)
     regulation_counts = Counter(p.get("regulation") or "unknown" for p in papers)

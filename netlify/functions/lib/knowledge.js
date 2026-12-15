@@ -105,11 +105,13 @@ function loadCore() {
     ]);
     const snapCards = parseSnapshot(snapCardsText);
     const snapIndex = parseSnapshot(snapIndexText);
+    let coreSource = "bundled-files";
     if (snapCards && snapIndex) {
       cards = snapCards;
       index = snapIndex;
       entities = parseSnapshot(snapEntitiesText) || {};
       sitemap = snapSitemap || "";
+      coreSource = "postgres";
     } else {
       const cardsPath = findFile("cards.json");
       const indexPath = findFile("index.json");
@@ -158,7 +160,7 @@ function loadCore() {
       }
     });
 
-    CORE = { cards, byId, index, entities, sitemap, embeddings, vocab, vocabByFirst, titleTokens, slugNorms, loadedAt: Date.now() };
+    CORE = { cards, byId, index, entities, sitemap, embeddings, vocab, vocabByFirst, titleTokens, slugNorms, loadedAt: Date.now(), source: coreSource };
     return CORE;
   })().catch((err) => {
     LOAD_ERROR = String((err && err.message) || err);
@@ -282,18 +284,44 @@ function bm25(core, tokens, docFilter) {
  * into two vocabulary tokens, add both parts so BM25 can match them.
  */
 function splitJoinedVocab(vocab, tok) {
-  if (!tok || tok.length < 6 || vocab.has(tok)) return [];
+  if (!tok || tok.length < 6 || !vocab || typeof vocab.has !== "function" || vocab.has(tok)) return [];
+  // The index vocabulary is stemmed (lemmaTokens), so a joined token like
+  // "facilitieshostel" only splits when each side is checked in stemmed form
+  // too ("facility" + "hostel"). Map each side to its vocabulary form when
+  // one exists; fall back to a single-sided match ("canteenfood" -> the
+  // indexed "canteen") when the other side is not indexed at all.
+  const vocabForm = (w) => {
+    if (vocab.has(w)) return w;
+    const stemmed = T.stem(w);
+    if (stemmed !== w && vocab.has(stemmed)) return stemmed;
+    // Plural surface forms whose stem is not the indexed form.
+    if (w.endsWith("ies") && vocab.has(w.slice(0, -3) + "y")) return w.slice(0, -3) + "y";
+    if (w.endsWith("s") && vocab.has(w.slice(0, -1))) return w.slice(0, -1);
+    return null;
+  };
   let best = null;
   let bestScore = -1;
+  let bestPartial = null;
+  let bestPartialScore = -1;
   for (let i = 2; i <= tok.length - 2; i++) {
     const l = tok.slice(0, i);
     const r = tok.slice(i);
-    if (vocab.has(l) && vocab.has(r)) {
-      const s = Math.min(i, tok.length - i);
-      if (s > bestScore) { bestScore = s; best = [l, r]; }
+    const lv = vocabForm(l);
+    const rv = vocabForm(r);
+    const balance = Math.min(i, tok.length - i);
+    if (lv && rv) {
+      const exactBonus = (lv === l && rv === r ? 100 : 50) + balance;
+      if (exactBonus > bestScore) { bestScore = exactBonus; best = [lv, rv]; }
+    } else if ((lv && r.length >= 3) || (rv && l.length >= 3)) {
+      // Single-sided: only trust a reasonably long indexed fragment.
+      const matched = lv || rv;
+      if (matched && matched.length >= 4) {
+        const s = balance + matched.length;
+        if (s > bestPartialScore) { bestPartialScore = s; bestPartial = [matched]; }
+      }
     }
   }
-  return best || [];
+  return best || bestPartial || [];
 }
 
 function correctTokens(core, tokens) {
@@ -1854,6 +1882,8 @@ function stats() {
     cards: core ? core.cards.length : 0,
     sitemapChars: core ? core.sitemap.length : 0,
     faculty: core && core.entities.faculty ? core.entities.faculty.length : 0,
+    source: core ? core.source || null : null,
+    dbDown: SNAPSHOT_DB_DOWN,
   };
 }
 

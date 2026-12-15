@@ -9,6 +9,7 @@
 
 const fs = require("fs");
 const path = require("path");
+const PS = require("./paper-scope");
 
 let cached = null;
 let cachedPath = null;
@@ -344,7 +345,7 @@ function yearKey(p) {
   return m ? Number(m[1]) : 0;
 }
 
-function mapPaper(p, matchType) {
+function mapPaper(p, matchType, requestedBranch) {
   const out = {
     id: p.id,
     matchType: matchType || "exact",
@@ -379,7 +380,13 @@ function mapPaper(p, matchType) {
     })),
     source: "static",
   };
-  return out;
+  const decorated = PS.decoratePaper(out, requestedBranch);
+  // Fallback stages are labelled "alternative" even when the branch still
+  // matches; scope stays authoritative for how the card is presented.
+  if (matchType === "alternative" || matchType === "recent" || matchType === "photo_match") {
+    decorated.matchType = matchType;
+  }
+  return decorated;
 }
 
 function runFilter(papers, f, opts = {}) {
@@ -404,17 +411,20 @@ function runFilter(papers, f, opts = {}) {
     scored.push({ p, score: score + scoreRecency(p) });
   }
   scored.sort((a, b) => {
+    const sa = PS.SCOPE_RANK[PS.scopeOf(a.p, f.branch)];
+    const sb = PS.SCOPE_RANK[PS.scopeOf(b.p, f.branch)];
+    if (sa !== sb) return sa - sb;
     if (b.score !== a.score) return b.score - a.score;
     return String(b.p.academicYear || "").localeCompare(String(a.p.academicYear || ""));
   });
-  return scored.map((x) => x.p);
+  return scored.map((x) => ({ ...x.p, score: x.score }));
 }
 
 function searchStaticPapers(rawFilters = {}, limit = 8) {
   const cat = loadCatalogue();
   if (!cat) return { configured: false, exactCount: 0, alternativeCount: 0, papers: [] };
   const f = cleanFilters(rawFilters);
-  const safeLimit = Math.max(1, Math.min(20, Number(limit) || 8));
+  const safeLimit = Math.max(1, Math.min(60, Number(limit) || 8));
   const papers = cat.papers;
 
   const hasAnyFilter = Boolean(
@@ -423,15 +433,22 @@ function searchStaticPapers(rawFilters = {}, limit = 8) {
   );
 
   if (!hasAnyFilter) {
-    const recent = papers
-      .slice()
+    const recent = PS.sortPapers(
+      PS.dedupePapers(
+        papers.map((p) => PS.decoratePaper(p, "")) // no branch asked: keep scope "exact"
+      )
+    )
       .sort((a, b) => String(b.academicYear || "").localeCompare(String(a.academicYear || "")))
       .slice(0, safeLimit);
     return {
       configured: true,
       exactCount: recent.length,
+      commonCount: 0,
       alternativeCount: 0,
-      papers: recent.map((p) => mapPaper(p, "recent")),
+      counts: PS.countScopes(recent),
+      totalUnique: recent.length,
+      hasMore: false,
+      papers: recent.map((p) => ({ ...p, matchType: "recent" })),
       source: "static",
     };
   }
@@ -465,18 +482,26 @@ function searchStaticPapers(rawFilters = {}, limit = 8) {
     if (matched.length) matchType = "alternative";
   }
 
-  matched = matched.slice(0, safeLimit);
+  matched = PS.dedupePapers(matched.map((p) => PS.decoratePaper(p, f.branch)));
+  matched = PS.sortPapers(matched);
+  const totalUnique = matched.length;
+  const counts = PS.countScopes(matched);
+  const page = matched.slice(0, safeLimit);
   const requestedSubject = f.subjectCode || f.subject;
-  const message = matched.length
+  const message = totalUnique
     ? null
     : requestedSubject
       ? `No matching archived ${requestedSubject} paper found.`
       : "No matching archived question paper found.";
   return {
     configured: true,
-    exactCount: matchType === "exact" ? matched.length : 0,
-    alternativeCount: matchType === "alternative" ? matched.length : 0,
-    papers: matched.map((p) => mapPaper(p, matchType)),
+    exactCount: matchType === "exact" ? counts.exactCount : 0,
+    commonCount: matchType === "exact" ? counts.commonCount : 0,
+    alternativeCount: matchType === "alternative" ? totalUnique : 0,
+    counts,
+    totalUnique,
+    hasMore: totalUnique > page.length,
+    papers: page.map((p) => (matchType === "alternative" ? { ...p, matchType: "alternative" } : p)),
     subjectMatchRequired: Boolean(f.subjectCode || f.subject),
     message,
     source: "static",
@@ -499,9 +524,10 @@ function searchStaticPhotoMatch(extracted = {}, limit = 6) {
     matched = runFilter(cat.papers, cleanFilters({ subject }));
   }
   matched = matched.slice(0, Math.max(1, Math.min(10, Number(limit) || 6)));
+  const photoPapers = PS.dedupePapers(matched.map((p) => mapPaper(p, "photo_match", branch)));
   return {
     configured: true,
-    papers: matched.map((p) => mapPaper(p, "photo_match")),
+    papers: photoPapers,
     subjectMatchRequired: Boolean(code || subject),
     message: matched.length
       ? null

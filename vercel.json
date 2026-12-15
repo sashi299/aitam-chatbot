@@ -16,6 +16,10 @@
     "api/admin-docs.js": {
       "maxDuration": 60,
       "includeFiles": "data/kb/**\ndata/catalogue.json"
+    },
+    "api/health.js": {
+      "maxDuration": 60,
+      "includeFiles": "data/kb/**\ndata/catalogue.json"
     }
   }
 }

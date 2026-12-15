@@ -132,6 +132,12 @@
     ".paper-thumb-btn{display:block;width:100%;margin-top:8px;padding:0;border:1px solid #dbe3ec;border-radius:10px;overflow:hidden;background:#fff;cursor:pointer}",
     ".paper-thumb{display:block;width:100%;height:auto;max-height:260px;object-fit:cover;object-position:top}",
     ".paper-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}",
+    ".paper-source{margin-top:6px;font-size:11px;color:#64748b;word-break:break-word}",
+    ".paper-source-link{color:var(--aitam-accent);text-decoration:underline}",
+    ".paper-card-hidden{display:none}",
+    ".paper-more-wrap{display:flex;justify-content:center;margin-top:8px}",
+    ".paper-more{padding:8px 16px;border-radius:999px;border:1px solid var(--aitam-accent);background:#fff;color:var(--aitam-accent);font:inherit;font-size:13px;cursor:pointer}",
+    ".paper-more:disabled{opacity:.6;cursor:default}",
     ".paper-btn{display:inline-flex;align-items:center;justify-content:center;padding:7px 12px;border-radius:999px;border:1px solid var(--aitam-accent);background:#fff;color:var(--aitam-accent);font:inherit;font-size:12.5px;font-weight:600;text-decoration:none;cursor:pointer}",
     ".paper-btn.primary{background:var(--aitam-accent);color:#fff}",
     ".paper-viewer{position:absolute;inset:0;z-index:30;background:rgba(9,26,45,.94);display:flex;flex-direction:column;color:#fff}",
@@ -587,21 +593,36 @@
     shownPapers = list;
     if (!list.length) return;
     var wrap = el("div", "paper-list");
+    var initial = 6;
+    var step = 6;
+    var visible = Math.min(initial, list.length);
+    var cards = [];
     list.forEach(function (p, idx) {
       var card = el("div", "paper-card");
+      if (idx >= initial) card.classList.add("paper-card-hidden");
+      cards.push(card);
       var title = el("div", "paper-title");
       title.textContent =
         (p.subjectName || p.title) + (p.subjectCode ? " (" + p.subjectCode + ")" : "");
       var badge = el("span", "paper-badge" + (p.matchType === "alternative" ? " alt" : ""));
-      badge.textContent = p.matchType === "alternative" ? "Alternative" : "Exact";
+      var scope = p.scope || (p.matchType === "alternative" ? "alternative" : "exact");
+      badge.textContent =
+        scope === "alternative"
+          ? "Alternative"
+          : scope === "common"
+            ? "Common to all branches"
+            : scope === "multi"
+              ? "Shared: " + (p.branch || "")
+              : "Exact branch";
       title.appendChild(badge);
       card.appendChild(title);
       var metaParts = [];
-      if (p.branch) metaParts.push(p.branch);
+      if (p.branch) metaParts.push(p.branch === "ALL" ? "ALL branches" : p.branch);
       if (p.studentYear || p.semester)
         metaParts.push([p.studentYear, p.semester].filter(Boolean).join("-"));
       if (p.regulation) metaParts.push(p.regulation);
       if (p.academicYear) metaParts.push(p.academicYear);
+      if (p.examDate) metaParts.push(p.examDate);
       if (p.examType) metaParts.push(p.examType);
       if (metaParts.length) {
         var meta = el("div", "paper-meta");
@@ -634,15 +655,49 @@
         actions.appendChild(pv);
       }
       var a = el("a", "paper-btn primary");
-      a.href = p.downloadUrl || p.sourceUrl;
+      a.href = p.assetPdfUrl || p.downloadUrl || p.sourceUrl;
       a.target = "_blank";
       a.rel = "noopener noreferrer";
       a.textContent = "Open PDF";
       actions.appendChild(a);
       card.appendChild(actions);
+      // Official college/examination provenance, kept strictly separate from
+      // the asset host used for the PDF download above.
+      var official = p.officialSourcePageUrl || (/github\.io|githubusercontent\.com/i.test(p.sourcePageUrl || "") ? "" : p.sourcePageUrl);
+      if (official) {
+        var src = el("div", "paper-source");
+        var srcLink = el("a", "paper-source-link");
+        srcLink.href = official;
+        srcLink.target = "_blank";
+        srcLink.rel = "noopener noreferrer";
+        srcLink.textContent = "AITAM source";
+        src.appendChild(document.createTextNode("Official: "));
+        src.appendChild(srcLink);
+        card.appendChild(src);
+      }
       wrap.appendChild(card);
     });
     bubble.appendChild(wrap);
+
+    if (list.length > initial) {
+      var moreWrap = el("div", "paper-more-wrap");
+      var more = el("button", "paper-more");
+      more.type = "button";
+      var refreshLabel = function () {
+        var remaining = list.length - visible;
+        more.textContent = remaining > 0 ? "Show more papers (" + remaining + " more)" : "All papers shown";
+        more.disabled = remaining <= 0;
+      };
+      more.addEventListener("click", function () {
+        var next = Math.min(visible + step, list.length);
+        for (var i = visible; i < next; i++) cards[i].classList.remove("paper-card-hidden");
+        visible = next;
+        refreshLabel();
+      });
+      refreshLabel();
+      moreWrap.appendChild(more);
+      bubble.appendChild(moreWrap);
+    }
   }
 
   function closePaperViewer() {
@@ -686,7 +741,7 @@
     next.type = "button";
     next.textContent = "Next \u2192";
     var pdf = el("a", "pv-btn primary");
-    pdf.href = p.downloadUrl || p.sourceUrl;
+    pdf.href = p.assetPdfUrl || p.downloadUrl || p.sourceUrl;
     pdf.target = "_blank";
     pdf.rel = "noopener noreferrer";
     pdf.textContent = "Open PDF";

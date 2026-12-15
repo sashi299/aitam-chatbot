@@ -8,8 +8,7 @@
  * catalogue tables, then bulk-inserts archives, documents and pages.
  *
  * DATABASE_URL is read from the environment, else from a local .env file
- * (./.env or the sister copy at Downloads/aitam-chatbot/aitam-chatbot/.env).
- * The value is never printed.
+ * in the repository root. The value is never printed.
  *
  * Assets stay on GitHub Pages (aitam-qp-data): documents.source_url is the
  * per-paper PDF downloadUrl, document_pages.r2_*_key columns hold the public
@@ -25,10 +24,7 @@ const APPLY = process.argv.includes("--apply");
 
 function loadEnvValue(name) {
   if (process.env[name] && process.env[name].trim()) return process.env[name].trim();
-  const candidates = [
-    path.join(ROOT, ".env"),
-    "C:\\Users\\hp\\Downloads\\aitam-chatbot\\aitam-chatbot\\.env",
-  ];
+  const candidates = [path.join(ROOT, ".env")];
   for (const file of candidates) {
     try {
       const text = fs.readFileSync(file, "utf8");
@@ -122,6 +118,20 @@ async function insertMany(client, sqlPrefix, rows, chunk = 200) {
     );
     await client.query(schemaSql);
 
+    // Provenance columns (idempotent): keep the official college/examination
+    // URLs separate from the asset host that actually serves the PDF.
+    await client.query(`
+      alter table public.documents add column if not exists official_source_page_url text;
+      alter table public.documents add column if not exists official_source_pdf_url text;
+      alter table public.documents add column if not exists official_archive_url text;
+      alter table public.documents add column if not exists asset_pdf_url text;
+      alter table public.documents add column if not exists source_pdf_path text;
+      alter table public.archives add column if not exists official_source_page_url text;
+      create index if not exists documents_branch_slot_idx
+        on public.documents (upper(branch), upper(student_year), upper(semester));
+      create index if not exists documents_subject_code_idx on public.documents (upper(subject_code));
+    `);
+
     await client.query("BEGIN");
     await client.query(
       "truncate public.document_pages, public.document_revisions, public.processing_jobs, public.documents, public.archives, public.quick_links restart identity cascade",
@@ -168,13 +178,17 @@ async function insertMany(client, sqlPrefix, rows, chunk = 200) {
         p.reviewNotes && String(p.reviewNotes).trim()
           ? String(p.reviewNotes).slice(0, 500)
           : null;
+      const assetPdfUrl = p.downloadUrl || (/github\.io|githubusercontent\.com/i.test(str(p.sourceUrl, "")) ? p.sourceUrl : "");
+      const officialPage = p.sourcePageUrl || null;
+      const officialArchive =
+        p.sourceUrl && /adityatekkali\.edu\.in/i.test(p.sourceUrl) ? p.sourceUrl : null;
       return [
         archiveIdByUrl.get(p.sourceUrl) || archiveIdByFile.get(p.archiveFilename) || null,
         "question_paper",
         str(p.originalFilename, "paper.pdf"),
         p.sourcePdf || null,
-        p.sourcePageUrl || null,
-        str(p.downloadUrl || p.sourceUrl, ""),
+        officialPage,
+        str(assetPdfUrl || p.sourceUrl, ""),
         null,
         str(p.programme),
         branchOf(p),
@@ -194,6 +208,11 @@ async function insertMany(client, sqlPrefix, rows, chunk = 200) {
         classificationOf(p),
         notes,
         "auto",
+        officialPage,
+        p.sourcePdfUrl || null,
+        officialArchive,
+        assetPdfUrl || null,
+        p.sourcePdf || null,
       ];
     });
     const insD = await insertMany(
@@ -203,7 +222,9 @@ async function insertMany(client, sqlPrefix, rows, chunk = 200) {
           source_url, r2_original_key, programme, branch, academic_year, regulation,
           student_year, semester, exam_type, subject_name, subject_code, exam_date, title,
           page_count, ocr_text, ocr_confidence, classification_confidence,
-          classification_status, conflict_notes, metadata_source)
+          classification_status, conflict_notes, metadata_source,
+          official_source_page_url, official_source_pdf_url, official_archive_url,
+          asset_pdf_url, source_pdf_path)
        values`,
       docRows,
     );
@@ -238,6 +259,75 @@ async function insertMany(client, sqlPrefix, rows, chunk = 200) {
       pageRows,
     );
     console.log("document_pages inserted:", insP);
+
+    // Dataset version bookkeeping shared by both sync jobs.
+    await client.query(`
+      create table if not exists public.dataset_sync_state (
+        dataset text primary key,
+        version text,
+        counts jsonb not null default '{}'::jsonb,
+        status text not null default 'ok',
+        synced_at timestamptz not null default now()
+      );
+    `);
+
+    // Duplicate classification (idempotent): the same subject, branch set,
+    // academic year, exam session, page count and source filename uploaded in
+    // two archives is one document. Different exam sessions stay separate.
+    await client.query(
+      "update public.documents set is_duplicate = false, duplicate_of_id = null where is_duplicate or duplicate_of_id is not null",
+    );
+    const dupRes = await client.query(`
+      with ranked as (
+        select id,
+               first_value(id) over w as keeper,
+               row_number() over w as rn
+        from public.documents
+        where is_deleted = false
+        window w as (
+          partition by upper(coalesce(subject_code,'')), upper(coalesce(subject_name,'')),
+                       upper(coalesce(branch,'')), upper(coalesce(academic_year,'')),
+                       upper(coalesce(exam_type,'')), upper(coalesce(exam_date,'')),
+                       coalesce(page_count,0), upper(coalesce(original_filename,''))
+          order by id
+        )
+      )
+      update public.documents d
+         set is_duplicate = true, duplicate_of_id = r.keeper
+        from ranked r
+       where d.id = r.id and r.rn > 1
+      returning d.id
+    `);
+    console.log("duplicate documents marked:", dupRes.rowCount);
+
+    // Parity assertions: a truncated or partially loaded dataset must abort
+    // the transaction instead of becoming the live one.
+    const verify = await client.query(`
+      select count(*)::int as total,
+             count(*) filter (where is_duplicate)::int as duplicates,
+             count(*) filter (where official_source_page_url is not null)::int as official_pages,
+             count(*) filter (where asset_pdf_url is not null)::int as asset_pdfs,
+             count(distinct branch)::int as branches
+      from public.documents
+    `);
+    const v = verify.rows[0] || {};
+    console.log("verification:", JSON.stringify(v));
+    if (Number(v.total) !== papers.length) {
+      throw new Error(`document count mismatch: db=${v.total} catalogue=${papers.length}`);
+    }
+    if (Number(v.asset_pdfs) !== papers.length) {
+      throw new Error(`asset URL coverage mismatch: db=${v.asset_pdfs} papers=${papers.length}`);
+    }
+
+    const version = (catalogue.stats && catalogue.stats.generatedAt) || catalogue.generatedAt || new Date().toISOString();
+    await client.query(
+      `insert into public.dataset_sync_state (dataset, version, counts, status, synced_at)
+       values ('qp', $1, $2::jsonb, 'ok', now())
+       on conflict (dataset) do update
+         set version = excluded.version, counts = excluded.counts,
+             status = 'ok', synced_at = now()`,
+      [version, JSON.stringify(v)],
+    );
 
     await client.query(
       `insert into public.sync_runs

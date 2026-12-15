@@ -126,6 +126,32 @@ jobs:
             echo "Main repo catalogue updated"
           fi
 
+      - name: Audit catalogue data quality
+        # Fails the run on duplicate documents or missing provenance instead of
+        # silently publishing a degraded catalogue.
+        run: |
+          cd main
+          node scripts/audit_catalogue.js
+
+      - name: Synchronize question-paper catalogue to PostgreSQL
+        # The catalogue push alone leaves the API reading stale rows; every
+        # successful ingestion must end with a verified DB load.
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "::error::DATABASE_URL is not available to this workflow. Add it under Settings -> Secrets and variables -> Actions (name: DATABASE_URL)."
+            exit 1
+          fi
+          cd main
+          if [ -f package-lock.json ]; then
+            npm ci --omit=dev --ignore-scripts
+          else
+            npm install --omit=dev --ignore-scripts
+          fi
+          node scripts/migrate_db.js --apply
+          node scripts/verify_sync.js --qp
+
       - name: Summary
         run: |
           {

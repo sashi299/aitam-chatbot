@@ -144,18 +144,117 @@ function friendlyRateLimit(retrySec) {
   };
 }
 
-function paperContext(papers, filters, exactCount, alternativeCount) {
+const PAPER_ARCHIVE_PAGE = "https://adityatekkali.edu.in/examcellpreviousquestionpapers.php";
+const QP_DOWNLOADS_PAGE = "https://exams.adityatekkali.edu.in/qpdownloads.php";
+
+function paperScope(p) {
+  if (p.matchType === "alternative") return "alternative";
+  if (p.scope) return p.scope;
+  const raw = String(
+    Array.isArray(p.branches) && p.branches.length ? p.branches.join("/") : p.branch || ""
+  ).toUpperCase();
+  if (raw === "ALL") return "common";
+  if (raw.includes("/")) return "multi";
+  return "exact";
+}
+
+function paperSourceUrl(p) {
   return (
-    `VERIFIED QUESTION PAPERS IN DATABASE (filters=${JSON.stringify(filters)}, exact=${exactCount}, alternatives=${alternativeCount}):\n` +
-    (papers.length
-      ? papers
-          .map(
-            (p) =>
-              `- [${String(p.matchType || "").toUpperCase()}] ${p.subjectName}${p.subjectCode ? ` (${p.subjectCode})` : ""} | Prog: ${p.programme} | Branch: ${p.branch} | Year/Sem: ${p.studentYear}-${p.semester} | Reg: ${p.regulation} | AY: ${p.academicYear} | Exam: ${p.examType} | Pages: ${p.pageCount} | Source: ${p.sourceUrl}`
-          )
-          .join("\n")
-      : "(no matching original question paper found for those exact filters; say clearly that this exact paper is not indexed yet and do NOT invent questions or links)")
+    p.officialSourcePageUrl ||
+    (p.sourcePageUrl && !/github\.io|githubusercontent\.com/i.test(p.sourcePageUrl) ? p.sourcePageUrl : "") ||
+    PAPER_ARCHIVE_PAGE
   );
+}
+
+function paperSources(papers) {
+  const seen = new Set();
+  const out = [];
+  for (const p of papers) {
+    const url = paperSourceUrl(p);
+    if (!url || seen.has(url)) continue;
+    seen.add(url);
+    out.push({
+      title: `${p.subjectName || "Question paper"}${p.subjectCode ? ` (${p.subjectCode})` : ""}`,
+      url,
+    });
+    if (out.length === 3) break;
+  }
+  return out;
+}
+
+function paperLine(p) {
+  const bits = [
+    p.regulation,
+    p.academicYear,
+    p.examDate,
+    p.examType,
+    p.pageCount ? `${p.pageCount} page${p.pageCount === 1 ? "" : "s"}` : "",
+  ].filter(Boolean);
+  return `• ${p.subjectName}${p.subjectCode ? ` (${p.subjectCode})` : ""} — ${bits.join(", ")}`;
+}
+
+function slotLabel(filters = {}) {
+  const branch = filters.branch ? String(filters.branch).toUpperCase() : "";
+  const slot =
+    filters.studentYear && filters.semester
+      ? `${filters.studentYear}-${filters.semester}`
+      : filters.studentYear
+        ? `${filters.studentYear} year`
+        : filters.semester
+          ? `${filters.semester} semester`
+          : "";
+  return [branch, slot].filter(Boolean).join(" • ");
+}
+
+/**
+ * Deterministic paper listing: grouped by scope so a common-to-all paper is
+ * never presented as a branch-exclusive "exact" match, with the real unique
+ * total and an honest coverage sentence.
+ */
+function buildPapersReply(papers, filters = {}, totals = null) {
+  const groups = { exact: [], multi: [], common: [], alternative: [] };
+  for (const p of papers) {
+    const scope = paperScope(p);
+    (groups[scope] || groups.exact).push(p);
+  }
+  const total = Math.max(papers.length, Number((totals && totals.total) || 0));
+  const label = slotLabel(filters);
+  const shown = papers.length < total ? ` (showing ${papers.length})` : "";
+  const header = `${label ? `${label} — ` : ""}${total} unique question paper${total === 1 ? "" : "s"} indexed${shown}`;
+  const parts = [`**${header}**`];
+  const pushGroup = (title, list, max) => {
+    if (!list.length) return;
+    parts.push(`\n**${title}** (${list.length})`);
+    parts.push(list.slice(0, max).map(paperLine).join("\n"));
+    if (list.length > max) parts.push(`…and ${list.length - max} more in the paper cards below.`);
+  };
+  pushGroup("Exact branch match", groups.exact, 6);
+  pushGroup("Shared with other branches", groups.multi, 4);
+  pushGroup("Common to all branches", groups.common, 4);
+  pushGroup("Alternative papers (different year/semester)", groups.alternative, 4);
+
+  if (groups.alternative.length) {
+    parts.push(
+      "\nThese are **alternatives** — no paper matched every requested filter. They are not the exact paper you asked for."
+    );
+  }
+  if (!groups.exact.length && !groups.multi.length && groups.common.length) {
+    parts.push(
+      `\nNo ${filters.branch ? String(filters.branch).toUpperCase() : "branch"}-exclusive paper is indexed for this year/semester yet — only these common papers are currently verified in the AITAM archive.`
+    );
+  }
+  parts.push(
+    `\nOpen the cards below for page previews and the archived PDF. Official archive: ${PAPER_ARCHIVE_PAGE}`
+  );
+  return parts.join("\n");
+}
+
+function paperFollowUps(filters = {}) {
+  const branch = filters.branch ? String(filters.branch).toUpperCase() : "";
+  const out = [];
+  if (branch) out.push(`${branch} 2-2 papers`);
+  out.push("CSE 2-1 papers", "2024 old papers", "CSD subjects");
+  return [...new Set(out)].slice(0, 3);
 }
 
 async function handlePhoto(payload, messages, last, prevUser) {
@@ -361,6 +460,12 @@ async function handleSyllabusIntent(text, prevText) {
   // wants every year, so year/semester (and regulation) must NOT be asked.
   const allYearsRequested =
     /\ball\s+(?:the\s+)?(?:4\s+)?years?\b|\bcomplete\s+(?:4\s+)?years?\b|\bfull\s+syllabus\b|\b4\s*years?\s+(?:complete|full|all)\b|\banni\s+years?\b/i.test(text);
+  // An explicit paper request owns the turn even when it also says
+  // "subjects" ("CSD 2-1 all subjects question papers" is a broad paper
+  // listing, not a subject-list request). Without the word "syllabus",
+  // defer entirely to the question-paper pathway.
+  const isPaperAsk = /\b(?:question\s*)?papers?\b|\bprevious\s+papers?\b|\bold\s+papers?\b/i.test(text);
+  if (!isSyllabusWord && isPaperAsk) return null;
   const subjectsIntent =
     /\bsubjects?\b/i.test(text) &&
     (filters.branch || filters.studentYear || filters.semester || /[1-4]\s*-\s*[12]/.test(text) ||
@@ -808,6 +913,7 @@ exports.handler = async (event) => {
     } else {
       let extraContext = "";
       let papers = [];
+      let paperTotals = null;
       let filters = null;
       let clarifyOverride = null;
       let syllabusSources = null;
@@ -821,6 +927,7 @@ exports.handler = async (event) => {
         extraContext = examCtx.extraContext;
         papers = examCtx.papers || [];
         filters = examCtx.filters;
+        paperTotals = { total: examCtx.totalUnique, hasMore: examCtx.hasMore, counts: examCtx.counts };
       }
 
       // Broad question-paper requests (no subject/branch/year-semester yet):
@@ -959,19 +1066,10 @@ exports.handler = async (event) => {
         result.clarify = null;
       }
       if (papers.length && !clarifyOverride && !subjectCodeDirect && fallbackModes.includes(result.answerMode)) {
-        const listed2 = papers
-          .slice(0, 4)
-          .map(
-            (p) =>
-              `• ${p.subjectName}${p.subjectCode ? ` (${p.subjectCode})` : ""} — ${[p.branch, p.studentYear && p.semester ? `${p.studentYear}-${p.semester}` : "", p.regulation, p.academicYear, p.examType].filter(Boolean).join(", ")}${p.pageCount ? ` | Pages: ${p.pageCount}` : ""}`,
-          )
-          .join("\n");
-        result.reply = `Here ${papers.length === 1 ? "is the matching question paper" : "are the matching question papers"} I found:\n${listed2}\n\nUse the paper card below to preview the page image(s) and open the original PDF.`;
+        result.reply = buildPapersReply(papers, filters || {}, paperTotals);
         result.answerMode = "papers-direct";
-        result.sources = papers.slice(0, 3).map((p) => ({
-          title: `${p.subjectName || "Question paper"}${p.subjectCode ? ` (${p.subjectCode})` : ""}`,
-          url: p.downloadUrl || p.sourceUrl || "",
-        })).filter((s) => s.url);
+        result.sources = paperSources(papers);
+        result.suggestions = paperFollowUps(filters || {});
         result.confidence = 0.85;
         result.lowConfidence = false;
         result.clarify = null;
@@ -1006,16 +1104,10 @@ exports.handler = async (event) => {
         !syllabusSources &&
         ["llm", "entity-llm"].includes(result.answerMode)
       ) {
-        const paperSources = papers
-          .slice(0, 3)
-          .map((p) => ({
-            title: `${p.subjectName || "Question paper"}${p.subjectCode ? ` (${p.subjectCode})` : ""}`,
-            url: p.downloadUrl || p.sourceUrl || "",
-          }))
-          .filter((s) => s.url);
+        const paperSources3 = paperSources(papers);
         const currentUrls = new Set((result.sources || []).map((s) => s.url));
-        if (paperSources.length && !paperSources.some((s) => currentUrls.has(s.url))) {
-          result.sources = paperSources;
+        if (paperSources3.length && !paperSources3.some((s) => currentUrls.has(s.url))) {
+          result.sources = paperSources3;
         }
       }
 
@@ -1030,7 +1122,7 @@ exports.handler = async (event) => {
             .map((p) => `• ${p.subjectName}${p.subjectCode ? ` (${p.subjectCode})` : ""} — ${p.branch}, ${p.academicYear}, ${p.examType}`)
             .join("\n");
           if (!result.reply.includes(papers[0].subjectName)) {
-            result.reply = `${result.reply}\n\nVerified question papers found:\n${listed}`;
+            result.reply = `${result.reply}\n\nVerified question papers found (${papers.length} unique):\n${listed}`;
           }
         }
       }

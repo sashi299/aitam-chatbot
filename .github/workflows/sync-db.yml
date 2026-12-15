@@ -1,0 +1,76 @@
+name: Synchronize Database (manual recovery)
+
+# Recovery / repair entry point. Both migrations are idempotent:
+#   - migrate_db.js       reloads the QP catalogue in one transaction
+#   - migrate_kb_to_db.js reloads the KB snapshots + normalized tables
+# Either can be re-run from the latest committed dataset without duplicating
+# rows, so a failed scheduled sync is repaired by dispatching this workflow.
+
+on:
+  workflow_dispatch:
+    inputs:
+      dataset:
+        description: "Which dataset to synchronize"
+        required: true
+        default: "both"
+        type: choice
+        options:
+          - both
+          - qp
+          - kb
+
+permissions:
+  contents: read
+
+# Never overlap with the scheduled ingestors: they write the same tables.
+concurrency:
+  group: db-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install database dependencies
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci --omit=dev --ignore-scripts
+          else
+            npm install --omit=dev --ignore-scripts
+          fi
+
+      - name: Synchronize question-paper catalogue
+        if: ${{ inputs.dataset == 'both' || inputs.dataset == 'qp' }}
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "::error::DATABASE_URL is not available. Add it under Settings -> Secrets and variables -> Actions."
+            exit 1
+          fi
+          node scripts/migrate_db.js --apply
+          node scripts/verify_sync.js --qp
+
+      - name: Synchronize website knowledge base
+        if: ${{ inputs.dataset == 'both' || inputs.dataset == 'kb' }}
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "::error::DATABASE_URL is not available. Add it under Settings -> Secrets and variables -> Actions."
+            exit 1
+          fi
+          node scripts/migrate_kb_to_db.js
+          node scripts/verify_sync.js --kb
+
+      - name: Summary
+        run: echo "Database synchronization finished for '${{ inputs.dataset }}'." >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,400 @@
+{
+  "generatedAt": "2026-12-15T19:13:37.170Z",
+  "catalogueGeneratedAt": "2026-12-14T16:53:54Z",
+  "catalogueVersion": 1,
+  "assetBase": "https://sashi299.github.io/aitam-qp-data",
+  "counts": {
+    "papers": 1667,
+    "archives": 46,
+    "pages": 2874,
+    "skips": 79,
+    "failures": 0,
+    "duplicateEntries": 154
+  },
+  "duplicates": {
+    "metadataIdentityGroups": 4,
+    "duplicateRows": 4,
+    "samePdfAndSpanGroups": 0,
+    "duplicateArchiveHashes": 1,
+    "groups": [
+      {
+        "key": "23CSE322|CSE|2025-26|REGULAR & SUPPLEMENTARY|APRIL 2026|1|28.04.2026.PDF",
+        "ids": [
+          "qp_0062980c9247a180",
+          "qp_94778d908984fc4c"
+        ],
+        "sourcePdf": [
+          "x_qp_69fd9b40eeef7/3-2 B.Tech April-2026/28.04.2026.pdf",
+          "x_qp_69fd9b40eeef7/3-2 B.Tech April-2026/28.04.2026.pdf"
+        ]
+      },
+      {
+        "key": "23CST208|CSE|2025-26|REGULAR & SUPPLEMENTARY|APRIL 2026|1|27.04.2026.PDF",
+        "ids": [
+          "qp_100b0efde7af5bac",
+          "qp_f97e8565a667733e"
+        ],
+        "sourcePdf": [
+          "x_qp_69fd9b1b02c09/2-2 B.Tech April-2026/27.04.2026.pdf",
+          "x_qp_69fd9b1b02c09/2-2 B.Tech April-2026/27.04.2026.pdf"
+        ]
+      },
+      {
+        "key": "22MBA4015|MBA|2025-26|REGULAR & SUPPLEMENTARY|APRIL 2026|2|ALL.PDF",
+        "ids": [
+          "qp_9072b23278e85e4b",
+          "qp_926a181e0990a1f8"
+        ],
+        "sourcePdf": [
+          "x_qp_69fd9bb9981ab/4 Sem MBA April-2026/ALL.pdf",
+          "x_qp_69fd9bb9981ab/4 Sem MBA April-2026/ALL.pdf"
+        ]
+      },
+      {
+        "key": "22MBA4016|MBA|2025-26|REGULAR & SUPPLEMENTARY|APRIL 2026|2|ALL.PDF",
+        "ids": [
+          "qp_f19b8a832ebfb00f",
+          "qp_f87f8e3c81483dc0"
+        ],
+        "sourcePdf": [
+          "x_qp_69fd9bb9981ab/4 Sem MBA April-2026/ALL.pdf",
+          "x_qp_69fd9bb9981ab/4 Sem MBA April-2026/ALL.pdf"
+        ]
+      }
+    ]
+  },
+  "provenance": {
+    "missingOfficialPage": 0,
+    "assetHostUsedAsOfficial": 0,
+    "missingAsset": 0,
+    "missingPages": 0
+  },
+  "coverage": {
+    "branches": 55,
+    "branchList": [
+      "ALL",
+      "BBA",
+      "BCA",
+      "CIVIL",
+      "CSC",
+      "CSC/ECE/EEE",
+      "CSC/ECE/EEE/MECH/CIVIL",
+      "CSC/MECH/CIVIL",
+      "CSD",
+      "CSD/CSM",
+      "CSD/IT",
+      "CSE",
+      "CSE/CIVIL",
+      "CSE/CSD",
+      "CSE/CSD/CSM/IT",
+      "CSE/CSD/CSM/IT/ECE/EEE/CIVIL",
+      "CSE/CSD/IT",
+      "CSE/CSD/MECH",
+      "CSE/CSM",
+      "CSE/CSM/IT",
+      "CSE/CSM/IT/CIVIL",
+      "CSE/CSM/IT/ECE",
+      "CSE/CSM/IT/ECE/EEE/MECH/CIVIL",
+      "CSE/CSM/IT/MECH",
+      "CSE/CSM/IT/MECH/CIVIL",
+      "CSE/CSM/MECH",
+      "CSE/IT",
+      "CSE/IT/CIVIL",
+      "CSE/IT/ECE",
+      "CSE/IT/ECE/EEE",
+      "CSE/IT/ECE/EEE/CIVIL",
+      "CSE/IT/ECE/EEE/MECH/CIVIL",
+      "CSE/IT/EEE",
+      "CSE/IT/MECH",
+      "CSE/IT/MECH/CIVIL",
+      "CSM",
+      "CSM/IT",
+      "ECE",
+      "ECE/CIVIL",
+      "ECE/EEE",
+      "ECE/EEE/CIVIL",
+      "ECE/EEE/MECH",
+      "ECE/EEE/MECH/CIVIL",
+      "ECE/MECH/CIVIL",
+      "EEE",
+      "EEE/MECH",
+      "EEE/MECH/CIVIL",
+      "IT",
+      "IT/EEE",
+      "IT/MECH",
+      "M.TECH",
+      "MBA",
+      "MCA",
+      "MECH",
+      "MECH/CIVIL"
+    ],
+    "byBranchAndSlot": {
+      "ALL": {
+        "I-I": 48,
+        "I-II": 23,
+        "IV-I": 36,
+        "II-II": 18,
+        "III-I": 22,
+        "II-I": 3,
+        "III-II": 15
+      },
+      "BBA": {
+        "I-II": 5,
+        "I-I": 4
+      },
+      "BCA": {
+        "I-I": 5,
+        "I-II": 6
+      },
+      "CIVIL": {
+        "I-I": 23,
+        "I-II": 9,
+        "III-II": 30,
+        "III-I": 27,
+        "II-II": 26,
+        "II-I": 24,
+        "IV-I": 23,
+        "IV-II": 1
+      },
+      "CSC": {
+        "III-II": 1
+      },
+      "CSC/ECE/EEE": {
+        "I-II": 1
+      },
+      "CSC/ECE/EEE/MECH/CIVIL": {
+        "I-I": 1,
+        "I-II": 1
+      },
+      "CSC/MECH/CIVIL": {
+        "I-I": 1
+      },
+      "CSD": {
+        "III-II": 13,
+        "III-I": 15,
+        "II-II": 3,
+        "IV-I": 4
+      },
+      "CSD/CSM": {
+        "III-I": 3
+      },
+      "CSD/IT": {
+        "IV-I": 4,
+        "III-II": 1
+      },
+      "CSE": {
+        "IV-I": 19,
+        "III-II": 21,
+        "II-II": 11,
+        "II-I": 3,
+        "III-I": 14,
+        "I-II": 1,
+        "I-I": 4
+      },
+      "CSE/CIVIL": {
+        "I-II": 1
+      },
+      "CSE/CSD": {
+        "I-II": 6,
+        "II-II": 1
+      },
+      "CSE/CSD/CSM/IT": {
+        "III-I": 1,
+        "II-II": 2
+      },
+      "CSE/CSD/CSM/IT/ECE/EEE/CIVIL": {
+        "I-II": 1
+      },
+      "CSE/CSD/IT": {
+        "III-I": 1
+      },
+      "CSE/CSD/MECH": {
+        "I-II": 1
+      },
+      "CSE/CSM": {
+        "III-I": 3,
+        "II-II": 9,
+        "III-II": 4,
+        "II-I": 4,
+        "I-II": 7
+      },
+      "CSE/CSM/IT": {
+        "I-I": 9,
+        "II-I": 10,
+        "I-II": 1
+      },
+      "CSE/CSM/IT/CIVIL": {
+        "I-I": 1
+      },
+      "CSE/CSM/IT/ECE": {
+        "II-I": 2
+      },
+      "CSE/CSM/IT/ECE/EEE/MECH/CIVIL": {
+        "I-I": 6
+      },
+      "CSE/CSM/IT/MECH": {
+        "I-I": 12
+      },
+      "CSE/CSM/IT/MECH/CIVIL": {
+        "I-I": 3
+      },
+      "CSE/CSM/MECH": {
+        "I-II": 2
+      },
+      "CSE/IT": {
+        "I-I": 17,
+        "I-II": 3,
+        "III-I": 2,
+        "III-II": 1,
+        "II-II": 15,
+        "II-I": 12,
+        "IV-I": 2
+      },
+      "CSE/IT/CIVIL": {
+        "I-I": 15,
+        "II-I": 1,
+        "I-II": 1,
+        "III-II": 1
+      },
+      "CSE/IT/ECE": {
+        "I-I": 12,
+        "I-II": 2,
+        "II-I": 1
+      },
+      "CSE/IT/ECE/EEE": {
+        "I-II": 1
+      },
+      "CSE/IT/ECE/EEE/CIVIL": {
+        "I-I": 19
+      },
+      "CSE/IT/ECE/EEE/MECH/CIVIL": {
+        "I-I": 7
+      },
+      "CSE/IT/EEE": {
+        "I-I": 8,
+        "I-II": 2
+      },
+      "CSE/IT/MECH": {
+        "I-I": 4
+      },
+      "CSE/IT/MECH/CIVIL": {
+        "I-I": 83,
+        "I-II": 3
+      },
+      "CSM": {
+        "II-II": 12,
+        "IV-I": 10,
+        "II-I": 9,
+        "III-II": 13,
+        "III-I": 10
+      },
+      "CSM/IT": {
+        "III-II": 3
+      },
+      "ECE": {
+        "I-I": 44,
+        "I-II": 8,
+        "II-II": 31,
+        "II-I": 28,
+        "III-I": 26,
+        "III-II": 31,
+        "IV-I": 24,
+        "IV-II": 1
+      },
+      "ECE/CIVIL": {
+        "I-I": 1,
+        "I-II": 1
+      },
+      "ECE/EEE": {
+        "I-I": 69,
+        "I-II": 6
+      },
+      "ECE/EEE/CIVIL": {
+        "I-I": 8,
+        "IV-I": 4,
+        "I-II": 7,
+        "III-I": 1
+      },
+      "ECE/EEE/MECH": {
+        "I-I": 8,
+        "I-II": 1,
+        "III-II": 1
+      },
+      "ECE/EEE/MECH/CIVIL": {
+        "I-I": 4,
+        "III-I": 2,
+        "II-II": 3
+      },
+      "ECE/MECH/CIVIL": {
+        "I-II": 1
+      },
+      "EEE": {
+        "I-I": 39,
+        "I-II": 6,
+        "III-I": 26,
+        "II-II": 26,
+        "III-II": 28,
+        "II-I": 27,
+        "IV-II": 2,
+        "IV-I": 13
+      },
+      "EEE/MECH": {
+        "II-I": 2,
+        "I-II": 3
+      },
+      "EEE/MECH/CIVIL": {
+        "I-I": 9,
+        "II-II": 2,
+        "I-II": 4
+      },
+      "IT": {
+        "I-I": 2,
+        "III-II": 10,
+        "IV-I": 10,
+        "II-II": 11,
+        "III-I": 17
+      },
+      "IT/EEE": {
+        "I-II": 1
+      },
+      "IT/MECH": {
+        "I-I": 1
+      },
+      "M.TECH": {
+        "I-I": 9,
+        "II-II": 15,
+        "I-II": 2
+      },
+      "MBA": {
+        "I-I": 6,
+        "II-UNKNOWN": 21,
+        "UNKNOWN-UNKNOWN": 20,
+        "I-II": 11
+      },
+      "MCA": {
+        "I-I": 10,
+        "I-II": 15,
+        "UNKNOWN-UNKNOWN": 7
+      },
+      "MECH": {
+        "I-I": 24,
+        "I-II": 10,
+        "III-II": 28,
+        "IV-I": 21,
+        "II-I": 20,
+        "II-II": 23,
+        "III-I": 21,
+        "IV-II": 1
+      },
+      "MECH/CIVIL": {
+        "I-I": 15,
+        "I-II": 8,
+        "II-I": 6
+      }
+    }
+  },
+  "problems": [
+    "4 duplicate document rows in 4 metadata-identity groups"
+  ],
+  "ok": false
+}

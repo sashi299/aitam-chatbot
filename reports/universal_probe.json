@@ -112,7 +112,7 @@
       "kind": "paper-tanglish",
       "query": "BUSINESS paper kavali",
       "pass": true,
-      "detail": "branch=BBA target=25BBA1009 got=6"
+      "detail": "branch=BBA target=25BBA1009 got=18"
     },
     {
       "kind": "paper-shorthand",
@@ -136,7 +136,7 @@
       "kind": "paper-tanglish",
       "query": "BUSINESS paper kavali",
       "pass": true,
-      "detail": "branch=BCA target=25BCA1008 got=6"
+      "detail": "branch=BCA target=25BCA1008 got=18"
     },
     {
       "kind": "paper-shorthand",
@@ -154,13 +154,13 @@
       "kind": "paper-english",
       "query": "BUILDING MATERIALS AND question paper",
       "pass": true,
-      "detail": "branch=CIVIL target=25CET101 got=6"
+      "detail": "branch=CIVIL target=25CET101 got=11"
     },
     {
       "kind": "paper-tanglish",
       "query": "BUILDING paper kavali",
       "pass": true,
-      "detail": "branch=CIVIL target=25CET101 got=6"
+      "detail": "branch=CIVIL target=25CET101 got=16"
     },
     {
       "kind": "paper-shorthand",
@@ -184,7 +184,7 @@
       "kind": "paper-tanglish",
       "query": "DATA paper kavali",
       "pass": true,
-      "detail": "branch=CSC target=23HCI302 got=6"
+      "detail": "branch=CSC target=23HCI302 got=20"
     },
     {
       "kind": "paper-shorthand",
@@ -202,13 +202,13 @@
       "kind": "paper-english",
       "query": "CRYPTOGRAPHY AND NETWORK question paper",
       "pass": true,
-      "detail": "branch=CSD target=23CDE332 got=6"
+      "detail": "branch=CSD target=23CDE332 got=7"
     },
     {
       "kind": "paper-tanglish",
       "query": "CRYPTOGRAPHY paper kavali",
       "pass": true,
-      "detail": "branch=CSD target=23CDE332 got=6"
+      "detail": "branch=CSD target=23CDE332 got=7"
     },
     {
       "kind": "paper-shorthand",
@@ -250,13 +250,13 @@
       "kind": "paper-english",
       "query": "ARTIFICIAL INTELLIGENCE question paper",
       "pass": true,
-      "detail": "branch=CSM target=23CAT204 got=6"
+      "detail": "branch=CSM target=23CAT204 got=12"
     },
     {
       "kind": "paper-tanglish",
       "query": "ARTIFICIAL paper kavali",
       "pass": true,
-      "detail": "branch=CSM target=23CAT204 got=6"
+      "detail": "branch=CSM target=23CAT204 got=18"
     },
     {
       "kind": "paper-shorthand",
@@ -274,13 +274,13 @@
       "kind": "paper-english",
       "query": "NETWORK ANALYSIS question paper",
       "pass": true,
-      "detail": "branch=ECE target=25ECT102 got=6"
+      "detail": "branch=ECE target=25ECT102 got=16"
     },
     {
       "kind": "paper-tanglish",
       "query": "NETWORK paper kavali",
       "pass": true,
-      "detail": "branch=ECE target=25ECT102 got=6"
+      "detail": "branch=ECE target=25ECT102 got=20"
     },
     {
       "kind": "paper-shorthand",
@@ -298,13 +298,13 @@
       "kind": "paper-english",
       "query": "BASIC ENGINEERING MECHANICS question paper",
       "pass": true,
-      "detail": "branch=EEE target=25EST105 got=6"
+      "detail": "branch=EEE target=25EST105 got=20"
     },
     {
       "kind": "paper-tanglish",
       "query": "BASIC paper kavali",
       "pass": true,
-      "detail": "branch=EEE target=25EST105 got=6"
+      "detail": "branch=EEE target=25EST105 got=20"
     },
     {
       "kind": "paper-shorthand",
@@ -328,7 +328,7 @@
       "kind": "paper-tanglish",
       "query": "ADVANCED paper kavali",
       "pass": true,
-      "detail": "branch=IT target=20ITI304 got=6"
+      "detail": "branch=IT target=20ITI304 got=20"
     },
     {
       "kind": "paper-shorthand",
@@ -352,7 +352,7 @@
       "kind": "paper-tanglish",
       "query": "ADVANCED paper kavali",
       "pass": true,
-      "detail": "branch=M.TECH target=22MPE1013 got=6"
+      "detail": "branch=M.TECH target=22MPE1013 got=20"
     },
     {
       "kind": "paper-shorthand",
@@ -376,7 +376,7 @@
       "kind": "paper-tanglish",
       "query": "BUSINESS paper kavali",
       "pass": true,
-      "detail": "branch=MBA target=25MBA1013 got=6"
+      "detail": "branch=MBA target=25MBA1013 got=18"
     },
     {
       "kind": "paper-shorthand",
@@ -400,7 +400,7 @@
       "kind": "paper-tanglish",
       "query": "ARTIFICIAL paper kavali",
       "pass": true,
-      "detail": "branch=MCA target=24MCA2007 got=6"
+      "detail": "branch=MCA target=24MCA2007 got=18"
     },
     {
       "kind": "paper-shorthand",
@@ -418,13 +418,13 @@
       "kind": "paper-english",
       "query": "ENGINEERING PHYSICS question paper",
       "pass": true,
-      "detail": "branch=MECH target=20BST106 got=6"
+      "detail": "branch=MECH target=20BST106 got=20"
     },
     {
       "kind": "paper-tanglish",
       "query": "ENGINEERING paper kavali",
       "pass": true,
-      "detail": "branch=MECH target=20BST106 got=6"
+      "detail": "branch=MECH target=20BST106 got=20"
     },
     {
       "kind": "paper-shorthand",

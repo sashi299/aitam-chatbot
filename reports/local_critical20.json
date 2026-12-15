@@ -1,0 +1,237 @@
+{
+  "base": "http://127.0.0.1:8899",
+  "apiPath": "/.netlify/functions/chat",
+  "at": "2026-12-15T19:11:15.962Z",
+  "latency": {
+    "n": 20,
+    "p50": 323,
+    "p95": 7571,
+    "max": 7571
+  },
+  "results": [
+    {
+      "q": "csd 2-1 papers",
+      "ms": 7571,
+      "status": 200,
+      "mode": "papers-direct",
+      "papers": 3,
+      "scopes": {
+        "common": 3
+      },
+      "githubSources": 0,
+      "replyHead": "**CSD • II-I — 3 unique question papers indexed**\n\n**Common to all branches** (3)\n• Python Programming (23EST206) — AR23, 2025-26, November 2025, Regular & Supplementary, 1 page\n• Python Programming (23EST206) — AR23, 2025-26, March 2026, Regular & Supplementary, 1 page\n• Python Programming (23EST206) — AR23, 2024-25, January 2025, Supplementary, 1 page\n\nNo CSD-exclusive paper is indexed for this "
+    },
+    {
+      "q": "CSD 2-1 Python papers",
+      "ms": 454,
+      "status": 200,
+      "mode": "papers-direct",
+      "papers": 3,
+      "scopes": {
+        "common": 3
+      },
+      "githubSources": 0,
+      "replyHead": "**CSD • II-I — 3 unique question papers indexed**\n\n**Common to all branches** (3)\n• Python Programming (23EST206) — AR23, 2025-26, November 2025, Regular & Supplementary, 1 page\n• Python Programming (23EST206) — AR23, 2025-26, March 2026, Regular & Supplementary, 1 page\n• Python Programming (23EST206) — AR23, 2024-25, January 2025, Supplementary, 1 page\n\nNo CSD-exclusive paper is indexed for this "
+    },
+    {
+      "q": "CSD 2-1 all subjects question papers",
+      "ms": 454,
+      "status": 200,
+      "mode": "papers-direct",
+      "papers": 3,
+      "scopes": {
+        "common": 3
+      },
+      "githubSources": 0,
+      "replyHead": "**CSD • II-I — 3 unique question papers indexed**\n\n**Common to all branches** (3)\n• Python Programming (23EST206) — AR23, 2025-26, November 2025, Regular & Supplementary, 1 page\n• Python Programming (23EST206) — AR23, 2025-26, March 2026, Regular & Supplementary, 1 page\n• Python Programming (23EST206) — AR23, 2024-25, January 2025, Supplementary, 1 page\n\nNo CSD-exclusive paper is indexed for this "
+    },
+    {
+      "q": "CSE 2-1 papers",
+      "ms": 364,
+      "status": 200,
+      "mode": "papers-direct",
+      "papers": 36,
+      "scopes": {
+        "exact": 3,
+        "multi": 30,
+        "common": 3
+      },
+      "githubSources": 0,
+      "replyHead": "**CSE • II-I — 36 unique question papers indexed**\n\n**Exact branch match** (3)\n• Digital Logic and Computer Organization (23CST203) — AR23, 2025-26, November 2025, Regular & Supplementary, 2 pages\n• Digital Logic and Computer Organization (23CST203) — AR23, 2025-26, March 2026, Supplementary, 2 pages\n• Digital Logic and Computer Organization (23CST203) — AR23, 2024-25, January 2025, Supplementary,"
+    },
+    {
+      "q": "CSM 2-1 papers",
+      "ms": 323,
+      "status": 200,
+      "mode": "papers-direct",
+      "papers": 28,
+      "scopes": {
+        "exact": 9,
+        "multi": 16,
+        "common": 3
+      },
+      "githubSources": 0,
+      "replyHead": "**CSM • II-I — 28 unique question papers indexed**\n\n**Exact branch match** (9)\n• COMPUTER NETWORKS (23CAT201) — AR23, 2025-26, November 2025, Regular & Supplementary, 1 page\n• COMPUTER NETWORKS (23CAT201) — AR23, 2025-26, March 2026, Supplementary, 1 page\n• DIGITAL LOGIC AND COMPUTER ORGANIZATION (23CAT202) — AR23, 2025-26, November 2025, Regular & Supplementary, 1 page\n• DIGITAL LOGIC AND COMPUTE"
+    },
+    {
+      "q": "ECE 2-1 papers",
+      "ms": 445,
+      "status": 200,
+      "mode": "papers-direct",
+      "papers": 34,
+      "scopes": {
+        "exact": 28,
+        "multi": 3,
+        "common": 3
+      },
+      "githubSources": 0,
+      "replyHead": "**ECE • II-I — 34 unique question papers indexed**\n\n**Exact branch match** (28)\n• Electronic Circuits Analysis (18ECT205) — AR18, 2025-26, November 2025, Regular & Supplementary, 1 page\n• Probability and Stochastic Processes (18ECT206) — AR18, 2025-26, November 2025, Regular & Supplementary, 2 pages\n• Programming for Problem Solving (18EST202) — AR18, 2025-26, November 2025, Regular & Supplementar"
+    },
+    {
+      "q": "2024 old papers",
+      "ms": 491,
+      "status": 200,
+      "mode": "clarify",
+      "papers": 0,
+      "scopes": {},
+      "githubSources": 0,
+      "replyHead": "Previous papers (2024) are indexed for several branches. Which branch are you studying?"
+    },
+    {
+      "q": "2025 supplementary papers",
+      "ms": 304,
+      "status": 200,
+      "mode": "clarify",
+      "papers": 0,
+      "scopes": {},
+      "githubSources": 0,
+      "replyHead": "Previous papers (2025) are indexed for several branches. Which branch are you studying?"
+    },
+    {
+      "q": "AR25 CSD papers",
+      "ms": 338,
+      "status": 200,
+      "mode": "papers-direct",
+      "papers": 3,
+      "scopes": {
+        "common": 3
+      },
+      "githubSources": 0,
+      "replyHead": "**CSD — 3 unique question papers indexed**\n\n**Common to all branches** (3)\n• Differential Equations and Vector Calculus (25BHT103) — AR25, 2026-27, July 2026, Regular & Supplementary, 1 page\n• LINEAR ALGEBRA & CALCULUS (25BHT102) — AR25, 2025-26, January 2026, Regular & Supplementary, 1 page\n• Computer Programming (25EST106) — AR25, 2025-26, Jan 2026, Regular & Supplementary, 1 page\n\nNo CSD-exclus"
+    },
+    {
+      "q": "DBMS old papers",
+      "ms": 341,
+      "status": 200,
+      "mode": "papers-direct",
+      "papers": 12,
+      "scopes": {
+        "exact": 12
+      },
+      "githubSources": 0,
+      "replyHead": "**12 unique question papers indexed**\n\n**Exact branch match** (12)\n• DATABASE MANAGEMENT SYSTEMS (20CST206) — AR20, 2025-26, July 2025, Supplementary, 1 page\n• Database Management Systems (23CST208) — AR23, 2025-26, July 2025, Supplementary, 1 page\n• Database Management Systems (24MCA2001) — AR24, 2025-26, June 2025, Regular, 1 page\n• Database Management Systems (24MCA2001) — AR24, 2026-27, July 2"
+    },
+    {
+      "q": "MFCS previous papers",
+      "ms": 259,
+      "status": 200,
+      "mode": "papers-direct",
+      "papers": 4,
+      "scopes": {
+        "exact": 4
+      },
+      "githubSources": 0,
+      "replyHead": "**4 unique question papers indexed**\n\n**Exact branch match** (4)\n• MATHEMATICAL FOUNDATION TO COMPUTER SCIENCE (25BCA1006) — AR25, 2026-27, June 2026, Regular, 1 page\n• Mathematical Foundation in Computer Science (23CST202) — AR23, 2025-26, November 2025, Regular & Supplementary, 2 pages\n• Mathematical Foundation in Computer Science (23CST202) — AR23, 2025-26, March 2026, Supplementary, 2 pages\n• "
+    },
+    {
+      "q": "dr.b.kirankumar",
+      "ms": 161,
+      "status": 200,
+      "mode": "entity",
+      "papers": 0,
+      "scopes": {},
+      "githubSources": 0,
+      "replyHead": "**Dr. Boddepalli Kiran Kumar** — Professor, CSE (Artificial Intelligence & Machine Learning) (CSM).\nEmployee ID: A5AIML00T20\nQualification: QUALIFICATION BOARD / UNIVERSITY DIVISION YEAR Ph. D(CSE) ANU, Nagarjuna Nagar - 2021 M. Tech (CSE) Andhra University, Visakhapatnam FIRST Class 2008 B. Tech JNTUH, Hyderabad SECOND Class 2004\nExperience: 17 Years\nJoined AITAM: 07-05-2025\nAreas of interest: 1."
+    },
+    {
+      "q": "కిరణ్ కుమార్",
+      "ms": 97,
+      "status": 200,
+      "mode": "clarify",
+      "papers": 0,
+      "scopes": {},
+      "githubSources": 0,
+      "replyHead": "I found 6 faculty matching \"కిరణ్ కుమార్\". Which person did you mean?\n• Mr. VanapalliKiran Kumar — Assistant Professor, Computer Science & Engineering (CSE)\n• Dr. Boddepalli Kiran Kumar — Professor, CSE (Artificial Intelligence & Machine Learning) (CSM)\n• Dr. Kiran Kumar Patro — Associate Professor, Electronics & Communication Engineering (ECE)\n• Dr. KIRAN KUMAR KALYANA — Professor, Electrical & E"
+    },
+    {
+      "q": "all 4 years CSE syllabus",
+      "ms": 2345,
+      "status": 200,
+      "mode": "syllabus-direct",
+      "papers": 0,
+      "scopes": {},
+      "githubSources": 0,
+      "replyHead": "Subjects for CSE all years (from the official syllabus document):\nI Year I Semester:\n• Induction Program Weeks (25MCS101)\n• Communicative English (25BHT101)\n• Linear Algebra & Calculus (25BHT102)\n• Chemistry (25BHT106)\n• Computer Programming (25EST106)\n• IT Workshop (25ESL106)\n• Communicative English Lab (25BHL101)\n• Chemistry Lab (25BHL104)\n• Computer Programming Lab (25ESL105)\n• Health and Welln"
+    },
+    {
+      "q": "CSD 2-1 subjects",
+      "ms": 106,
+      "status": 200,
+      "mode": "clarify",
+      "papers": 0,
+      "scopes": {},
+      "githubSources": 0,
+      "replyHead": "Which regulation for CSD 2-1?"
+    },
+    {
+      "q": "eligible avvalante entha percentage",
+      "ms": 91,
+      "status": 200,
+      "mode": "entity",
+      "papers": 0,
+      "scopes": {},
+      "githubSources": 0,
+      "replyHead": "AITAM admission eligibility:\n• Free-seat / Category-A (counselling) admission is allotted through the AP EAPCET counselling process based on entrance rank — the AITAM admissions page does not publish a single minimum percentage cutoff for this route, so eligibility depends on your EAPCET rank and the counselling schedule/closing ranks for that year.\n• Category-B NRI seats: the official NRI admissi"
+    },
+    {
+      "q": "cse hod evaru",
+      "ms": 99,
+      "status": 200,
+      "mode": "entity",
+      "papers": 0,
+      "scopes": {},
+      "githubSources": 0,
+      "replyHead": "HOD of CSE: **Yegireddi Ramesh** (Professor & HOD) — hod.cse@adityatekkali.edu.in, phone 98497 65747.\n\nSource: https://adityatekkali.edu.in/contact.php"
+    },
+    {
+      "q": "hostel fees",
+      "ms": 111,
+      "status": 200,
+      "mode": "entity",
+      "papers": 0,
+      "scopes": {},
+      "githubSources": 0,
+      "replyHead": "AITAM hostel fee: the published fee structure lists tuition fees by programme/category — it does not publish a separate hostel charge. The hostels page describes two boys' hostels and two girls' hostels with independent mess, internet, uninterrupted power/water and warden facilities. For the current hostel charges, contact AITAM office: 92466 57913 / 94401 21465.\n\nSource: https://adityatekkali.edu"
+    },
+    {
+      "q": "placements",
+      "ms": 92,
+      "status": 200,
+      "mode": "entity",
+      "papers": 0,
+      "scopes": {},
+      "githubSources": 0,
+      "replyHead": "AITAM placements:\n• 2026: 800+ students placed\n• Recruiters include Infosys, Wipro, TCS\n• The Training & Placement Cell handles training, internships and campus recruitment.\n\nSource: https://adityatekkali.edu.in/placements.php"
+    },
+    {
+      "q": "principal evaru",
+      "ms": 112,
+      "status": 200,
+      "mode": "entity",
+      "papers": 0,
+      "scopes": {},
+      "githubSources": 0,
+      "replyHead": "PRINCIPAL: **A.S.Srinivasa Rao** — phone 94401 21465, email principal@adityatekkali.edu.in.\n\nSource: https://adityatekkali.edu.in/contact.php"
+    }
+  ]
+}

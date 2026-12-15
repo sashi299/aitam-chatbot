@@ -67,3 +67,21 @@ jobs:
             git commit -m "chore(kb): regenerate AITAM knowledge + coverage + tests"
             git push
           fi
+
+      - name: Synchronize knowledge base to PostgreSQL
+        # Rebuilt data/kb/* only reaches the API once kb_snapshots and the
+        # normalized tables are reloaded and verified.
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "::error::DATABASE_URL is not available to this workflow. Add it under Settings -> Secrets and variables -> Actions (name: DATABASE_URL)."
+            exit 1
+          fi
+          if [ -f package-lock.json ]; then
+            npm ci --omit=dev --ignore-scripts
+          else
+            npm install --omit=dev --ignore-scripts
+          fi
+          node scripts/migrate_kb_to_db.js
+          node scripts/verify_sync.js --kb

@@ -1,5 +1,6 @@
 const { hasDatabase, query } = require("./db");
 const { hasR2, presignGet } = require("./r2");
+const PS = require("./paper-scope");
 const { hasStaticCatalogue, loadCatalogue, searchStaticPapers, staticQuickLinks } = require("./static-catalogue");
 
 const BRANCH_ALIASES = [
@@ -207,7 +208,7 @@ function expandSubjectTerms(subject) {
   return [...new Set([...words, ...expanded.join(" ").split(/\s+/)])].join(" ");
 }
 
-async function hydratePapersWithSignedUrls(rows, matchType = "exact") {
+async function hydratePapersWithSignedUrls(rows, matchType = "exact", requestedBranch = "") {
   if (!rows.length) return [];
   const docIds = rows.map((r) => r.id);
   const pagesRes = await query(
@@ -228,19 +229,27 @@ async function hydratePapersWithSignedUrls(rows, matchType = "exact") {
   const out = [];
   for (const r of rows) {
     const rawPages = pagesByDoc.get(r.id) || [];
+    // document_pages stores the published asset URL in r2_image_key when R2 is
+    // not configured (assets live on the question-paper GitHub Pages host).
+    // Prefer the direct URL so page previews work without R2 credentials.
+    const urlOf = (key) => (key && /^https?:\/\//i.test(key) ? key : null);
     const pages = await Promise.all(
-      rawPages.map(async (p) => ({
-        pageNumber: p.page_number,
-        width: p.width,
-        height: p.height,
-        thumbUrl: r2Ready ? await presignGet(p.r2_thumb_key) : null,
-        imageUrl: r2Ready ? await presignGet(p.r2_image_key) : null,
-        downloadUrl: r2Ready
-          ? await presignGet(p.r2_image_key, {
-              downloadFilename: `${r.subject_code || r.original_filename || "paper"}_page_${p.page_number}.png`,
-            })
-          : null,
-      }))
+      rawPages.map(async (p) => {
+        const directImage = urlOf(p.r2_image_key);
+        const directThumb = urlOf(p.r2_thumb_key);
+        return {
+          pageNumber: p.page_number,
+          width: p.width,
+          height: p.height,
+          thumbUrl: directThumb || (r2Ready ? await presignGet(p.r2_thumb_key) : null),
+          imageUrl: directImage || (r2Ready ? await presignGet(p.r2_image_key) : null),
+          downloadUrl: r2Ready
+            ? await presignGet(p.r2_image_key, {
+                downloadFilename: `${r.subject_code || r.original_filename || "paper"}_page_${p.page_number}.png`,
+              })
+            : directImage,
+        };
+      })
     );
 
     const downloadUrl = r2Ready
@@ -249,30 +258,39 @@ async function hydratePapersWithSignedUrls(rows, matchType = "exact") {
         })
       : null;
 
-    out.push({
-      id: Number(r.id),
-      matchType,
-      title: r.title,
-      subjectName: r.subject_name || r.original_filename,
-      subjectCode: r.subject_code || null,
-      programme: r.programme,
-      branch: r.branch,
-      academicYear: r.academic_year,
-      regulation: r.regulation,
-      studentYear: r.student_year,
-      semester: r.semester,
-      examType: r.exam_type,
-      examDate: r.exam_date || null,
-      originalFilename: r.original_filename,
-      sourceUrl: r.source_url,
-      sourcePageUrl: r.source_page_url,
-      pageCount: Number(r.page_count || pages.length),
-      classificationStatus: r.classification_status,
-      ocrConfidence: Number(r.ocr_confidence || 0),
-      score: r.rank !== undefined ? Number(r.rank) : null,
-      downloadUrl,
-      pages,
-    });
+    out.push(
+      PS.decoratePaper(
+        {
+          id: Number(r.id),
+          matchType,
+          title: r.title,
+          subjectName: r.subject_name || r.original_filename,
+          subjectCode: r.subject_code || null,
+          programme: r.programme,
+          branch: r.branch,
+          academicYear: r.academic_year,
+          regulation: r.regulation,
+          studentYear: r.student_year,
+          semester: r.semester,
+          examType: r.exam_type,
+          examDate: r.exam_date || null,
+          originalFilename: r.original_filename,
+          sourceUrl: r.source_url,
+          sourcePageUrl: r.source_page_url,
+          officialArchiveUrl: r.official_archive_url || null,
+          officialSourcePdfUrl: r.official_source_pdf_url || null,
+          pageCount: Number(r.page_count || pages.length),
+          classificationStatus: r.classification_status,
+          ocrConfidence: Number(r.ocr_confidence || 0),
+          score: r.rank !== undefined ? Number(r.rank) : null,
+          downloadUrl,
+          pages,
+        },
+        requestedBranch
+      )
+    );
+    // Preserve the caller's fallback label for alternatives/photo matches.
+    if (matchType !== "exact") out[out.length - 1].matchType = matchType;
   }
   return out;
 }
@@ -351,10 +369,6 @@ function buildFilterWhere(f, { relaxYear = false, relaxReg = false, relaxStudent
 }
 
 async function searchQuestionPapers(rawFilters = {}, limit = 8) {
-  if (!hasDatabase()) {
-    return { configured: false, exactCount: 0, alternativeCount: 0, papers: [] };
-  }
-  const safeLimit = Math.max(1, Math.min(20, Number(limit) || 8));
   const f = {
     programme: (rawFilters.programme || "").trim(),
     branch: (rawFilters.branch || "").trim(),
@@ -366,15 +380,58 @@ async function searchQuestionPapers(rawFilters = {}, limit = 8) {
     subjectCode: (rawFilters.subjectCode || "").trim(),
     subject: (rawFilters.subject || rawFilters.q || "").trim(),
   };
+  // Broad listing (branch + slot, no subject) needs more rows than a subject
+  // lookup so the student sees every distinct paper, with an honest total.
+  // The widget reveals them six at a time, so returning the full set avoids
+  // silently hiding the "common to all branches" group behind the page limit.
+  const broad = !f.subject && !f.subjectCode;
+  const safeLimit = Math.max(1, Math.min(60, Number(limit) || (broad ? 60 : 8)));
 
+  if (!hasDatabase()) {
+    // Same classification/dedupe semantics from the bundled catalogue.
+    try {
+      const st = searchStaticPapers(f, safeLimit);
+      if (st && st.configured) return { ...st, filters: f };
+    } catch (_) {}
+    return { configured: false, exactCount: 0, alternativeCount: 0, papers: [] };
+  }
+
+  const finish = (list, matchType) => {
+    const papers = PS.sortPapers(PS.dedupePapers(list));
+    const counts = PS.countScopes(papers);
+    const shown = papers.slice(0, safeLimit);
+    if (matchType !== "exact") {
+      for (const p of shown) p.matchType = "alternative";
+    }
+    return {
+      configured: true,
+      matchType,
+      filters: f,
+      exactCount: matchType === "exact" ? counts.exactCount : 0,
+      commonCount: matchType === "exact" ? counts.commonCount : 0,
+      multiCount: matchType === "exact" ? counts.multi : 0,
+      alternativeCount: matchType === "alternative" ? counts.total : 0,
+      counts,
+      totalUnique: counts.total,
+      hasMore: counts.total > shown.length,
+      limit: safeLimit,
+      papers: shown,
+    };
+  };
+
+  const fetchCap = 400;
   const runSearch = async (opts) => {
     const { whereSql, params, subjectExpr } = buildFilterWhere(f, opts);
-    params.push(safeLimit);
+    params.push(fetchCap);
     const rankSel = subjectExpr ? `${subjectExpr} as rank` : `d.classification_confidence as rank`;
+    // to_jsonb keeps this query valid before/after the provenance columns are
+    // added by scripts/migrate_db.js (missing key simply yields null).
     const sql = `
       select d.id, d.title, d.subject_name, d.subject_code, d.programme, d.branch,
              d.academic_year, d.regulation, d.student_year, d.semester, d.exam_type,
              d.exam_date, d.original_filename, d.source_url, d.source_page_url,
+             (to_jsonb(d)->>'official_archive_url') as official_archive_url,
+             (to_jsonb(d)->>'official_source_pdf_url') as official_source_pdf_url,
              d.r2_original_key, d.page_count, d.classification_status, d.ocr_confidence,
              ${rankSel}
       from public.documents d
@@ -388,15 +445,14 @@ async function searchQuestionPapers(rawFilters = {}, limit = 8) {
 
   let rows = await runSearch({});
   if (rows.length > 0) {
-    const papers = await hydratePapersWithSignedUrls(rows, "exact");
-    return { configured: true, exactCount: papers.length, alternativeCount: 0, papers };
+    return finish(await hydratePapersWithSignedUrls(rows, "exact", f.branch), "exact");
   }
 
   // Fallback alternatives only when user requested specific dimensions and
   // exact match wasn't found. Stage A relaxes year/regulation (same slot);
   // stage B also relaxes the year/semester slot (e.g. DBMS papers exist at
   // III-I but not III-II) so the student gets labelled alternatives instead
-  // of a dead-end "not indexed yet".
+  // of a dead-end "not indexed yet". The requested BRANCH is never relaxed.
   const wantsYear = Boolean(f.academicYear || f.regulation);
   const wantsSlot = Boolean(f.studentYear || f.semester);
   if (wantsYear || wantsSlot) {
@@ -410,12 +466,24 @@ async function searchQuestionPapers(rawFilters = {}, limit = 8) {
       });
     }
     if (rows.length > 0) {
-      const papers = await hydratePapersWithSignedUrls(rows, "alternative");
-      return { configured: true, exactCount: 0, alternativeCount: papers.length, papers };
+      return finish(await hydratePapersWithSignedUrls(rows, "alternative", f.branch), "alternative");
     }
   }
 
-  return { configured: true, exactCount: 0, alternativeCount: 0, papers: [] };
+  return {
+    configured: true,
+    matchType: "none",
+    filters: f,
+    exactCount: 0,
+    commonCount: 0,
+    multiCount: 0,
+    alternativeCount: 0,
+    counts: { exact: 0, multi: 0, common: 0, total: 0 },
+    totalUnique: 0,
+    hasMore: false,
+    limit: safeLimit,
+    papers: [],
+  };
 }
 
 async function searchQuickLinks(category = "") {
@@ -567,18 +635,29 @@ function searchCatalog(filters = {}, mode = "papers", limit = 6) {
   });
 }
 
+function scopeLabel(p) {
+  if (p.matchType === "alternative") return "ALTERNATIVE (different slot/year)";
+  if (p.scope === "common") return "COMMON TO ALL BRANCHES";
+  if (p.scope === "multi") return `SHARED (${(p.branches || []).join("/")})`;
+  return "EXACT BRANCH MATCH";
+}
+
 function paperContext(papers, filters, exactCount, alternativeCount) {
   const honestyNote =
     exactCount === 0 && alternativeCount > 0
       ? "\nIMPORTANT: exact=0 means NO paper matches all requested filters (e.g. the requested academic year). Say clearly that the exact paper is not indexed yet, then offer the [ALTERNATIVE] papers explicitly labelled as alternatives from other years/regulations. Never present an alternative as a paper for the requested year."
       : "";
+  const commonNote =
+    exactCount === 0 && papers.some((p) => p.scope === "common")
+      ? "\nIMPORTANT: every listed paper is COMMON TO ALL BRANCHES (branch ALL), not a branch-exclusive paper. State that no exclusive paper for the requested branch is indexed for this year/semester, and that only these common papers are currently verified."
+      : "";
   return (
-    `VERIFIED QUESTION PAPERS IN DATABASE (filters=${JSON.stringify(filters)}, exact=${exactCount}, alternatives=${alternativeCount}):${honestyNote}\n` +
+    `VERIFIED QUESTION PAPERS IN DATABASE (filters=${JSON.stringify(filters)}, branchSpecific=${exactCount}, alternatives=${alternativeCount}, totalUnique=${papers.length}):${honestyNote}${commonNote}\n` +
     (papers.length
       ? papers
           .map(
             (p) =>
-              `- [${String(p.matchType || "").toUpperCase()}] ${p.subjectName}${p.subjectCode ? ` (${p.subjectCode})` : ""} | Prog: ${p.programme} | Branch: ${p.branch} | Year/Sem: ${p.studentYear}-${p.semester} | Reg: ${p.regulation} | AY: ${p.academicYear} | Exam: ${p.examType} | Pages: ${p.pageCount} | Source: ${p.downloadUrl || p.sourceUrl}`
+              `- [${scopeLabel(p)}] ${p.subjectName}${p.subjectCode ? ` (${p.subjectCode})` : ""} | Branch: ${p.branch} | Year/Sem: ${p.studentYear}-${p.semester} | Reg: ${p.regulation} | AY: ${p.academicYear} | Exam: ${p.examType} | Pages: ${p.pageCount} | AITAM source: ${p.officialSourcePageUrl || p.sourcePageUrl || "not published"} | PDF: ${p.assetPdfUrl || p.downloadUrl || p.sourceUrl}`
           )
           .join("\n")
       : "(no matching original question paper found for those exact filters; say clearly that this exact paper is not indexed yet and do NOT invent questions or links)")
@@ -611,10 +690,18 @@ async function buildExamContext(text = "", prevText = "") {
   const filters = extractQpFilters(text, prevText);
   if (isQP && hasDatabase()) {
     try {
-      const qp = await searchQuestionPapers(filters, 6);
+      const qp = await searchQuestionPapers(filters, filters.subject || filters.subjectCode ? 20 : 60);
       const papers = qp.papers || [];
       if (papers.length) {
-        return { extraContext: paperContext(papers, filters, qp.exactCount, qp.alternativeCount), papers, filters };
+        return {
+          extraContext: paperContext(papers, filters, qp.exactCount, qp.alternativeCount),
+          papers,
+          filters,
+          counts: qp.counts,
+          totalUnique: qp.totalUnique,
+          hasMore: qp.hasMore,
+          matchType: qp.matchType,
+        };
       }
       // DB miss (exact + alternatives): fall through to the static
       // catalogue below instead of dead-ending with an empty context.
@@ -627,7 +714,7 @@ async function buildExamContext(text = "", prevText = "") {
   // no-Postgres path that still returns verified per-paper records.
   if (isQP && hasStaticCatalogue()) {
     try {
-      const st = searchStaticPapers(filters, 6);
+      const st = searchStaticPapers(filters, filters.subject || filters.subjectCode ? 20 : 60);
       if (st && st.papers && st.papers.length) {
         return {
           extraContext:
@@ -635,6 +722,10 @@ async function buildExamContext(text = "", prevText = "") {
             "\nSource: static question-paper catalogue. List these papers with their links; do not invent other papers.",
           papers: st.papers,
           filters,
+          counts: st.counts,
+          totalUnique: st.totalUnique,
+          hasMore: st.hasMore,
+          matchType: st.matchType,
         };
       }
     } catch (_) {}

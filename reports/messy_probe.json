@@ -1,19 +1,9 @@
 {
-  "generatedAt": "2026-12-15T02:47:19.213Z",
+  "generatedAt": "2026-12-15T19:12:50.273Z",
   "messy": {
     "total": 150,
-    "pass": 149,
-    "fails": [
-      {
-        "q": "canteenfood facilitieshostel",
-        "tag": "joined",
-        "mode": "no-data",
-        "blank": false,
-        "nodata": true,
-        "pass": false,
-        "head": "I could not find a clear answer to this on the AITAM website right now. I searched the faculty directory, departments, p"
-      }
-    ]
+    "pass": 150,
+    "fails": []
   },
   "teluguScript": {
     "total": 20,
@@ -26,5 +16,5 @@
     "fails": []
   },
   "total": 190,
-  "passed": 189
+  "passed": 190
 }

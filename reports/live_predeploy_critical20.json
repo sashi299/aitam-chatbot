@@ -1,0 +1,228 @@
+{
+  "base": "https://aitam-chatbot.vercel.app",
+  "at": "2026-12-15T19:08:00.085Z",
+  "latency": {
+    "n": 20,
+    "p50": 3356,
+    "p95": 23522,
+    "max": 23522
+  },
+  "results": [
+    {
+      "q": "csd 2-1 papers",
+      "ms": 8515,
+      "status": 200,
+      "mode": "llm",
+      "papers": 3,
+      "scopes": {
+        "exact": 3
+      },
+      "githubSources": 3,
+      "replyHead": "Here are the verified question papers for CSD (B.Tech, II-I Year/Semester, AR23 regulation) available in the database:\n\n* **Python Programming (23EST206)** - Academic Year: 2025-26, Exam: Regular & Supplementary [Source](https://sashi299.github.io/aitam-qp-data/papers/qp_d7592e7f60e5d4a8/paper.pdf)\n"
+    },
+    {
+      "q": "CSD 2-1 Python papers",
+      "ms": 4196,
+      "status": 200,
+      "mode": "llm",
+      "papers": 3,
+      "scopes": {
+        "exact": 3
+      },
+      "githubSources": 3,
+      "replyHead": "Here are the available Python Programming previous question papers for B.Tech II Year I Semester (AR23 regulation):\n\n* Python Programming (23EST206) - Regular & Supplementary (2025-26) | [Paper 1](https://sashi299.github.io/aitam-qp-data/papers/qp_d7592e7f60e5d4a8/paper.pdf)\n* Python Programming (23"
+    },
+    {
+      "q": "CSD 2-1 all subjects question papers",
+      "ms": 908,
+      "status": 200,
+      "mode": "clarify",
+      "papers": 0,
+      "scopes": {},
+      "githubSources": 0,
+      "replyHead": "Which regulation for CSD 2-1?"
+    },
+    {
+      "q": "CSE 2-1 papers",
+      "ms": 19844,
+      "status": 200,
+      "mode": "papers-direct",
+      "papers": 6,
+      "scopes": {
+        "exact": 6
+      },
+      "githubSources": 3,
+      "replyHead": "Here are the matching question papers I found:\n• Python programming (20ESI204) — CSE/IT/ECE, II-I, AR20, 2025-26, Regular & Supplementary | Pages: 1\n• Object Oriented Programming (20CST204) — CSE/IT, II-I, AR20, 2025-26, Supplementary | Pages: 1\n• Mathematical Foundation in Computer Science (23CST20"
+    },
+    {
+      "q": "CSM 2-1 papers",
+      "ms": 8333,
+      "status": 200,
+      "mode": "llm",
+      "papers": 6,
+      "scopes": {
+        "exact": 6
+      },
+      "githubSources": 3,
+      "replyHead": "- DIGITAL LOGIC AND COMPUTER ORGANIZATION (23CAT202)\n- DIGITAL LOGIC AND COMPUTER ORGANIZATION (23CAT202) [Supplementary]\n- COMPUTER NETWORKS (23CAT201)\n- COMPUTER NETWORKS (23CAT201) [Supplementary]\n- DATABASE MANAGEMENT SYSTEM (23ITT201) [Supplementary]\n- Enrollment Database and illustrate their r"
+    },
+    {
+      "q": "ECE 2-1 papers",
+      "ms": 1727,
+      "status": 200,
+      "mode": "llm",
+      "papers": 6,
+      "scopes": {
+        "exact": 6
+      },
+      "githubSources": 3,
+      "replyHead": "Which regulation do you need the ECE 2-1 question papers for (e.g., AR18, AR20, or AR23)?\n\nSource: https://sashi299.github.io/aitam-qp-data/papers/qp_85a0522aebe9344d/paper.pdf\n\nVerified question papers found:\n• TRANSMISSION LINES & ELECTRO MAGNETIC WAVES (20ECT207) — ECE, 2025-26, Regular & Supplem"
+    },
+    {
+      "q": "2024 old papers",
+      "ms": 795,
+      "status": 200,
+      "mode": "clarify",
+      "papers": 0,
+      "scopes": {},
+      "githubSources": 0,
+      "replyHead": "Previous papers (2024) are indexed for several branches. Which branch are you studying?"
+    },
+    {
+      "q": "2025 supplementary papers",
+      "ms": 800,
+      "status": 200,
+      "mode": "clarify",
+      "papers": 0,
+      "scopes": {},
+      "githubSources": 0,
+      "replyHead": "Previous papers (2025) are indexed for several branches. Which branch are you studying?"
+    },
+    {
+      "q": "AR25 CSD papers",
+      "ms": 11679,
+      "status": 200,
+      "mode": "llm",
+      "papers": 3,
+      "scopes": {
+        "exact": 3
+      },
+      "githubSources": 3,
+      "replyHead": "* Differential Equations and Vector Calculus (25BHT103) - I-II Semester, Regular & Supplementary\n* LINEAR ALGEBRA & CALCULUS (25BHT102) - I-I Semester, Regular & Supplementary\n* Computer Programming (25EST106) - I-I Semester, Regular & Supplementary\n\nSource: https://sashi299.github.io/aitam-qp-data/"
+    },
+    {
+      "q": "DBMS old papers",
+      "ms": 23522,
+      "status": 200,
+      "mode": "llm",
+      "papers": 6,
+      "scopes": {
+        "exact": 6
+      },
+      "githubSources": 3,
+      "replyHead": "* [Database Management Systems (23CST208) - B.Tech (CSE), II-II Year/Sem, AR23, 2025-26 (Supplementary)](https://sashi299.github.io/aitam-qp-data/papers/qp_7298c63b98fc3ab8/paper.pdf)\n* [Database Management Systems (23CST208) - B.Tech (CSE), II-II Year/Sem, AR23, 2025-26 (Regular & Supplementary)](h"
+    },
+    {
+      "q": "MFCS previous papers",
+      "ms": 22597,
+      "status": 200,
+      "mode": "llm",
+      "papers": 4,
+      "scopes": {
+        "exact": 4
+      },
+      "githubSources": 3,
+      "replyHead": "- MATHEMATICAL FOUNDATION TO COMPUTER SCIENCE (25BCA1006) for BCA (Reg: AR25, AY: 2026-27, Exam: Regular): [Paper PDF](https://sashi299.github.io/aitam-qp-data/papers/qp_684308b7e22bb67e/paper.pdf)\n- Mathematical Foundation in Computer Science (23CST202) for B.Tech CSE/IT (Reg: AR23, AY: 2025-26, Ex"
+    },
+    {
+      "q": "dr.b.kirankumar",
+      "ms": 428,
+      "status": 200,
+      "mode": "entity",
+      "papers": 0,
+      "scopes": {},
+      "githubSources": 0,
+      "replyHead": "**Dr. Boddepalli Kiran Kumar** — Professor, CSE (Artificial Intelligence & Machine Learning) (CSM).\nEmployee ID: A5AIML00T20\nQualification: QUALIFICATION BOARD / UNIVERSITY DIVISION YEAR Ph. D(CSE) ANU, Nagarjuna Nagar - 2021 M. Tech (CSE) Andhra University, Visakhapatnam FIRST Class 2008 B. Tech JN"
+    },
+    {
+      "q": "కిరణ్ కుమార్",
+      "ms": 5766,
+      "status": 200,
+      "mode": "clarify",
+      "papers": 0,
+      "scopes": {},
+      "githubSources": 0,
+      "replyHead": "దయచేసి మీరు ఏ కిరణ్ కుమార్ గురించి తెలుసుకోవాలనుకుంటున్నారో తెలియజేయండి:\n\n• Mr. VanapalliKiran Kumar — Assistant Professor, Computer Science & Engineering (CSE)\n• Dr. Boddepalli Kiran Kumar — Professor, CSE (Artificial Intelligence & Machine Learning) (CSM)\n• Dr. Kiran Kumar Patro — Associate Profes"
+    },
+    {
+      "q": "all 4 years CSE syllabus",
+      "ms": 3356,
+      "status": 200,
+      "mode": "syllabus-direct",
+      "papers": 0,
+      "scopes": {},
+      "githubSources": 0,
+      "replyHead": "Subjects for CSE all years (from the official syllabus document):\nI Year I Semester:\n• Induction Program Weeks (25MCS101)\n• Communicative English (25BHT101)\n• Linear Algebra & Calculus (25BHT102)\n• Chemistry (25BHT106)\n• Computer Programming (25EST106)\n• IT Workshop (25ESL106)\n• Communicative Englis"
+    },
+    {
+      "q": "CSD 2-1 subjects",
+      "ms": 469,
+      "status": 200,
+      "mode": "clarify",
+      "papers": 0,
+      "scopes": {},
+      "githubSources": 0,
+      "replyHead": "Which regulation for CSD 2-1?"
+    },
+    {
+      "q": "eligible avvalante entha percentage",
+      "ms": 1437,
+      "status": 200,
+      "mode": "entity-llm",
+      "papers": 0,
+      "scopes": {},
+      "githubSources": 0,
+      "replyHead": "AITAM lo admissions ki eligibility chuste:\n\n* **Category-A (Counselling):** Idi AP EAPCET rank and counselling process meda adaharapaduntundi, separate minimum percentage ani single cutoff publish cheyaledu.\n* **Category-B NRI seats:** Qualifying exam lo prescribed group subjects lo leda aggregate l"
+    },
+    {
+      "q": "cse hod evaru",
+      "ms": 4639,
+      "status": 200,
+      "mode": "entity-llm",
+      "papers": 0,
+      "scopes": {},
+      "githubSources": 0,
+      "replyHead": "Namaste! CSE department ki HOD evaroo chuddam:\n\n* **Name:** Yegireddi Ramesh (Professor & HOD)\n* **Email:** hod.cse@adityatekkali.edu.in\n* **Phone:** 98497 65747\n\nSource: https://adityatekkali.edu.in/cse.php"
+    },
+    {
+      "q": "hostel fees",
+      "ms": 478,
+      "status": 200,
+      "mode": "entity",
+      "papers": 0,
+      "scopes": {},
+      "githubSources": 0,
+      "replyHead": "AITAM hostel fee: the published fee structure lists tuition fees by programme/category — it does not publish a separate hostel charge. The hostels page describes two boys' hostels and two girls' hostels with independent mess, internet, uninterrupted power/water and warden facilities. For the current"
+    },
+    {
+      "q": "placements",
+      "ms": 476,
+      "status": 200,
+      "mode": "entity",
+      "papers": 0,
+      "scopes": {},
+      "githubSources": 0,
+      "replyHead": "AITAM placements:\n• 2026: 800+ students placed\n• Recruiters include Infosys, Wipro, TCS\n• The Training & Placement Cell handles training, internships and campus recruitment.\n\nSource: https://adityatekkali.edu.in/placements.php"
+    },
+    {
+      "q": "principal evaru",
+      "ms": 2383,
+      "status": 200,
+      "mode": "entity-llm",
+      "papers": 0,
+      "scopes": {},
+      "githubSources": 0,
+      "replyHead": "Manam AITAM college website lo chuste, mana principal gaaru **A.S.Srinivasa Rao** gaaru unnaru.\n\n* Name: A.S.Srinivasa Rao\n* Phone: 94401 21465\n* Email: principal@adityatekkali.edu.in\n\nSource: https://adityatekkali.edu.in/contact.php"
+    }
+  ]
+}

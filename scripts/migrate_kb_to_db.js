@@ -39,7 +39,6 @@ function loadEnvValue(name) {
   const candidates = [
     path.join(ROOT, ".env"),
     path.join(ROOT, "..", "aitam-chatbot", ".env"),
-    "C:\\Users\\hp\\Downloads\\aitam-chatbot\\aitam-chatbot\\.env",
   ];
   for (const file of candidates) {
     try {
@@ -69,6 +68,14 @@ create table if not exists public.kb_snapshots (
   payload text not null,
   bytes int not null default 0,
   built_at timestamptz not null default now()
+);
+alter table public.kb_snapshots add column if not exists sha256 text;
+create table if not exists public.dataset_sync_state (
+  dataset text primary key,
+  version text,
+  counts jsonb not null default '{}'::jsonb,
+  status text not null default 'ok',
+  synced_at timestamptz not null default now()
 );
 create table if not exists public.kb_documents (
   url text primary key,
@@ -296,12 +303,33 @@ async function insertMany(client, sqlPrefix, rows, chunk = 100) {
     for (const [name, rel] of SNAPSHOTS) {
       let payload = "";
       try { payload = readText(rel); } catch (_) { continue; }
+      const sha = require("crypto").createHash("sha256").update(payload, "utf8").digest("hex");
       await client.query(
-        "insert into public.kb_snapshots (name, payload, bytes, built_at) values ($1,$2,$3,now())",
-        [name, payload, Buffer.byteLength(payload, "utf8")],
+        "insert into public.kb_snapshots (name, payload, bytes, built_at, sha256) values ($1,$2,$3,now(),$4)",
+        [name, payload, Buffer.byteLength(payload, "utf8"), sha],
       );
       console.log(`snapshot ${name}: ${payload.length} chars`);
     }
+
+    // Dataset version + parity evidence for the operational health check.
+    const manifest = (() => { try { return readJson("data/kb/MANIFEST.json"); } catch (_) { return {}; } })();
+    const counts = {
+      documents: nDocs,
+      chunks: nChunks,
+      pages: pageRows.length,
+      cards: cardRows.length,
+      faculty: facRows.length,
+      entities: groupRows.length,
+      snapshots: SNAPSHOTS.length,
+    };
+    await client.query(
+      `insert into public.dataset_sync_state (dataset, version, counts, status, synced_at)
+       values ('kb', $1, $2::jsonb, 'ok', now())
+       on conflict (dataset) do update
+         set version = excluded.version, counts = excluded.counts,
+             status = 'ok', synced_at = now()`,
+      [String(manifest.builtAt || new Date().toISOString()), JSON.stringify(counts)],
+    );
 
     await client.query("COMMIT");
     console.log("KB MIGRATION COMPLETE");
