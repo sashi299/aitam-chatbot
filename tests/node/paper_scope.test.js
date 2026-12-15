@@ -247,6 +247,67 @@ test("chat handler answers pure paper listings deterministically (no LLM relabel
   }
 });
 
+test("typo subjects canonicalize to the verified catalogue subject", async () => {
+  const { canonicalSubjectText } = require("../../netlify/functions/lib/qp-search");
+  assert.equal(canonicalSubjectText("DBSM"), "DBMS");
+  assert.equal(canonicalSubjectText("databse"), "database");
+  const f = extractQpFilters("CSE 3-2 DBSM papers", "");
+  assert.equal(f.branch, "CSE");
+  assert.equal(f.subject, "DBMS");
+  // Static search must return the real DBMS papers, not syllabus rows.
+  const st = searchStaticPapers(f, 20);
+  assert.ok(st.papers.length > 0, "DBSM typo must resolve to indexed DBMS papers");
+  assert.ok(st.papers.every((p) => p.matchType !== "catalog"), "typo search must return verified papers");
+  assert.ok(st.papers.some((p) => /database management/i.test(p.subjectName || "")));
+});
+
+test("chat handler: typo listing and dimension-only follow-up are papers-direct", async () => {
+  const savedDb = process.env.DATABASE_URL;
+  const savedKeys = {};
+  for (const k of ["LLM_API_KEY", "GEMINI_API_KEY", "GEMINI_API_KEY_2", "GROQ_API_KEY", "OPENAI_API_KEY"]) {
+    savedKeys[k] = process.env[k];
+    delete process.env[k];
+  }
+  delete process.env.DATABASE_URL;
+  try {
+    const { handler } = require("../../netlify/functions/chat");
+    const askMsgs = async (messages, ip) => {
+      const res = await handler({
+        httpMethod: "POST",
+        headers: { origin: "https://aitam-chatbot.vercel.app", "content-type": "application/json", "x-forwarded-for": ip },
+        body: JSON.stringify({ messages }),
+      });
+      return JSON.parse(res.body);
+    };
+    const typo = await askMsgs([{ role: "user", content: "CSE 3-2 DBSM papers" }], "203.0.113.206");
+    assert.equal(typo.answerMode, "papers-direct", `typo listing must be deterministic, got ${typo.answerMode}`);
+    assert.ok(typo.papers.length > 0);
+    assert.ok(typo.papers.some((p) => /database management/i.test(p.subjectName || "")));
+    assert.ok(!(typo.sources || []).some((s) => /github\.io|githubusercontent/.test(s.url)));
+    // Dimension-only follow-up after a subject paper ask inherits subject.
+    const follow = await askMsgs(
+      [
+        { role: "user", content: "DBMS papers" },
+        { role: "assistant", content: "Which branch?" },
+        { role: "user", content: "CSE 3-2" },
+      ],
+      "203.0.113.207"
+    );
+    assert.equal(follow.answerMode, "papers-direct", `follow-up must be deterministic, got ${follow.answerMode}: ${follow.reply}`);
+    assert.ok(follow.papers.length > 0);
+    assert.ok(
+      follow.papers.every((p) => p.scope !== "other"),
+      "follow-up papers must all apply to CSE"
+    );
+    assert.ok(follow.papers.some((p) => /database management systems/i.test(p.subjectName || "")));
+  } finally {
+    if (savedDb !== undefined) process.env.DATABASE_URL = savedDb;
+    for (const [k, v] of Object.entries(savedKeys)) {
+      if (v !== undefined) process.env[k] = v;
+    }
+  }
+});
+
 test("widget keeps the full API listing so Show-more can reveal beyond the first six", () => {
   const fs = require("fs");
   const path = require("path");

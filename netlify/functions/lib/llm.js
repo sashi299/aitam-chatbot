@@ -105,7 +105,7 @@ async function generate({ system, contents, temperature = 0.2, maxOutputTokens =
   throw lastError || new Error("All Gemini models failed");
 }
 
-async function routeWithSitemap(question, sitemap) {
+async function routeWithSitemap(question, sitemap, opts = {}) {
   const prompt = `You are the router for the AITAM college chatbot. Pick the 1-4 page ids from the SITE MAP that are most likely to contain the answer. Prefer the most specific page (department/faculty/program/fee page) over the homepage. If the question is ambiguous, pick the plausible pages and include a clarifying slot in "clarify".
 
 Return STRICT JSON only:
@@ -122,8 +122,8 @@ ${question}`;
     contents: [{ role: "user", parts: [{ text: prompt }] }],
     temperature: 0,
     maxOutputTokens: 350,
-    timeoutMs: 4500,
-    budgetMs: 7000,
+    timeoutMs: Number(opts.timeoutMs) || 3500,
+    budgetMs: Number(opts.budgetMs) || 4000,
   });
   const clean = raw.replace(/^```(?:json)?\s*|\s*```$/gi, "").trim();
   const parsed = JSON.parse(clean);
@@ -140,7 +140,7 @@ const LANG_DIRECTIVE = {
   tanglish: "Reply in conversational Tanglish (Telugu in Latin letters), not pure English and not Telugu script.",
 };
 
-async function answerWithContext(question, context, lang) {
+async function answerWithContext(question, context, lang, opts = {}) {
   const system = `You are the official AITAM (Aditya Institute of Technology and Management, Tekkali) website assistant.
 Rules:
 - Answer ONLY from CONTEXT. Never invent names, fees, dates, phone numbers, recruiters or policies.
@@ -157,8 +157,8 @@ ${context}`;
     contents: [{ role: "user", parts: [{ text: question }] }],
     temperature: 0.15,
     maxOutputTokens: 900,
-    timeoutMs: 9000,
-    budgetMs: 18000,
+    timeoutMs: Number(opts.timeoutMs) || 7000,
+    budgetMs: Number(opts.budgetMs) || 10000,
   });
 }
 

@@ -10,6 +10,7 @@
 const fs = require("fs");
 const path = require("path");
 const PS = require("./paper-scope");
+const { closestVocabToken } = require("./text");
 
 let cached = null;
 let cachedPath = null;
@@ -103,6 +104,50 @@ function norm(value) {
     .trim();
 }
 
+let SUBJECT_VOCAB_CACHE = null;
+
+function subjectVocab() {
+  if (SUBJECT_VOCAB_CACHE) return SUBJECT_VOCAB_CACHE;
+  const vocab = new Set();
+  const add = (w) => {
+    const t = String(w || "").toLowerCase();
+    if (t.length >= 3 && /[a-z]/.test(t)) vocab.add(t);
+  };
+  for (const [key, value] of Object.entries(SUBJECT_SYNONYMS)) {
+    add(key);
+    for (const t of String(value).split(/\s+/)) add(t);
+  }
+  try {
+    const cat = loadCatalogue();
+    for (const p of (cat && cat.papers) || []) {
+      for (const t of String(p.subjectName || p.title || "").toLowerCase().split(/[^a-z0-9]+/)) add(t);
+    }
+  } catch (_) {}
+  SUBJECT_VOCAB_CACHE = vocab;
+  return vocab;
+}
+
+/**
+ * Canonicalize likely subject typos against the known subject vocabulary
+ * (synonyms + indexed subject names): "DBSM" -> "DBMS", "databse" ->
+ * "database". Exact tokens keep the student's casing; ambiguous or unknown
+ * tokens are left untouched so a genuine subject is never rewritten.
+ */
+function canonicalSubjectText(subject) {
+  return String(subject || "")
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((w) => {
+      const lw = w.toLowerCase();
+      if (!/[a-z]/.test(lw)) return w;
+      const canon = closestVocabToken(lw, subjectVocab());
+      if (!canon || canon === lw) return w;
+      return w === w.toUpperCase() && canon.length <= 6 ? canon.toUpperCase() : canon;
+    })
+    .join(" ")
+    .trim();
+}
+
 function cleanFilters(raw = {}) {
   const f = {};
   f.programme = String(raw.programme || "").trim();
@@ -113,7 +158,7 @@ function cleanFilters(raw = {}) {
   f.semester = String(raw.semester || "").trim();
   f.examType = String(raw.examType || "").trim();
   f.subjectCode = String(raw.subjectCode || "").trim().toUpperCase().replace(/\s+/g, "");
-  f.subject = String(raw.subject || raw.q || "").trim();
+  f.subject = canonicalSubjectText(raw.subject || raw.q || "");
   return f;
 }
 
@@ -701,6 +746,7 @@ module.exports = {
   searchStaticPapers,
   searchStaticPhotoMatch,
   verifiedSubjectMatch,
+  canonicalSubjectText,
   canonicalSubjectTokens,
   scoreSubject,
   staticStatusOverview,

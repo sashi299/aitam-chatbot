@@ -180,10 +180,20 @@ function validateGroundedReply(reply, contextText, allowedUrls) {
   return true;
 }
 
-async function rewriteInLanguage(question, facts, lang) {
+// End-to-end LLM budget for one answer: router, answer and language-rewrite
+// calls share this deadline and can never stack into sequential 7s+18s+18s
+// waits (the observed ~20s stalls). When the budget is exhausted the caller
+// falls back to the deterministic/extractive answer, which is grounded by
+// construction.
+const LLM_TOTAL_BUDGET_MS = 12000;
+
+async function rewriteInLanguage(question, facts, lang, budgetMs) {
   if (!llm.available()) return null;
   try {
-    const rewritten = await llm.answerWithContext(question, facts, lang);
+    const rewritten = await llm.answerWithContext(question, facts, lang, {
+      budgetMs: Math.max(1500, Math.min(6000, Number(budgetMs) || 5000)),
+      timeoutMs: 5000,
+    });
     return validateGroundedReply(rewritten, facts, []) ? rewritten : null;
   } catch (_) {
     return null;
@@ -191,6 +201,8 @@ async function rewriteInLanguage(question, facts, lang) {
 }
 
 async function runAnswer({ messages, extraContext = "" }) {
+  const llmDeadline = Date.now() + LLM_TOTAL_BUDGET_MS;
+  const llmRemaining = () => llmDeadline - Date.now();
   const last = messages[messages.length - 1];
   const question = String(last.content || "").trim();
   const queryText = combinedQuestion(messages, last);
@@ -199,8 +211,10 @@ async function runAnswer({ messages, extraContext = "" }) {
 
   const core = await KB.loadCore();
   const entities = core ? core.entities : {};
-  const results = await KB.searchCards(nq, { k: 8, raw: queryText });
-  const pages = await KB.loadPages();
+  const [results, pages] = await Promise.all([
+    KB.searchCards(nq, { k: 8, raw: queryText }),
+    KB.loadPages(),
+  ]);
 
   // 0. "Who teaches <subject>?" (including compounds like "who teaches DBMS
   // in CSE 3-2 and where is last year's paper") is a faculty-by-subject
@@ -213,7 +227,7 @@ async function runAnswer({ messages, extraContext = "" }) {
       const fbs0 = await KB.facultyBySubject(nq, queryText);
       if (fbs0) {
         const reply = lang !== "en" && llm.available()
-          ? (await rewriteInLanguage(question, `QUESTION: ${question}\nVERIFIED FACTS:\n${fbs0.reply}`, lang)) || fbs0.reply
+          ? (await rewriteInLanguage(question, `QUESTION: ${question}\nVERIFIED FACTS:\n${fbs0.reply}`, lang, llmRemaining())) || fbs0.reply
           : fbs0.reply;
         const depts0 = (fbs0.facts && fbs0.facts.departments) || [];
         return {
@@ -241,7 +255,7 @@ async function runAnswer({ messages, extraContext = "" }) {
       const facts =
         `QUESTION: ${question}\nVERIFIED FACTS (answer only from these):\n${ent.reply}\n` +
         `Official source URL: ${(ent.sources && ent.sources[0] && ent.sources[0].url) || ""}`;
-      const rewritten = await rewriteInLanguage(question, facts, lang);
+      const rewritten = await rewriteInLanguage(question, facts, lang, llmRemaining());
       if (rewritten) {
         reply = rewritten;
         answerMode = "entity-llm";
@@ -288,7 +302,7 @@ async function runAnswer({ messages, extraContext = "" }) {
     const fbs = await KB.facultyBySubject(nq, queryText);
     if (fbs) {
       const reply = lang !== "en" && llm.available()
-        ? (await rewriteInLanguage(question, `QUESTION: ${question}\nVERIFIED FACTS:\n${fbs.reply}`, lang)) || fbs.reply
+        ? (await rewriteInLanguage(question, `QUESTION: ${question}\nVERIFIED FACTS:\n${fbs.reply}`, lang, llmRemaining())) || fbs.reply
         : fbs.reply;
       const depts = (fbs.facts && fbs.facts.departments) || [];
       return {
@@ -311,9 +325,14 @@ async function runAnswer({ messages, extraContext = "" }) {
   // 2. Optional LLM router when the head of the ranking is ambiguous.
   let routed = [];
   const margin = results.length > 1 ? results[0].score - results[1].score : results[0] ? results[0].score : 0;
-  if (llm.available() && core && core.sitemap && results.length && margin < 0.12 && queryText.length > 12) {
+  // Only spend router time when enough of the shared LLM budget remains for
+  // the answer call itself; a slow router must never starve the answer.
+  if (llm.available() && core && core.sitemap && results.length && margin < 0.12 && queryText.length > 12 && llmRemaining() > 6000) {
     try {
-      const route = await llm.routeWithSitemap(queryText, core.sitemap);
+      const route = await llm.routeWithSitemap(queryText, core.sitemap, {
+        budgetMs: Math.min(4000, llmRemaining() - 4000),
+        timeoutMs: 3500,
+      });
       for (const id of route.ids || []) {
         const card = core.byId.get(id);
         if (card && !routed.some((r) => r.card.id === id)) routed.push({ card, score: 1.0, bm25: 1, cosine: 0, routed: true });
@@ -357,13 +376,17 @@ async function runAnswer({ messages, extraContext = "" }) {
   // 4. LLM answer over full pages (1-4) + gated PDF chunks.
   let reply = null;
   let answerMode = "llm";
-  if (llm.available()) {
+  if (llm.available() && llmRemaining() > 1500) {
     try {
       const context = await KB.buildContext(nq, merged, { maxPages: 4, charBudget: 24000 });
       const hist = messages.slice(-5, -1).map((m) => `${m.role === "user" ? "User" : "Assistant"}: ${m.content}`).join("\n");
       const lead = [extraContext, hist ? `RECENT CONVERSATION:\n${hist}` : ""].filter(Boolean).join("\n\n---\n\n");
       const fullContext = lead ? `${lead}\n\n---\n\n${context}` : context;
-      reply = await llm.answerWithContext(question, fullContext, lang);
+      const answerBudget = llmRemaining();
+      reply = await llm.answerWithContext(question, fullContext, lang, {
+        budgetMs: answerBudget,
+        timeoutMs: Math.min(7000, answerBudget),
+      });
       if (reply && !validateGroundedReply(reply, fullContext, merged.map((r) => r.card.url))) {
         // Ungrounded URL/code slipped in: discard and use the grounded
         // deterministic/extractive answer below.

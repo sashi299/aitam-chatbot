@@ -42,6 +42,8 @@ async function readState() {
   try {
     const res = await query(
       "select dataset, version, status, synced_at, counts from public.dataset_sync_state order by dataset",
+      [],
+      { queryTimeoutMs: 5000 }
     );
     return { available: true, rows: res.rows };
   } catch (err) {

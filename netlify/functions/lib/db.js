@@ -24,7 +24,18 @@ function getPool() {
   return pool;
 }
 
-async function query(text, params = []) {
+async function query(text, params = [], opts = {}) {
+  const timeoutMs = Number(opts && opts.queryTimeoutMs) || 0;
+  if (timeoutMs > 0) {
+    // pg-level timeout: cancels the query server-side instead of letting a
+    // wedged connection hold the pool for the full platform timeout.
+    return getPool().query({
+      text,
+      values: params,
+      query_timeout: timeoutMs,
+      statement_timeout: timeoutMs,
+    });
+  }
   return getPool().query(text, params);
 }
 

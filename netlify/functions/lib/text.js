@@ -688,6 +688,64 @@ const STATIC_TYPOS = {
   qestion: "question", quesion: "question", pepars: "papers", papres: "papers",
 };
 
+function damerauLevenshtein(a, b, max = 2) {
+  const s = String(a || "");
+  const t = String(b || "");
+  if (s === t) return 0;
+  const ls = s.length;
+  const lt = t.length;
+  if (Math.abs(ls - lt) > max) return max + 1;
+  if (!ls) return lt;
+  if (!lt) return ls;
+  const dp = Array.from({ length: ls + 1 }, (_, i) => {
+    const row = new Array(lt + 1).fill(0);
+    row[0] = i;
+    return row;
+  });
+  for (let j = 0; j <= lt; j++) dp[0][j] = j;
+  for (let i = 1; i <= ls; i++) {
+    for (let j = 1; j <= lt; j++) {
+      const cost = s[i - 1] === t[j - 1] ? 0 : 1;
+      dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + cost);
+      // Adjacent transposition ("dbsm" -> "dbms") is one typo edit.
+      if (i > 1 && j > 1 && s[i - 1] === t[j - 2] && s[i - 2] === t[j - 1]) {
+        dp[i][j] = Math.min(dp[i][j], dp[i - 2][j - 2] + 1);
+      }
+    }
+  }
+  return dp[ls][lt] > max ? max + 1 : dp[ls][lt];
+}
+
+/**
+ * Unique closest vocabulary token within typo distance, or null when the
+ * token is already known, too short, numeric/regulation-shaped, or the
+ * correction would be ambiguous. Used for subject-name typo tolerance
+ * ("DBSM" -> "dbms", "databse" -> "database") without guessing.
+ */
+function closestVocabToken(token, vocab) {
+  const t = String(token || "").toLowerCase();
+  if (!t || !vocab || typeof vocab.has !== "function") return null;
+  if (vocab.has(t)) return t;
+  if (t.length < 4 || /^\d+$/.test(t) || /^ar\d+$/.test(t)) return null;
+  const max = t.length >= 9 ? 2 : 1;
+  let best = null;
+  let bestD = max + 1;
+  let ambiguous = false;
+  for (const cand of vocab) {
+    if (!cand || cand[0] !== t[0]) continue;
+    if (Math.abs(cand.length - t.length) > max) continue;
+    const d = damerauLevenshtein(t, cand, max);
+    if (d < bestD) {
+      best = cand;
+      bestD = d;
+      ambiguous = false;
+    } else if (d === bestD && cand !== best) {
+      ambiguous = true;
+    }
+  }
+  return !ambiguous && best ? best : null;
+}
+
 function correctToken(token, vocab) {
   if (!token || token.length < 4) return token;
   if (STATIC_TYPOS[token]) return STATIC_TYPOS[token];
@@ -700,7 +758,7 @@ function correctToken(token, vocab) {
   for (const cand of vocab) {
     if (Math.abs(cand.length - token.length) > max) continue;
     if (cand[0] !== token[0]) continue;
-    const d = levenshtein(token, cand, max);
+    const d = damerauLevenshtein(token, cand, max);
     if (d < bestScore && d <= max) {
       bestScore = d;
       best = cand;
@@ -759,6 +817,8 @@ module.exports = {
   stem,
   lemmaTokens,
   levenshtein,
+  damerauLevenshtein,
+  closestVocabToken,
   correctToken,
   correctQueryTokens,
   sectionForUrl,

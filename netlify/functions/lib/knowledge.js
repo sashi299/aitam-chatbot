@@ -64,28 +64,43 @@ function findFile(name) {
 // public.kb_snapshots by scripts/migrate_kb_to_db.js; when DATABASE_URL is
 // configured the runtime loads identical structures from Postgres and falls
 // back to the bundled JSON files on any DB error/timeout.
-let SNAPSHOT_DB_DOWN = false;
+//
+// Failures are tracked PER SNAPSHOT, never as one global "DB down" latch:
+// the four core snapshots load in parallel on a cold pool, and a single
+// connection-timeout victim (observed locally: the entities query losing
+// the cold-connect race at the 6s pool timeout) must not poison its
+// siblings into the bundled fallback for the life of the instance. A failed
+// snapshot is not retried on this instance (fail fast to the verified
+// bundled mirror); the others still come from Postgres.
+const SNAPSHOT_FAILED = new Set();
 async function loadSnapshot(name) {
   try {
-    if (SNAPSHOT_DB_DOWN) return null;
+    if (SNAPSHOT_FAILED.has(name)) return null;
     if (!process.env.DATABASE_URL) return null;
     const { hasDatabase, query } = require("./db");
     if (!hasDatabase()) return null;
-    const res = await Promise.race([
-      query("select payload from public.kb_snapshots where name = $1", [name]),
-      new Promise((_, rej) => setTimeout(() => rej(new Error("kb snapshot timeout")), 20000)),
-    ]);
+    // Cap the DB wait well below the platform timeout: the bundled JSON
+    // files are a hash-verified mirror of the same dataset, so a slow or
+    // cold DB must fall back fast instead of stalling the answer for ~20s.
+    const res = await query("select payload from public.kb_snapshots where name = $1", [name], {
+      queryTimeoutMs: 8000,
+    });
     const row = res && res.rows && res.rows[0];
     if (!row || row.payload == null) return null;
-    return typeof row.payload === "string" ? row.payload : JSON.stringify(row.payload);
+    // Payloads are stored as TEXT (raw file contents); if a future schema
+    // stores JSONB, pg returns them already parsed — hand objects through
+    // untouched instead of paying a stringify+reparse cycle on multi-MB
+    // snapshots (docs.json is ~72 MB).
+    return row.payload;
   } catch (_) {
-    SNAPSHOT_DB_DOWN = true;
+    SNAPSHOT_FAILED.add(name);
     return null;
   }
 }
 
 function parseSnapshot(text) {
   if (!text) return null;
+  if (typeof text === "object") return text;
   try { return JSON.parse(text); } catch (_) { return null; }
 }
 
@@ -109,8 +124,20 @@ function loadCore() {
     if (snapCards && snapIndex) {
       cards = snapCards;
       index = snapIndex;
-      entities = parseSnapshot(snapEntitiesText) || {};
-      sitemap = snapSitemap || "";
+      // A single failed sibling snapshot (e.g. entities losing the cold
+      // connection race) falls back to its bundled file individually —
+      // never an empty entities directory, which would silently break
+      // faculty resolution for the life of the instance.
+      entities = parseSnapshot(snapEntitiesText);
+      if (!entities) {
+        const entitiesPath = findFile("entities.json");
+        entities = entitiesPath ? readJson(entitiesPath) : {};
+      }
+      sitemap = typeof snapSitemap === "string" ? snapSitemap : "";
+      if (!sitemap) {
+        const sitemapPath = findFile("sitemap.txt");
+        sitemap = sitemapPath ? fs.readFileSync(sitemapPath, "utf8") : "";
+      }
       coreSource = "postgres";
     } else {
       const cardsPath = findFile("cards.json");
@@ -1883,7 +1910,8 @@ function stats() {
     sitemapChars: core ? core.sitemap.length : 0,
     faculty: core && core.entities.faculty ? core.entities.faculty.length : 0,
     source: core ? core.source || null : null,
-    dbDown: SNAPSHOT_DB_DOWN,
+    dbDown: SNAPSHOT_FAILED.size > 0,
+    snapshotFailures: [...SNAPSHOT_FAILED],
   };
 }
 

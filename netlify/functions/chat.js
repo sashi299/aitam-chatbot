@@ -6,12 +6,16 @@ const crypto = require("crypto");
 const { hasDatabase, query: dbQuery } = require("./lib/db");
 const {
   isQuestionPaperQuery,
+  looksLikeQpShorthand,
   extractQpFilters,
   searchQuestionPapers,
   hydratePapersWithSignedUrls,
   searchQuickLinks,
   buildExamContext,
   buildQpClarification,
+  buildQpClarificationIfNeeded,
+  qpIntentForContext,
+  isQpFollowUp,
   buildSubjectCodeContext,
 } = require("./lib/qp-search");
 const { hasStaticCatalogue, loadCatalogue, searchStaticPhotoMatch } = require("./lib/static-catalogue");
@@ -266,16 +270,36 @@ function buildPapersReply(papers, filters = {}, totals = null) {
 // collapsing distinct exam sessions or printing asset-host URLs as sources.
 // Compound questions (teacher + papers, syllabus units, fees, ...) keep the
 // full pipeline.
-function isPurePaperListing(text) {
+function isPurePaperListing(text, prevText = "") {
   const t = String(text || "");
-  if (!/\b(?:question\s*)?papers?\b/i.test(t) && !isQuestionPaperQuery(t)) return false;
   if (
     /\b(syllabi|syllabus|curriculum|units?|teach\w*|teachers?|faculty|hod|principal|fees?|hostel|placements?|admissions?|eligib\w+|timetables?|library|transport|notifications?)\b/i.test(t)
   ) {
     return false;
   }
-  if (/\b(who|email|phone|contact)\b/i.test(t) && !/\bpapers?\b/i.test(t)) return false;
-  return true;
+  const hasPaperWord = /\b(?:question\s*)?papers?\b/i.test(t) || isQuestionPaperQuery(t);
+  if (hasPaperWord) {
+    if (/\b(who|email|phone|contact)\b/i.test(t) && !/\bpapers?\b/i.test(t)) return false;
+    return true;
+  }
+  // No "papers" word: shorthand searches ("2024 DBMS CSE 2-1", "23CST202")
+  // and short follow-ups that only add a search dimension to the previous
+  // paper ask ("DBMS papers" -> "CSE 3-2") are still pure listings once
+  // verified papers were found for the combined filters. Page/download
+  // follow-ups ("show page 2") keep the full pipeline: they act on an
+  // already-selected paper rather than requesting a new listing.
+  if (/\bsubjects?\b/i.test(t)) return false;
+  if (looksLikeQpShorthand(t)) return true;
+  if (
+    prevText &&
+    t.length <= 60 &&
+    !/\b(page\s*\d+|download|open|pdf)\b/i.test(t) &&
+    isQpFollowUp(t) &&
+    qpIntentForContext(t, prevText)
+  ) {
+    return true;
+  }
+  return false;
 }
 
 function paperFollowUps(filters = {}) {
@@ -343,7 +367,8 @@ async function handlePhoto(payload, messages, last, prevUser) {
            and (($1::text is not null and upper(d.subject_code) = $1::text)
                 or d.search_vector @@ plainto_tsquery('english', coalesce($2,'') || ' ' || coalesce($3,'')))
          order by rank desc limit 5`,
-        [code, subj, snip]
+        [code, subj, snip],
+        { queryTimeoutMs: 8000 }
       );
       papers = await hydratePapersWithSignedUrls(res.rows, "photo_match");
     } catch (_) {
@@ -961,7 +986,18 @@ exports.handler = async (event) => {
       // configured, otherwise catalog-metadata documents + archive links
       // (shared helper, also used by the independent evaluator).
       const prevContent = prevUser ? prevUser.content : "";
-      const examCtx = await buildExamContext(last.content, prevContent);
+      // Clarification preflight: a broad paper ask that still lacks branch
+      // ("papers", "2-1 sem old questions") is answered from catalogue
+      // counts alone. Searching papers first would fetch and hydrate a
+      // broad result set whose papers are then discarded behind the
+      // clarification — a pure latency cost on the slowest path.
+      let preflightClarify = null;
+      try {
+        preflightClarify = buildQpClarificationIfNeeded(last.content, prevContent);
+      } catch (_) {}
+      const examCtx = preflightClarify
+        ? { extraContext: "", papers: [], filters: extractQpFilters(last.content, prevContent) }
+        : await buildExamContext(last.content, prevContent);
       if (examCtx.extraContext) {
         extraContext = examCtx.extraContext;
         papers = examCtx.papers || [];
@@ -973,7 +1009,7 @@ exports.handler = async (event) => {
       // ask ONE clarification with branch options counted from the catalogue.
       if (examCtx.filters) {
         try {
-          clarifyOverride = buildQpClarification(last.content, prevContent, examCtx);
+          clarifyOverride = preflightClarify || buildQpClarification(last.content, prevContent, examCtx);
         } catch (_) {}
       }
 
@@ -1069,7 +1105,7 @@ exports.handler = async (event) => {
         papers[0].matchType !== "catalog" &&
         !syllabusDirectReply &&
         !syllabusSources &&
-        isPurePaperListing(last.content)
+        isPurePaperListing(last.content, prevContent)
       ) {
         // Deterministic verified listing — no LLM call (see isPurePaperListing).
         result = {

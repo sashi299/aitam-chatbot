@@ -1,4 +1,5 @@
 const { hasDatabase, query } = require("./db");
+const { closestVocabToken } = require("./text");
 const { hasR2, presignGet } = require("./r2");
 const PS = require("./paper-scope");
 const { hasStaticCatalogue, loadCatalogue, searchStaticPapers, staticQuickLinks } = require("./static-catalogue");
@@ -214,7 +215,7 @@ function extractQpFilters(text = "", prevText = "") {
   residual = residual.split(/\s+/).filter((w) => w && !/^\d+$/.test(w)).join(" ").trim();
   if (!residual && prevText) residual = residualOf(prevText);
   if (residual.length >= 2 && residual.length <= 60) {
-    filters.subject = residual;
+    filters.subject = canonicalSubjectText(residual);
   }
 
   return filters;
@@ -241,8 +242,52 @@ const SUBJECT_SYNONYMS = {
   math: "mathematics",
 };
 
+let SUBJECT_VOCAB_CACHE = null;
+
+function subjectVocab() {
+  if (SUBJECT_VOCAB_CACHE) return SUBJECT_VOCAB_CACHE;
+  const vocab = new Set();
+  const add = (w) => {
+    const t = String(w || "").toLowerCase();
+    if (t.length >= 3 && /[a-z]/.test(t)) vocab.add(t);
+  };
+  for (const [key, value] of Object.entries(SUBJECT_SYNONYMS)) {
+    add(key);
+    for (const t of String(value).split(/\s+/)) add(t);
+  }
+  try {
+    const cat = loadCatalogue();
+    for (const p of (cat && cat.papers) || []) {
+      for (const t of String(p.subjectName || p.title || "").toLowerCase().split(/[^a-z0-9]+/)) add(t);
+    }
+  } catch (_) {}
+  SUBJECT_VOCAB_CACHE = vocab;
+  return vocab;
+}
+
+/**
+ * Canonicalize likely subject typos against the known subject vocabulary
+ * (synonyms + indexed subject names): "DBSM" -> "DBMS", "databse" ->
+ * "database". Exact tokens keep the student's casing; ambiguous or unknown
+ * tokens are left untouched so a genuine subject is never rewritten.
+ */
+function canonicalSubjectText(subject) {
+  return String(subject || "")
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((w) => {
+      const lw = w.toLowerCase();
+      if (!/[a-z]/.test(lw)) return w;
+      const canon = closestVocabToken(lw, subjectVocab());
+      if (!canon || canon === lw) return w;
+      return w === w.toUpperCase() && canon.length <= 6 ? canon.toUpperCase() : canon;
+    })
+    .join(" ")
+    .trim();
+}
+
 function expandSubjectTerms(subject) {
-  const s = String(subject || "").trim().toLowerCase();
+  const s = canonicalSubjectText(subject).toLowerCase();
   if (!s) return "";
   const words = s.split(/\s+/).filter(Boolean);
   const expanded = words.map((w) => SUBJECT_SYNONYMS[w] || w);
@@ -257,7 +302,8 @@ async function hydratePapersWithSignedUrls(rows, matchType = "exact", requestedB
      from public.document_pages
      where document_id = any($1::bigint[])
      order by document_id asc, page_number asc`,
-    [docIds]
+    [docIds],
+    { queryTimeoutMs: 8000 }
   );
 
   const pagesByDoc = new Map();
@@ -425,7 +471,7 @@ async function searchQuestionPapers(rawFilters = {}, limit = 8) {
     semester: (rawFilters.semester || "").trim(),
     examType: (rawFilters.examType || "").trim(),
     subjectCode: (rawFilters.subjectCode || "").trim(),
-    subject: (rawFilters.subject || rawFilters.q || "").trim(),
+    subject: canonicalSubjectText(rawFilters.subject || rawFilters.q || ""),
   };
   // Broad listing (branch + slot, no subject) needs more rows than a subject
   // lookup so the student sees every distinct paper, with an honest total.
@@ -490,7 +536,7 @@ async function searchQuestionPapers(rawFilters = {}, limit = 8) {
       order by rank desc, d.academic_year desc, d.id desc
       limit $${params.length}
     `;
-    const res = await query(sql, params);
+    const res = await query(sql, params, { queryTimeoutMs: 8000 });
     return res.rows;
   };
 
@@ -557,7 +603,8 @@ async function searchQuickLinks(category = "") {
      ${where}
      order by category asc, id asc
      limit 150`,
-    params
+    params,
+    { queryTimeoutMs: 6000 }
   );
   return res.rows;
 }
@@ -725,16 +772,35 @@ const QP_DOWNLOADS_URL = "https://exams.adityatekkali.edu.in/qpdownloads.php";
  * - otherwise (local/dev, syllabus, generic timetable) -> catalog metadata
  *   hits (real URLs/titles from the crawl catalog) + archive page links.
  */
-async function buildExamContext(text = "", prevText = "") {
+/**
+ * QP intent for this turn, including short multi-turn follow-ups
+ * ("Inka 2023 vi chupinchu", "Naku CSD kavali", "Page 2 open chey") that
+ * carry no paper keyword but continue the previous paper search.
+ */
+function qpIntentForContext(text = "", prevText = "") {
   let isQP = isQuestionPaperQuery(text) || looksLikeQpShorthand(text);
-  // Multi-turn follow-ups ("Inka 2023 vi chupinchu", "Naku CSD kavali",
-  // "Page 2 open chey") carry no paper keyword but continue a paper search:
-  // inherit the previous turn's intent when the current message is short
-  // and carries a search dimension (year/regulation/branch/code/filler).
   const prevIsQp = prevText && (isQuestionPaperQuery(prevText) || looksLikeQpShorthand(prevText));
   if (!isQP && prevIsQp && String(text).length <= 60 && isQpFollowUp(text)) {
     isQP = true;
   }
+  return isQP;
+}
+
+/**
+ * Cheap clarification preflight: broad QP asks that still lack branch carry
+ * their filters in `text` alone, so the branch question can be built from
+ * the bundled catalogue counts BEFORE any database paper search runs.
+ * Running the search first burned a broad 400-row fetch + page hydration on
+ * asks ("papers", "2-1 sem old questions") whose papers are then discarded
+ * in favour of the clarification.
+ */
+function buildQpClarificationIfNeeded(text = "", prevText = "") {
+  if (!qpIntentForContext(text, prevText)) return null;
+  return buildQpClarification(text, prevText, { filters: extractQpFilters(text, prevText) });
+}
+
+async function buildExamContext(text = "", prevText = "") {
+  const isQP = qpIntentForContext(text, prevText);
   const isSyllabus = /\b(syllabus|syllabi|curriculum)\b/i.test(text);
   const isTimetable = /\b(timetable|time\s*table|exam\s*schedule)\b/i.test(text);
   if (!isQP && !isSyllabus && !isTimetable) return { extraContext: "", papers: [], filters: null };
@@ -783,7 +849,11 @@ async function buildExamContext(text = "", prevText = "") {
   }
   const mode = isQP ? "papers" : isSyllabus ? "syllabus" : "timetable";
   const hits = searchCatalog(filters, mode, 6);
-  const papers = isQP ? hits : [];
+  // Catalog-metadata hits are context lines for the answerer, not verified
+  // question papers: never attach syllabus/timetable catalog rows as the
+  // response `papers` (the widget hides matchType "catalog" rows, but API
+  // consumers would see unrelated documents labelled as papers).
+  const papers = [];
   const lines = hits.map((h) => `- [${h.kind}] ${h.subjectName} — ${h.sourceUrl}${h.metaLine ? ` (${h.metaLine})` : ""}`);
   const extraContext = [
     `EXAM DOCUMENT CATALOG METADATA (filters=${JSON.stringify(filters)}):`,
@@ -980,6 +1050,10 @@ module.exports = {
   searchCatalog,
   buildExamContext,
   buildQpClarification,
+  buildQpClarificationIfNeeded,
+  qpIntentForContext,
+  isQpFollowUp,
+  canonicalSubjectText,
   buildSubjectCodeContext,
   expandSubjectTerms,
   paperContext,
