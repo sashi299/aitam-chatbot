@@ -113,6 +113,11 @@ const TELUGU_SUBS = [
   ["జాబితా", " list "],
   ["పేరు", " name "],
   ["పేర్లు", " names "],
+  ["హెచ్ఓడి", " hod "],
+  ["ఈసీఈ", " ece "],
+  ["ఈసిఈ", " ece "],
+  ["ఇమెయిల్", " email "],
+  ["క్యాంటీన్", " canteen "],
 ];
 
 const TANGLISH_MAP = {

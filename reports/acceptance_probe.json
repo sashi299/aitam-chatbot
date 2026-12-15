@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-14T22:49:23.971Z",
+  "generatedAt": "2026-12-15T02:49:04.259Z",
   "deterministic": true,
   "llmEnabled": false,
   "totalPass": 61,
@@ -130,13 +130,13 @@
     },
     {
       "section": "C-faculty30",
-      "name": "MURAPALA PAVITRA",
+      "name": "Mr. Aditya Singh",
       "ok": true,
       "detail": "mode=entity dept=csc"
     },
     {
       "section": "C-faculty30",
-      "name": "B.Usha Rani AITAM",
+      "name": "V. Jyotsna Devi",
       "ok": true,
       "detail": "mode=entity dept=it"
     },
@@ -148,21 +148,15 @@
     },
     {
       "section": "C-faculty30",
-      "name": "Dr.Seetha Ram Karanamu",
+      "name": "Mr. Konni Sharath",
       "ok": true,
       "detail": "mode=entity dept=bsh"
     },
     {
       "section": "C-faculty30",
-      "name": "Salina Pooja",
+      "name": "Dr. Md Rizwan Khan",
       "ok": true,
       "detail": "mode=entity dept=ece"
-    },
-    {
-      "section": "C-faculty30",
-      "name": "V. Jyotsna Devi",
-      "ok": true,
-      "detail": "mode=entity dept=it"
     },
     {
       "section": "C-faculty30",
@@ -190,7 +184,7 @@
     },
     {
       "section": "C-faculty30",
-      "name": "Kancharana ChandraMouli",
+      "name": "P.Hema Sujana",
       "ok": true,
       "detail": "mode=entity dept=it"
     },
@@ -232,7 +226,7 @@
     },
     {
       "section": "C-faculty30",
-      "name": "Dr. G.S.S.S.S.V. Krishna Mohan",
+      "name": "Dr. Pendyala .V.Muralidhar",
       "ok": true,
       "detail": "mode=entity dept=ece"
     },
@@ -244,7 +238,7 @@
     },
     {
       "section": "C-faculty30",
-      "name": "Sri.A.Venuprabhakar",
+      "name": "Etcherla Ramakumar",
       "ok": true,
       "detail": "mode=entity dept=mca"
     },
@@ -262,13 +256,13 @@
     },
     {
       "section": "C-faculty30",
-      "name": "Dr. Rana Mondal",
+      "name": "Dr. SWATHI GUNDA",
       "ok": true,
       "detail": "mode=entity dept=bsh"
     },
     {
       "section": "C-faculty30",
-      "name": "N. Sowjanya",
+      "name": "V V APPALANAIDU MENDA",
       "ok": true,
       "detail": "mode=entity dept=eee"
     },
@@ -280,15 +274,15 @@
     },
     {
       "section": "C-faculty30",
-      "name": "Dr. Gunavardhana Naidu Tulugu",
+      "name": "Dr.Papi Naidu Mavidi",
       "ok": true,
       "detail": "mode=entity dept=bsh"
     },
     {
       "section": "C-faculty30",
-      "name": "Sri P.Ramakrishna",
+      "name": "Chiranjeevi Jami",
       "ok": true,
-      "detail": "mode=clarify dept=it"
+      "detail": "mode=entity dept=it"
     },
     {
       "section": "C-faculty30",
@@ -298,13 +292,19 @@
     },
     {
       "section": "C-faculty30",
-      "name": "Mr. Konni Sharath",
+      "name": "Dr. M. JAYANTHI RAO",
       "ok": true,
-      "detail": "mode=entity dept=bsh"
+      "detail": "mode=entity dept=cse"
     },
     {
       "section": "C-faculty30",
-      "name": "Mrs. Jalumuru Gajalakshmi",
+      "name": "Dharmana.Neelima",
+      "ok": true,
+      "detail": "mode=entity dept=it"
+    },
+    {
+      "section": "C-faculty30",
+      "name": "M Sarath Chandra",
       "ok": true,
       "detail": "mode=entity dept=bsh"
     },

@@ -565,7 +565,19 @@ function facultyVariants(f) {
   const seen = new Set();
   const out = [];
   for (const n of names) {
+    // Skip implausible scraped variants (e.g. a profile-PDF publications
+    // header merged as profile.name): their token count would inflate the
+    // coverage denominator and block confident matches for the real name.
+    if (!n || !plausiblePersonName(n)) continue;
     const parts = nameParts(n || "");
+    // Non-primary variants (aliases / scraped profile names) with digit
+    // parts or initial-soup shape ("S. J. 2. R. ... build") are junk
+    // fragments; they must not inflate the coverage denominator. The
+    // primary directory name (names[0]) is always kept.
+    if (n !== names[0]) {
+      if (parts.some((p) => /^\d+$/.test(p))) continue;
+      if (parts.length >= 6 && parts.filter((p) => p.length >= 3).length < 2) continue;
+    }
     if (!parts.length) continue;
     const key = parts.join(" ");
     if (seen.has(key)) continue;
