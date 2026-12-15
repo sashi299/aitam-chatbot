@@ -27,7 +27,7 @@ const PROGRAMME_ALIASES = [
 ];
 
 const QP_INTENT_RE =
-  /\b(question\s*papers?|old\s*papers?|previous\s*papers?|prev\s*papers?|model\s*papers?|mid[-\s]*(?:i|ii|1|2)?\s*papers?|supple(?:mentary)?\s*papers?|semester\s*papers?|sem\s*papers?|qp|qps)\b|\b(?:1st|2nd|3rd|4th|[1-4]\s*-\s*[12]|ar\d{2}|20\d{2}|cse|csd|csc|csm|aiml|ece|eee|mech|civil|mba|mca|bba|bca)\b.*\bpapers?\b|ప్రశ్నాపత్ర|పాత\s*పేపర్|పేపర్లు|పేపర్/i;
+  /\b(question\s*papers?|old\s*(?:papers?|questions?)|previous\s*(?:papers?|questions?)|prev\s*(?:papers?|questions?)|model\s*(?:papers?|questions?)|mid[-\s]*(?:i|ii|1|2)?\s*papers?|supple(?:mentary)?\s*papers?|semester\s*papers?|sem\s*papers?|qp|qps)\b|\b(?:1st|2nd|3rd|4th|[1-4]\s*-\s*[12]|ar\d{2}|20\d{2}|cse|csd|csc|csm|aiml|ece|eee|mech|civil|mba|mca|bba|bca)\b.*\b(?:papers?|questions?)\b|ప్రశ్నాపత్ర|పాత\s*పేపర్|పేపర్లు|పేపర్/i;
 
 const QP_NEGATIVE_RE =
   /\b(research\s*papers?|papers?\s*(?:presentation|publication|publishing|submission|presenting)|newspaper|wall\s*paper)\b/i;
@@ -193,7 +193,7 @@ function extractQpFilters(text = "", prevText = "") {
   // Tanglish filler words are stripped so follow-ups like "Inka 2023 vi
   // chupinchu" do not become a bogus subject.
   const stopRe =
-    /\b(give|me|show|all|available|previous|old|question|papers?|qp|mid|regular|supplementary|year|sem|semester|b\.?\s*tech|m\.?\s*tech|mba|mca|bba|bca|aitam|from|years?|ivvu|ivvandi|cheppandi|cheppu|cheyandi|kavala|kavali|kaavali|kavalante|please|want|need|needed|get|tell|for|the|of|in|and|to|ar\d{2}|cse|csd|csc|csm|aiml|it|ece|eee|mech|civil|data\s*science|1st|2nd|3rd|4th|first|second|third|fourth|inka|inkoka|avi|vi|adi|idhi|chupinchu|chupinchandi|chey|cheythu|cheyyi|cheyyandi|unnaya|unna|unnayi|undi|untundi|undha|unda|unnada|undaa|leka|kuda|mari|appudu|ippudu|entha|enta|ela|evaru|emiti|enti|download|open|page|pdf|subject|subjects|code|syllabus|syllabi|curriculum|what|which|there|have|recent|latest|last|kavalsina|naku|naaku|naa|nenu|vaddu|vaaddu|vaddhu|branch|branches|branchlu|is|my|mee|your|yours|ga|ante|ani|anna|study|studying|chaduvuthunna|chadutunna|chaduvutunna)\b/gi;
+    /\b(give|me|show|all|available|previous|old|questions?|papers?|qp|mid|regular|supplementary|year|sem|semester|b\.?\s*tech|m\.?\s*tech|mba|mca|bba|bca|aitam|from|years?|ivvu|ivvandi|cheppandi|cheppu|cheyandi|kavala|kavali|kaavali|kavalante|please|want|need|needed|get|tell|for|the|of|in|and|to|ar\d{2}|cse|csd|csc|csm|aiml|it|ece|eee|mech|civil|data\s*science|1st|2nd|3rd|4th|first|second|third|fourth|inka|inkoka|avi|vi|adi|idhi|chupinchu|chupinchandi|chey|cheythu|cheyyi|cheyyandi|unnaya|unna|unnayi|undi|untundi|undha|unda|unnada|undaa|leka|kuda|mari|appudu|ippudu|entha|enta|ela|evaru|emiti|enti|download|open|page|pdf|subject|subjects|code|syllabus|syllabi|curriculum|what|which|there|have|recent|latest|last|kavalsina|naku|naaku|naa|nenu|vaddu|vaaddu|vaddhu|branch|branches|branchlu|is|my|mee|your|yours|ga|ante|ani|anna|study|studying|chaduvuthunna|chadutunna|chaduvutunna)\b/gi;
   const residualOf = (t) =>
     String(t || "")
       .replace(stopRe, " ")
@@ -831,7 +831,11 @@ function qpValueFromFilters(f, branch) {
 function buildQpClarification(text = "", prevText = "", examCtx = null) {
   const f = (examCtx && examCtx.filters) || extractQpFilters(text, prevText);
   if (!f || f.subject || f.subjectCode) return null;
-  if (f.branch || f.studentYear || f.semester) return null;
+  if (f.branch) return null;
+  // An explicit "all branches/years" ask ("all 2-1 papers") is a listing,
+  // not a clarification: the student has already answered the branch
+  // question by asking for everything.
+  if (/\ball\b/i.test(String(text || ""))) return null;
   // Page/PDF follow-ups ("show page 2", "download PDF") continue the previous
   // paper search; asking for the branch again would discard that context.
   const prevIsQp = prevText && (isQuestionPaperQuery(prevText) || looksLikeQpShorthand(prevText));
@@ -851,6 +855,8 @@ function buildQpClarification(text = "", prevText = "", examCtx = null) {
   for (const p of pool) {
     if (f.academicYear && !String(p.academicYear || "").startsWith(f.academicYear)) continue;
     if (f.regulation && String(p.regulation || "").toUpperCase() !== String(f.regulation).toUpperCase()) continue;
+    if (f.studentYear && String(p.studentYear || "").toUpperCase() !== String(f.studentYear).toUpperCase()) continue;
+    if (f.semester && String(p.semester || "").toUpperCase() !== String(f.semester).toUpperCase()) continue;
     if (f.examType && !String(p.examType || "").toLowerCase().includes(String(f.examType).toLowerCase())) continue;
     const b = String(p.branch || "").trim().toUpperCase();
     if (!b || b === "UNKNOWN" || b === "ALL" || b.includes("/")) continue;
@@ -866,7 +872,11 @@ function buildQpClarification(text = "", prevText = "", examCtx = null) {
       value: qpValueFromFilters(f, b),
     }));
   }
-  const scope = [f.academicYear, f.regulation].filter(Boolean).join(" ");
+  const slot =
+    f.studentYear && f.semester
+      ? `${ROMAN_TO_DIGIT[f.studentYear] || f.studentYear}-${ROMAN_TO_DIGIT[f.semester] || f.semester}`
+      : f.studentYear || f.semester || "";
+  const scope = [slot, f.academicYear, f.regulation].filter(Boolean).join(" ");
   return {
     question:
       (scope

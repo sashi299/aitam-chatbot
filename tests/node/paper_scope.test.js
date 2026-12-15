@@ -2,7 +2,12 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 
 const PS = require("../../netlify/functions/lib/paper-scope");
-const { extractQpFilters, searchQuestionPapers } = require("../../netlify/functions/lib/qp-search");
+const {
+  extractQpFilters,
+  searchQuestionPapers,
+  isQuestionPaperQuery,
+  buildQpClarification,
+} = require("../../netlify/functions/lib/qp-search");
 const { searchStaticPapers } = require("../../netlify/functions/lib/static-catalogue");
 const T = require("../../netlify/functions/lib/text");
 
@@ -95,6 +100,24 @@ test("Tanglish and Telugu-script paper asks extract branch/slot without a bogus 
   const norm = T.normalizeQuery("డీబీఎంఎస్ పేపర్లు కావాలి");
   assert.match(norm.text, /\bdbms\b/, "Telugu DBMS must normalize to dbms");
   assert.match(norm.text, /\bpapers\b/);
+});
+
+test("'old questions' phrasing is a paper ask with no bogus subject, and slot-only asks clarify the branch", () => {
+  assert.equal(isQuestionPaperQuery("2-1 sem old questions"), true);
+  const f = extractQpFilters("2-1 sem old questions", "");
+  assert.equal(f.subject, "", "the word 'questions' must not become a subject filter");
+  assert.equal(f.branch, "");
+  assert.equal(f.studentYear, "II");
+  assert.equal(f.semester, "I");
+
+  const clar = buildQpClarification("2-1 sem old questions", "", null);
+  assert.ok(clar, "slot-only ask without a branch must clarify");
+  assert.match(clar.question, /Which branch/);
+  assert.ok(clar.buttons.length >= 3);
+  assert.ok(clar.buttons.every((b) => /2-1/.test(b.value)), "clarify buttons must preserve the II-I slot");
+
+  // Explicit "all" is a listing request, not a clarification.
+  assert.equal(buildQpClarification("all 2-1 papers", "", null), null);
 });
 
 test("scope ordering puts exact before shared before common", () => {
@@ -211,6 +234,11 @@ test("chat handler answers pure paper listings deterministically (no LLM relabel
     assert.equal(telugu.papers.length, 3, "Telugu CSD II-I must return the same 3 common papers");
     assert.ok(telugu.papers.every((p) => p.scope === "common"));
     assert.ok(!(telugu.sources || []).some((s) => /github\.io|githubusercontent/.test(s.url)));
+    // Slot-only "old questions" ask: one branch clarification, no papers.
+    const slotOnly = await ask("2-1 sem old questions", "203.0.113.205");
+    assert.equal(slotOnly.answerMode, "clarify", `slot-only ask must clarify, got ${slotOnly.answerMode}`);
+    assert.equal((slotOnly.papers || []).length, 0);
+    assert.match(slotOnly.reply, /Which branch/);
   } finally {
     if (savedDb !== undefined) process.env.DATABASE_URL = savedDb;
     for (const [k, v] of Object.entries(savedKeys)) {
