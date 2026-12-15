@@ -556,13 +556,20 @@ async function searchDocs(nq, opts = {}) {
     for (const part of splitJoinedVocab(dfVocab, t)) expanded.add(part);
   }
   const tokens = [...expanded];
+  // Chunk lengths are computed once per loaded dataset and cached on the
+  // docs object: the BM25 loop previously re-split the full chunk text for
+  // every posting hit (tens of thousands of splits per syllabus query).
+  if (!docs._chunkLengths || docs._chunkLengths.length !== chunks.length) {
+    docs._chunkLengths = chunks.map((c) => String(c.text || "").split(/\s+/).length || avgLen);
+  }
+  const chunkLengths = docs._chunkLengths;
   const scores = new Float64Array(chunks.length);
   for (const t of new Set(tokens)) {
     const posting = postings[t];
     if (!posting) continue;
     const idfv = Math.log(1 + (N - (df[t] || 0) + 0.5) / ((df[t] || 0) + 0.5));
     for (const [idx, tf] of posting) {
-      scores[idx] += (idfv * tf * (k1 + 1)) / (tf + k1 * (1 - b + (b * (chunks[idx].text.split(/\s+/).length || avgLen)) / avgLen));
+      scores[idx] += (idfv * tf * (k1 + 1)) / (tf + k1 * (1 - b + (b * chunkLengths[idx]) / avgLen));
     }
   }
   let max = 0;
