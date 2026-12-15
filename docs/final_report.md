@@ -114,7 +114,7 @@ Runtime (`knowledge.js`) is DB-first when `DATABASE_URL` is configured —
 core/pages/docs load from `kb_snapshots` — with bundled-file fallback on any
 DB error/timeout, so behaviour is identical either way (local DB-path smoke:
 principal/faculty/fees/HOD/syllabus/papers all correct, warm 134–192 ms;
-unit tests 31/31 on the file path). When background ingestion finishes, the
+unit tests 31/31 on the file path). Deployed to production (commits a2f18ca + 946b29b; live smoke: principal 5.0s cold / kiran kumar 0.5s / fees 0.7s / HOD email / DBMS papers 3 results via the LLM path at 8.6s). When background ingestion finishes, the
 same idempotent script re-migrates the enlarged KB.
 
 ## Phase 2 — Linked knowledge model
