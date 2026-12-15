@@ -1,12 +1,12 @@
 {
-  "generatedAt": "2026-12-15T02:36:46.977Z",
+  "generatedAt": "2026-12-15T02:54:58.345Z",
   "base": "https://aitam-chatbot.vercel.app",
   "questions": [
     {
       "section": "acceptance",
       "q": "dr b kiran kumar",
       "httpStatus": 200,
-      "ms": 1634,
+      "ms": 1818,
       "answerMode": "entity",
       "confidence": 0.94,
       "blank": false,
@@ -22,7 +22,7 @@
         "dr b kiran kumar"
       ],
       "httpStatus": 200,
-      "ms": 790,
+      "ms": 827,
       "answerMode": "entity",
       "confidence": 0.9,
       "blank": false,
@@ -38,7 +38,7 @@
         "dr b kiran kumar"
       ],
       "httpStatus": 200,
-      "ms": 2084,
+      "ms": 3042,
       "answerMode": "clarify",
       "confidence": 0.7,
       "blank": false,
@@ -51,33 +51,33 @@
       "section": "acceptance",
       "q": "కిరణ్ కుమార్",
       "httpStatus": 200,
-      "ms": 2577,
+      "ms": 4158,
       "answerMode": "clarify",
       "confidence": 0.45,
       "blank": false,
       "sources": 3,
       "papers": 0,
       "clarify": "Which person did you mean?",
-      "replyHead": "దయచేసి మీరు ఏ కిరణ్ కుమార్ గురించి తెలుసుకోవాలనుకుంటున్నారో బ్రాంచ్ లేదా పూర్తి పేరుతో స్పష్టంగా తెలపండి. కాలేజీ వెబ్‌సైట్‌లో కింది ఫ్యాకల్టీ సభ్యులు అందుబాటులో ఉన్నారు:\n\n* Mr. VanapalliKiran Kumar (CSE)\n* Dr. Boddepalli Kiran Kumar (CSM)\n*"
+      "replyHead": "దయచేసి మీరు ఏ కిరణ్ కుమార్ గురించి తెలుసుకోవాలనుకుంటున్నారో తెలియజేయండి:\n\n• Mr. VanapalliKiran Kumar — Assistant Professor, Computer Science & Engineering (CSE)\n• Dr. Boddepalli Kiran Kumar — Professor, CSE (Artificial Intelligence & Machin"
     },
     {
       "section": "oneword",
       "q": "faculty",
       "httpStatus": 200,
-      "ms": 507,
+      "ms": 452,
       "answerMode": "entity",
       "confidence": 0.9,
       "blank": false,
       "sources": 3,
       "papers": 0,
       "clarify": null,
-      "replyHead": "AITAM has **328 faculty members** across its departments:\n• BSH: 74 faculty\n• CSE: 49 faculty\n• ECE: 46 faculty\n• EEE: 24 faculty\n• IT: 23 faculty\n• CSM (AI & ML): 22 faculty\n• Mechanical (ME): 22 faculty\n• Civil: 21 faculty\n• CSD (Data Sci"
+      "replyHead": "AITAM has **332 faculty members** across its departments:\n• BSH: 75 faculty\n• CSE: 50 faculty\n• ECE: 46 faculty\n• EEE: 24 faculty\n• IT: 24 faculty\n• Mechanical (ME): 23 faculty\n• CSM (AI & ML): 22 faculty\n• Civil: 21 faculty\n• CSD (Data Sci"
     },
     {
       "section": "oneword",
       "q": "hod",
       "httpStatus": 200,
-      "ms": 588,
+      "ms": 341,
       "answerMode": "entity",
       "confidence": 0.9,
       "blank": false,
@@ -90,7 +90,7 @@
       "section": "oneword",
       "q": "dbms",
       "httpStatus": 200,
-      "ms": 483,
+      "ms": 486,
       "answerMode": "entity",
       "confidence": 0.8,
       "blank": false,
@@ -103,7 +103,7 @@
       "section": "oneword",
       "q": "silver jubilee",
       "httpStatus": 200,
-      "ms": 1696,
+      "ms": 3039,
       "answerMode": "entity",
       "confidence": 0.85,
       "blank": false,
@@ -116,59 +116,57 @@
       "section": "papers",
       "q": "CSE 3-2 DBMS question papers",
       "httpStatus": 200,
-      "ms": 4065,
+      "ms": 7180,
       "answerMode": "llm",
-      "confidence": 0.85,
+      "confidence": 0.9,
       "blank": false,
       "sources": 3,
       "papers": 6,
       "clarify": null,
-      "replyHead": "The exact question paper for the requested academic year is not indexed yet, but the following alternative Database Management Systems (DBMS) question papers for B.Tech CSE (Year/Sem: II-II) are available:\n\n* [ALTERNATIVE] Database Manageme"
+      "replyHead": "The exact question paper for CSE III Year II Semester Database Management Systems (DBMS) for the requested academic year is not indexed yet. However, alternative question papers from other academic years and regulations are available:\n\n* [A"
     },
     {
       "section": "papers",
       "q": "fos question papers",
       "httpStatus": 200,
-      "ms": 4639,
+      "ms": 4819,
       "answerMode": "llm",
       "confidence": 0.87,
       "blank": false,
       "sources": 1,
       "papers": 1,
       "clarify": null,
-      "replyHead": "* Free Open Source Software (18CST204) - B.Tech CSE/IT II-I (AR18, Supplementary, 2025-26): [View Paper](https://sashi299.github.io/aitam-qp-data/papers/qp_b0f5d630576ac3ab/paper.pdf)\n\nSource: https://sashi299.github.io/aitam-qp-data/papers"
+      "replyHead": "Here are the available question papers for Free Open Source Software (FOS):\n\n* Free Open Source Software (18CST204) | B.Tech | CSE/IT | II-I | AR18 | Supplementary: [View Paper](https://sashi299.github.io/aitam-qp-data/papers/qp_b0f5d630576"
     },
     {
       "section": "syllabus",
       "q": "CSE 3-2 syllabus subjects list",
       "httpStatus": 200,
-      "ms": 8002,
+      "ms": 9377,
       "answerMode": "llm",
-      "confidence": 0.87,
-      "blank": false,
-      "sources": 3,
-      "papers": 0,
-      "clarify": null,
-      "replyHead": "Showing the latest regulation (AR23) subjects:\n* For the exact subject list for Computer Science and Engineering (CSE) 3rd Year 2nd Semester under AR23, please refer to the official syllabus document.\n* Source: https://adityatekkali.edu.in/"
-    },
-    {
-      "section": "facts",
-      "q": "Who is the principal of AITAM?",
-      "httpStatus": 200,
-      "ms": 473,
-      "answerMode": "entity",
-      "confidence": 0.92,
+      "confidence": 0.86,
       "blank": false,
       "sources": 1,
       "papers": 0,
       "clarify": null,
-      "replyHead": "PRINCIPAL: **A.S.Srinivasa Rao** — phone 94401 21465, email principal@adityatekkali.edu.in.\n\nSource: https://adityatekkali.edu.in/contact.php"
+      "replyHead": "Showing the latest regulation (AR23) subjects:\n- Managerial Economics And Management Science (23BHT314)\n- Compiler Design (23CST313)\n- Open Elective - I (23OET31X)\n- Professional Core Elective – II (23CSE32X)\n- Professional Core Elective – "
+    },
+    {
+      "section": "facts",
+      "q": "Who is the principal of AITAM?",
+      "httpStatus": 0,
+      "ms": 19272,
+      "blank": true,
+      "sources": 0,
+      "papers": 0,
+      "clarify": null,
+      "replyHead": ""
     },
     {
       "section": "facts",
       "q": "B.Tech fees at AITAM",
       "httpStatus": 200,
-      "ms": 535,
+      "ms": 1264,
       "answerMode": "entity",
       "confidence": 0.9,
       "blank": false,
@@ -181,11 +179,11 @@
       "section": "facts",
       "q": "What is the fee for CSE B.Tech?",
       "httpStatus": 200,
-      "ms": 429,
+      "ms": 638,
       "answerMode": "entity",
       "confidence": 0.9,
       "blank": false,
-      "sources": 1,
+      "sources": 2,
       "papers": 0,
       "clarify": null,
       "replyHead": "AITAM fee structure:\n• B.Tech (4 years): A-category ₹79,600\n\nSource: https://adityatekkali.edu.in/collegefee.php"
@@ -194,7 +192,7 @@
       "section": "facts",
       "q": "hostel facilities",
       "httpStatus": 200,
-      "ms": 479,
+      "ms": 458,
       "answerMode": "entity",
       "confidence": 0.84,
       "blank": false,
@@ -207,38 +205,38 @@
       "section": "telugu",
       "q": "cse hod evaru, fees entha",
       "httpStatus": 200,
-      "ms": 1317,
+      "ms": 4665,
       "answerMode": "entity-llm",
       "confidence": 0.9,
       "blank": false,
       "sources": 3,
       "papers": 0,
       "clarify": null,
-      "replyHead": "Namaste! AITAM CSE details chusanu:\n\n* **CSE HOD:** Yegireddi Ramesh (Professor & Asst.HOD (A))\n* **Email & Phone:** hod.cse@adityatekkali.edu.in, 98497 65747\n* **Fees:** Man college website lo fees gurinchi information ivvaledu.\n\nFee detai"
+      "replyHead": "Namaste! AITAM website lo unna details prakaram, mee questions ki answers ivi:\n\n* **CSE HOD:** Yegireddi Ramesh (Professor & HOD)\n* **Email:** hod.cse@adityatekkali.edu.in\n* **Phone:** 98497 65747\n* Fee details gurinchi konte website lo spe"
     },
     {
       "section": "compound",
       "q": "who teaches DBMS in CSE 3-2 and where is last year paper",
       "httpStatus": 200,
-      "ms": 2524,
+      "ms": 2605,
       "answerMode": "entity",
       "confidence": 0.8,
       "blank": false,
       "sources": 3,
       "papers": 6,
       "clarify": null,
-      "replyHead": "Faculty whose official profiles list Dbms And related interests: \n• **M. Varalakshmi** — Assistant Professor — CSE (A5INT00T58)\n• **Ch.Suneetha** — Assistant Professor — CSE (A5CSE00T134)\n• **Dr. Eswara Rao Koppala** — Associate Professor —"
+      "replyHead": "Faculty whose official profiles list Dbms And related interests: \n• **M. Varalakshmi** — Assistant Professor — CSE (A5INT00T58)\n• **Dr. Modalavalasa Suresh**\n• **View Profile**\n• **Dr. B. Srinivasa Rao**\n\nNote: listing a subject as an area "
     }
   ],
   "latencyMs": {
-    "p95": 8002,
-    "max": 8002,
+    "p95": 19272,
+    "max": 19272,
     "samples": 17
   },
-  "blanks": 0,
+  "blanks": 1,
   "noData": [],
   "linkChecks": {
-    "total": 33,
+    "total": 31,
     "bad": [
       {
         "url": "https://www.scopus.com/authid/detail.uri?authorId=57214152392",
@@ -251,5 +249,16 @@
         "ok": false
       }
     ]
+  },
+  "load": {
+    "users": 30,
+    "wallMs": 11281,
+    "p95Ms": 8030,
+    "errors": 0,
+    "rateLimited": 0,
+    "blanks": 0,
+    "statuses": {
+      "200": 30
+    }
   }
 }
