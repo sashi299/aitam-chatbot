@@ -4,6 +4,7 @@ const assert = require("node:assert/strict");
 const PS = require("../../netlify/functions/lib/paper-scope");
 const { extractQpFilters, searchQuestionPapers } = require("../../netlify/functions/lib/qp-search");
 const { searchStaticPapers } = require("../../netlify/functions/lib/static-catalogue");
+const T = require("../../netlify/functions/lib/text");
 
 test("scope: branch-exclusive, shared, common and unrelated are distinct", () => {
   assert.equal(PS.scopeOf({ branch: "CSE" }, "CSE"), "exact");
@@ -25,11 +26,19 @@ test("dedupe: same document collapses, different exam sessions stay", () => {
     originalFilename: "23EST206.pdf",
     id: 1,
   };
-  const copy = { ...base, id: 2, examDate: "" };
+  // Same session/set re-rendered as an 8-page annotated copy from another
+  // file: page count and filename differ, identity must not.
+  const copy = { ...base, id: 2, examDate: "", pageCount: 8, originalFilename: "solutions.pdf" };
   const otherSession = { ...base, id: 3, examDate: "2026-04-28" };
   const differentYear = { ...base, id: 4, academicYear: "2024-25", examDate: "2025-04-20" };
 
   assert.equal(PS.identityKey(base), PS.identityKey(copy));
+  assert.notEqual(PS.identityKey(base), PS.identityKey({ ...base, set: "2" }), "different paper set must stay separate");
+  assert.notEqual(
+    PS.identityKey({ ...base, programme: "B.Tech", regulation: "AR23", studentYear: "II", semester: "I", set: "1" }),
+    PS.identityKey({ ...base, programme: "B.Tech", regulation: "AR23", studentYear: "III", semester: "II", set: "1" }),
+    "different year/semester slot must stay separate"
+  );
   assert.notEqual(PS.identityKey(base), PS.identityKey(differentYear));
 
   const out = PS.dedupePapers([
@@ -40,6 +49,52 @@ test("dedupe: same document collapses, different exam sessions stay", () => {
   ]);
   assert.equal(out.length, 3, "duplicate copy must collapse, distinct sessions must remain");
   assert.deepEqual(new Set(out.map((p) => p.id)), new Set([1, 3, 4]));
+});
+
+test("dedupe keeps the compact question paper over the annotated copy", () => {
+  const core = {
+    programme: "B.Tech",
+    subjectCode: "20ECT202",
+    branch: "ECE",
+    academicYear: "2025-26",
+    regulation: "AR20",
+    studentYear: "II",
+    semester: "I",
+    examType: "Regular & Supplementary",
+    examDate: "November 2025",
+    set: "1",
+    scope: "exact",
+    classificationStatus: "classified",
+    classificationConfidence: 0.985,
+  };
+  const annotated = { ...core, id: 9, pageCount: 8, pages: [{ imageUrl: "a" }] };
+  const compact = { ...core, id: 8, pageCount: 1, pages: [{ imageUrl: "b" }] };
+  const out = PS.dedupePapers([annotated, compact]);
+  assert.equal(out.length, 1);
+  assert.equal(out[0].id, 8, "compact 1-page paper must win over the 8-page annotated rendering");
+  // Set-2 of the same subject/session is a different paper and must survive.
+  const set2 = { ...core, id: 10, set: "2", pageCount: 1, pages: [{ imageUrl: "c" }] };
+  assert.equal(PS.dedupePapers([compact, set2]).length, 2);
+});
+
+test("Tanglish and Telugu-script paper asks extract branch/slot without a bogus subject", () => {
+  const tanglish = extractQpFilters("Naa branch CSD, 2-1 papers undha?", "");
+  assert.equal(tanglish.branch, "CSD");
+  assert.equal(tanglish.studentYear, "II");
+  assert.equal(tanglish.semester, "I");
+  assert.equal(tanglish.subject, "", "Tanglish filler must not become a subject filter");
+
+  const teluguCsd = extractQpFilters("సీఎస్డీ 2-1 పేపర్లు చెప్పండి", "");
+  assert.equal(teluguCsd.branch, "CSD", "Telugu-script CSD must be detected");
+  assert.equal(teluguCsd.subject, "");
+
+  const teluguCse = extractQpFilters("సీఎస్ఈ 3-2 పేపర్లు", "");
+  assert.equal(teluguCse.branch, "CSE");
+  assert.equal(teluguCse.studentYear, "III");
+
+  const norm = T.normalizeQuery("డీబీఎంఎస్ పేపర్లు కావాలి");
+  assert.match(norm.text, /\bdbms\b/, "Telugu DBMS must normalize to dbms");
+  assert.match(norm.text, /\bpapers\b/);
 });
 
 test("scope ordering puts exact before shared before common", () => {
@@ -104,6 +159,20 @@ test("static search: broad listing reports a unique total and paginates", () => 
   assert.equal(new Set(ids).size, ids.length, "no duplicate document in one page");
 });
 
+test("static search: compact and annotated copies of one session/set appear once", () => {
+  for (const [query, code] of [
+    ["ECE 2-1 papers", "20ECT202"],
+    ["CIVIL 2-1 papers", "20CET203"],
+  ]) {
+    const res = searchStaticPapers(extractQpFilters(query, ""), 60);
+    const mine = res.papers.filter((p) => p.subjectCode === code);
+    const november = mine.filter((p) => /november 2025/i.test(String(p.examDate || "")));
+    assert.equal(november.length, 1, `${code} Nov-2025 session/set must appear exactly once for ${query}, got ${mine.length} rows`);
+    // The other sessions (Jan-2025 / Mar-2026 supplementary) stay separate.
+    assert.equal(mine.length, 3, `${code} has 3 distinct sessions in the catalogue, got ${mine.length}`);
+  }
+});
+
 test("chat handler answers pure paper listings deterministically (no LLM relabelling)", async () => {
   const savedDb = process.env.DATABASE_URL;
   const savedKeys = {};
@@ -132,6 +201,16 @@ test("chat handler answers pure paper listings deterministically (no LLM relabel
     const allSubjects = await ask("CSD 2-1 all subjects question papers", "203.0.113.202");
     assert.equal(allSubjects.answerMode, "papers-direct");
     assert.ok(allSubjects.papers.length > 0);
+    // Tanglish phrasing of the same ask.
+    const tanglish = await ask("Naa branch CSD, 2-1 papers undha?", "203.0.113.203");
+    assert.equal(tanglish.answerMode, "papers-direct", `Tanglish ask must be a paper listing, got ${tanglish.answerMode}`);
+    assert.ok(tanglish.papers.every((p) => p.scope === "common"), "Tanglish CSD II-I must stay common-only");
+    // Telugu-script branch code.
+    const telugu = await ask("సీఎస్డీ 2-1 పేపర్లు చెప్పండి", "203.0.113.204");
+    assert.equal(telugu.answerMode, "papers-direct", `Telugu ask must be a paper listing, got ${telugu.answerMode}`);
+    assert.equal(telugu.papers.length, 3, "Telugu CSD II-I must return the same 3 common papers");
+    assert.ok(telugu.papers.every((p) => p.scope === "common"));
+    assert.ok(!(telugu.sources || []).some((s) => /github\.io|githubusercontent/.test(s.url)));
   } finally {
     if (savedDb !== undefined) process.env.DATABASE_URL = savedDb;
     for (const [k, v] of Object.entries(savedKeys)) {

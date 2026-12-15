@@ -43,15 +43,27 @@ function branchesOf(p) {
   return [...new Set(raw.split(/[\/,;|]/).map((s) => s.trim()).filter(Boolean))].sort();
 }
 
+function setKeyOf(p) {
+  const raw = up(p.set != null ? p.set : p.paperSet).replace(/^SET[\s\-_]*/, "");
+  if (!raw || raw === "UNKNOWN") return "";
+  return { I: "1", II: "2", III: "3", IV: "4", V: "5" }[raw] || raw;
+}
+
+// One document per exam session + paper set. Page count and source filename
+// are excluded: compact and solution-annotated renderings of the same
+// session/set are duplicates even when their page counts differ.
 function identityKey(p) {
   return [
+    up(p.programme),
     up(p.subjectCode) || up(p.subjectName),
     branchesOf(p).join("/"),
     up(p.academicYear),
+    up(p.regulation),
+    up(p.studentYear),
+    up(p.semester),
     up(p.examType),
     up(p.examDate),
-    String(p.pageCount == null ? "" : p.pageCount),
-    up(p.originalFilename),
+    setKeyOf(p),
   ].join("|");
 }
 

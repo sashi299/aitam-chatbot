@@ -26,7 +26,8 @@ CODE_RE = re.compile(r"\bCODE\s*[:\-]?\s*([0-9]{2}[A-Z]{2,4}[0-9]{2,5}[A-Z]?|[A-
 CODEISH_RE = re.compile(r"\b([0-9]{2}[A-Z]{2,4}[0-9]{2,5}[A-Z]?)\b")
 REG_RE = re.compile(r"\bAR\s*[-_]?\s*(?:25|24|23|22|20|19|18|16|13)\b", re.I)
 EXAM_RE = re.compile(r"EXAMINATIONS?|SEMESTER", re.I)
-SET_RE = re.compile(r"\bSET\s*[-:]?\s*([0-9])\b", re.I)
+SET_RE = re.compile(r"\bSET\s*[-:]?\s*(III|II|IV|I|V|[0-9])\b", re.I)
+_SET_ROMAN = {"I": "1", "II": "2", "III": "3", "IV": "4", "V": "5"}
 
 
 def flat(text: str) -> str:
@@ -41,7 +42,10 @@ def extract_code(text: str) -> Optional[str]:
 
 def extract_set(text: str) -> Optional[str]:
     m = SET_RE.search(flat(text)[:900])
-    return m.group(1) if m else None
+    if not m:
+        return None
+    token = m.group(1).upper()
+    return _SET_ROMAN.get(token, token)
 
 
 def is_paper_front_page(text: str) -> bool:

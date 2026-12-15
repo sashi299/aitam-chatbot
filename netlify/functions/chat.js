@@ -25,9 +25,13 @@ const MAX_INPUT_CHARS = 500;
 const MAX_BODY_BYTES = 16384;
 const MAX_PHOTO_BODY_BYTES = 6 * 1024 * 1024;
 
-const RATE_LIMIT_MAX = Math.max(1, Number(process.env.RATE_LIMIT_MAX || 15));
+// Defaults are sized for a shared campus NAT (many students behind one
+// public IP): generous enough for normal back-and-forth chatting, still
+// tight enough to stop runaway loops. Per-instance buckets remain a
+// best-effort guard, not a billing boundary.
+const RATE_LIMIT_MAX = Math.max(1, Number(process.env.RATE_LIMIT_MAX || 30));
 const RATE_LIMIT_WINDOW_MS = 60 * 1000;
-const RATE_LIMIT_HOURLY_MAX = Math.max(10, Number(process.env.RATE_LIMIT_HOURLY_MAX || 100));
+const RATE_LIMIT_HOURLY_MAX = Math.max(10, Number(process.env.RATE_LIMIT_HOURLY_MAX || 600));
 const RATE_LIMIT_HOUR_MS = 60 * 60 * 1000;
 
 const DEFAULT_ALLOWED_ORIGINS = [
@@ -83,13 +87,20 @@ const RATE_BUCKETS = new Map();
 
 function getClientIp(event) {
   const h = event.headers || {};
+  const first = (v) => (Array.isArray(v) ? v[0] : v || "").split(",")[0].trim();
+  // Platform-set client IP headers first (not client-spoofable). Vercel sets
+  // x-vercel-forwarded-for; Netlify sets x-nf-client-connection-ip.
+  const platform =
+    first(h["x-vercel-forwarded-for"]) ||
+    first(h["x-nf-client-connection-ip"]) ||
+    first(h["cf-connecting-ip"]) ||
+    first(h["x-real-ip"]);
+  if (platform) return platform;
   const xff = h["x-forwarded-for"] || h["X-Forwarded-For"] || "";
-  return (
-    h["x-nf-client-connection-ip"] ||
-    (xff ? xff.split(",")[0].trim() : "") ||
-    h["client-ip"] ||
-    "local"
-  );
+  const parts = String(xff).split(",").map((s) => s.trim()).filter(Boolean);
+  // Last hop is the proxy nearest this function (hardest for a client to
+  // spoof by sending its own X-Forwarded-For header).
+  return parts[parts.length - 1] || first(h["client-ip"]) || "local";
 }
 
 function checkRateLimit(ip) {
@@ -922,8 +933,18 @@ exports.handler = async (event) => {
   const prevUser = [...messages].reverse().filter((m) => m.role === "user")[1];
 
   try {
-    // Warm knowledge core once; safe if KB is still missing (deterministic fallback).
-    await KB.warm();
+    // The KB core (cards/index/entities snapshots) is loaded lazily: pure
+    // question-paper listings are answered from Postgres/the bundled
+    // catalogue and must not pay a cold KB load before they can respond.
+    // Paths that need the KB (syllabus grounding, the full pipeline) warm
+    // it explicitly below; KB search helpers also self-load as a backstop.
+    let kbWarmed = false;
+    const warmKb = async () => {
+      if (!kbWarmed) {
+        await KB.warm();
+        kbWarmed = true;
+      }
+    };
 
     let result;
     if (hasPhotoUpload) {
@@ -975,7 +996,11 @@ exports.handler = async (event) => {
 
       // Syllabus / subject-list requests: clarify genuinely missing
       // dimensions one at a time, else ground in matching syllabus cards.
+      const syllabusLikely =
+        /\b(syllabus|syllabi|curriculum)\b/i.test(last.content) ||
+        (/\b(subjects?|units?)\b/i.test(last.content) && !/\b(?:question\s*)?papers?\b/i.test(last.content));
       if (!clarifyOverride) {
+        if (syllabusLikely) await warmKb();
         try {
           const syl = await handleSyllabusIntent(last.content, prevContent);
           if (syl) {
@@ -1058,6 +1083,7 @@ exports.handler = async (event) => {
           meta: {},
         };
       } else {
+        await warmKb();
         result = await pipelineAnswer({ messages, extraContext });
       }
 

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-15T19:13:37.170Z",
+  "generatedAt": "2026-12-15T20:00:58.518Z",
   "catalogueGeneratedAt": "2026-12-14T16:53:54Z",
   "catalogueVersion": 1,
   "assetBase": "https://sashi299.github.io/aitam-qp-data",
@@ -12,13 +12,24 @@
     "duplicateEntries": 154
   },
   "duplicates": {
-    "metadataIdentityGroups": 4,
-    "duplicateRows": 4,
+    "metadataIdentityGroups": 6,
+    "duplicateRows": 6,
     "samePdfAndSpanGroups": 0,
     "duplicateArchiveHashes": 1,
     "groups": [
       {
-        "key": "23CSE322|CSE|2025-26|REGULAR & SUPPLEMENTARY|APRIL 2026|1|28.04.2026.PDF",
+        "key": "B.TECH|20CET203|CIVIL|2025-26|AR20|II|I|REGULAR & SUPPLEMENTARY|NOVEMBER 2025|1",
+        "ids": [
+          "qp_4a18c19be78c2486",
+          "qp_c3e4004008a6b996"
+        ],
+        "sourcePdf": [
+          "x_qp_698af1b05f926/2-1 B.Tech Nov-2025/15.11.2025.pdf",
+          "x_qp_692405b20d8d2/2-1 B Tech Nov-2025 (R)/15.11.2025.pdf"
+        ]
+      },
+      {
+        "key": "B.TECH|23CSE322|CSE|2025-26|AR23|III|II|REGULAR & SUPPLEMENTARY|APRIL 2026|1",
         "ids": [
           "qp_0062980c9247a180",
           "qp_94778d908984fc4c"
@@ -29,7 +40,7 @@
         ]
       },
       {
-        "key": "23CST208|CSE|2025-26|REGULAR & SUPPLEMENTARY|APRIL 2026|1|27.04.2026.PDF",
+        "key": "B.TECH|23CST208|CSE|2025-26|AR23|II|II|REGULAR & SUPPLEMENTARY|APRIL 2026|1",
         "ids": [
           "qp_100b0efde7af5bac",
           "qp_f97e8565a667733e"
@@ -40,21 +51,32 @@
         ]
       },
       {
-        "key": "22MBA4015|MBA|2025-26|REGULAR & SUPPLEMENTARY|APRIL 2026|2|ALL.PDF",
+        "key": "B.TECH|20ECT202|ECE|2025-26|AR20|II|I|REGULAR & SUPPLEMENTARY|NOVEMBER 2025|1",
         "ids": [
-          "qp_9072b23278e85e4b",
-          "qp_926a181e0990a1f8"
+          "qp_96bb90444107d6d7",
+          "qp_c015cc291a3ad47a"
         ],
         "sourcePdf": [
-          "x_qp_69fd9bb9981ab/4 Sem MBA April-2026/ALL.pdf",
-          "x_qp_69fd9bb9981ab/4 Sem MBA April-2026/ALL.pdf"
+          "x_qp_698af1b05f926/2-1 B.Tech Nov-2025/15.11.2025.pdf",
+          "x_qp_698af1b05f926/2-1 B.Tech Nov-2025/13.11.2025.pdf"
         ]
       },
       {
-        "key": "22MBA4016|MBA|2025-26|REGULAR & SUPPLEMENTARY|APRIL 2026|2|ALL.PDF",
+        "key": "MBA|22MBA4011|MBA|2024-25|AR22|II|UNKNOWN|REGULAR & SUPPLEMENTARY|APRIL 2025|2",
         "ids": [
-          "qp_f19b8a832ebfb00f",
-          "qp_f87f8e3c81483dc0"
+          "qp_8d8e14524f312b16",
+          "qp_99790d51fd6e43f2"
+        ],
+        "sourcePdf": [
+          "x_qp_68591e04398db/2-4 MBA April-2025/2-3 MBA.pdf",
+          "x_qp_68591e04398db/2-4 MBA April-2025/2-3 MBA.pdf"
+        ]
+      },
+      {
+        "key": "MBA|22MBA4015|MBA|2025-26|AR22|UNKNOWN|UNKNOWN|REGULAR & SUPPLEMENTARY|APRIL 2026|1",
+        "ids": [
+          "qp_9072b23278e85e4b",
+          "qp_926a181e0990a1f8"
         ],
         "sourcePdf": [
           "x_qp_69fd9bb9981ab/4 Sem MBA April-2026/ALL.pdf",
@@ -394,7 +416,7 @@
     }
   },
   "problems": [
-    "4 duplicate document rows in 4 metadata-identity groups"
+    "6 duplicate document rows in 6 metadata-identity groups"
   ],
   "ok": false
 }

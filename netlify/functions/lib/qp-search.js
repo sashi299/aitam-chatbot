@@ -81,6 +81,43 @@ function normalizeSemRoman(raw) {
   return "";
 }
 
+/**
+ * Telugu-script branch names/acronyms and their generic transliterations
+ * ("సీఎస్డీ" -> CSD, "sisdi" -> CSD, "సీఎస్ఈ" -> CSE, "sisi" -> CSE) mapped to
+ * the Latin codes the BRANCH_ALIASES regexes understand. Students routinely
+ * type branch codes in Telugu script; without this the paper search falls
+ * back to an unfiltered all-branch listing. Replacements are applied to a
+ * copy used only for branch detection — the raw text is otherwise untouched.
+ */
+function normalizeBranchMentions(input = "") {
+  let t = String(input || "");
+  const swap = (re, val) => {
+    t = t.replace(re, ` ${val} `);
+  };
+  // Full Telugu branch phrases first.
+  swap(/డేటా[\s‌-]*సైన్స్/g, "CSD");
+  swap(/కంప్యూటర్[\s‌-]*సైన్స్/g, "CSE");
+  swap(/సైబర్[\s‌-]*సెక్యూరిటీ/g, "CSC");
+  swap(/ఆర్టిఫిషియల్[\s‌-]*ఇంటెలిజెన్స్/g, "CSM");
+  swap(/ఇన్ఫర్మేషన్[\s‌-]*టెక్నాలజీ/g, "IT");
+  // Telugu-script acronyms (long/short vowel and ZWNJ variants).
+  swap(/సీఎస్‌[\u200c\s-]*డీ|సిఎస్‌[\u200c\s-]*డి|సీఎస్‌[\u200c\s-]*డి|సిఎస్‌[\u200c\s-]*డీ|సీఎస్డీ|సిఎస్‌డి/g, "CSD");
+  swap(/సీఎస్‌[\u200c\s-]*ఈ|సిఎస్‌[\u200c\s-]*ఇ|సీఎస్‌[\u200c\s-]*ఇ|సిఎస్‌[\u200c\s-]*ఈ|సీఎస్ఈ|సిఎస్‌ఇ/g, "CSE");
+  swap(/సీఎస్‌[\u200c\s-]*ఎం|సిఎస్‌[\u200c\s-]*ఎం|సీఎస్‌[\u200c\s-]*ం|సీఎస్ఎం/g, "CSM");
+  swap(/సీఎస్‌[\u200c\s-]*సీ|సిఎస్‌[\u200c\s-]*సి|సీఎస్‌[\u200c\s-]*సి|సీఎస్‌సీ/g, "CSC");
+  swap(/ఈసీఈ|ఈసిఇ|ఇసిఇ/g, "ECE");
+  swap(/ఈఈఈ|ఇఈఈ/g, "EEE");
+  swap(/మెకానికల్|మెకానిక‌ల్/g, "MECH");
+  swap(/సివిల్/g, "CIVIL");
+  swap(/ఐటీ|ఐ\.టీ/g, "IT");
+  // Transliterated forms produced by the generic Telugu transliterator.
+  swap(/\bsisdi\b|\bsiesdi\b/gi, "CSD");
+  swap(/\bsisi\b|\bsiesi\b/gi, "CSE");
+  swap(/\bsisem\b|\bsiesam\b|\bsiesem\b/gi, "CSM");
+  swap(/\bsisc\b|\bsiesasi\b/gi, "CSC");
+  return t;
+}
+
 function extractQpFilters(text = "", prevText = "") {
   const combined = `${text} ${prevText}`.trim();
   const filters = {
@@ -101,16 +138,20 @@ function extractQpFilters(text = "", prevText = "") {
       break;
     }
   }
-  // Prefer branch from current message before falling back to previous user turn
+  // Prefer branch from current message before falling back to previous user turn.
+  // Telugu-script/transliterated branch mentions are normalized to Latin
+  // codes first so "సీఎస్డీ 2-1 పేపర్లు" filters to CSD instead of all branches.
+  const branchText = normalizeBranchMentions(text);
+  const prevBranchText = normalizeBranchMentions(prevText);
   for (const [re, val] of BRANCH_ALIASES) {
-    if (re.test(text)) {
+    if (re.test(branchText)) {
       filters.branch = val;
       break;
     }
   }
   if (!filters.branch && prevText) {
     for (const [re, val] of BRANCH_ALIASES) {
-      if (re.test(prevText)) {
+      if (re.test(prevBranchText)) {
         filters.branch = val;
         break;
       }
@@ -152,7 +193,7 @@ function extractQpFilters(text = "", prevText = "") {
   // Tanglish filler words are stripped so follow-ups like "Inka 2023 vi
   // chupinchu" do not become a bogus subject.
   const stopRe =
-    /\b(give|me|show|all|available|previous|old|question|papers?|qp|mid|regular|supplementary|year|sem|semester|b\.?\s*tech|m\.?\s*tech|mba|mca|bba|bca|aitam|from|years?|ivvu|ivvandi|cheppandi|cheppu|cheyandi|kavala|kavali|kaavali|please|want|need|needed|get|tell|for|the|of|in|and|to|ar\d{2}|cse|csd|csc|csm|aiml|it|ece|eee|mech|civil|data\s*science|1st|2nd|3rd|4th|first|second|third|fourth|inka|inkoka|avi|vi|adi|idhi|chupinchu|chupinchandi|chey|cheythu|cheyyi|cheyyandi|unnaya|unna|leka|kuda|mari|appudu|ippudu|entha|enta|ela|evaru|emiti|enti|download|open|page|pdf|subject|subjects|code|syllabus|syllabi|curriculum|what|which|there|have|recent|latest|last|unnayi|kavalsina|naku|naaku|naa|nenu|vaddu|vaaddu|vaddhu)\b/gi;
+    /\b(give|me|show|all|available|previous|old|question|papers?|qp|mid|regular|supplementary|year|sem|semester|b\.?\s*tech|m\.?\s*tech|mba|mca|bba|bca|aitam|from|years?|ivvu|ivvandi|cheppandi|cheppu|cheyandi|kavala|kavali|kaavali|kavalante|please|want|need|needed|get|tell|for|the|of|in|and|to|ar\d{2}|cse|csd|csc|csm|aiml|it|ece|eee|mech|civil|data\s*science|1st|2nd|3rd|4th|first|second|third|fourth|inka|inkoka|avi|vi|adi|idhi|chupinchu|chupinchandi|chey|cheythu|cheyyi|cheyyandi|unnaya|unna|unnayi|undi|untundi|undha|unda|unnada|undaa|leka|kuda|mari|appudu|ippudu|entha|enta|ela|evaru|emiti|enti|download|open|page|pdf|subject|subjects|code|syllabus|syllabi|curriculum|what|which|there|have|recent|latest|last|kavalsina|naku|naaku|naa|nenu|vaddu|vaaddu|vaddhu|branch|branches|branchlu|is|my|mee|your|yours|ga|ante|ani|anna|study|studying|chaduvuthunna|chadutunna|chaduvutunna)\b/gi;
   const residualOf = (t) =>
     String(t || "")
       .replace(stopRe, " ")
@@ -274,6 +315,12 @@ async function hydratePapersWithSignedUrls(rows, matchType = "exact", requestedB
           semester: r.semester,
           examType: r.exam_type,
           examDate: r.exam_date || null,
+          set: r.paper_set || null,
+          paperSet: r.paper_set || null,
+          sourcePdf: r.source_pdf_path || r.archive_member_path || null,
+          sourcePdfPath: r.source_pdf_path || r.archive_member_path || null,
+          sourcePageNumberStart: r.source_page_start || null,
+          sourcePageNumberEnd: r.source_page_end || null,
           originalFilename: r.original_filename,
           sourceUrl: r.source_url,
           sourcePageUrl: r.source_page_url,
@@ -429,9 +476,13 @@ async function searchQuestionPapers(rawFilters = {}, limit = 8) {
     const sql = `
       select d.id, d.title, d.subject_name, d.subject_code, d.programme, d.branch,
              d.academic_year, d.regulation, d.student_year, d.semester, d.exam_type,
-             d.exam_date, d.original_filename, d.source_url, d.source_page_url,
+             d.exam_date, d.original_filename, d.source_url, d.source_page_url, d.archive_member_path,
              (to_jsonb(d)->>'official_archive_url') as official_archive_url,
              (to_jsonb(d)->>'official_source_pdf_url') as official_source_pdf_url,
+             (to_jsonb(d)->>'paper_set') as paper_set,
+             (to_jsonb(d)->>'source_pdf_path') as source_pdf_path,
+             (to_jsonb(d)->>'source_page_start')::int as source_page_start,
+             (to_jsonb(d)->>'source_page_end')::int as source_page_end,
              d.r2_original_key, d.page_count, d.classification_status, d.ocr_confidence,
              ${rankSel}
       from public.documents d
@@ -750,7 +801,8 @@ function isQpFollowUp(text = "") {
   if (/\b(20\d{2}|ar\s*[-_]?\d{2}|[1-4]\s*-\s*[12]|pdf|page\s*\d*)\b/i.test(t)) return true;
   if (/\b\d{2}[A-Z]{2,4}\d{3}[A-Z]?\b/i.test(t)) return true;
   if (/\b(inka|inkoka|chupinchu|chupinchandi|avi|vi|adi|last|previous|old|show)\b/i.test(t)) return true;
-  return BRANCH_ALIASES.some(([re]) => re.test(t));
+  const normalized = normalizeBranchMentions(t);
+  return BRANCH_ALIASES.some(([re]) => re.test(normalized));
 }
 
 function qpValueFromFilters(f, branch) {
@@ -911,6 +963,7 @@ module.exports = {
   isQuestionPaperQuery,
   looksLikeQpShorthand,
   extractQpFilters,
+  normalizeBranchMentions,
   searchQuestionPapers,
   hydratePapersWithSignedUrls,
   searchQuickLinks,

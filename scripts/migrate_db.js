@@ -60,6 +60,11 @@ function classificationOf(p) {
   const allowed = ["classified", "needs_review", "conflicting", "unclassified"];
   return allowed.includes(p.classificationStatus) ? p.classificationStatus : "unclassified";
 }
+function paperSetOf(p) {
+  const raw = String(p.set == null ? "" : p.set).trim().toUpperCase().replace(/^SET[\s\-_]*/, "");
+  if (!raw || raw === "UNKNOWN") return null;
+  return { I: "1", II: "2", III: "3", IV: "4", V: "5" }[raw] || raw;
+}
 
 const catalogue = JSON.parse(fs.readFileSync(path.join(ROOT, "data/catalogue.json"), "utf8"));
 const papers = Array.isArray(catalogue.papers) ? catalogue.papers : [];
@@ -126,6 +131,9 @@ async function insertMany(client, sqlPrefix, rows, chunk = 200) {
       alter table public.documents add column if not exists official_archive_url text;
       alter table public.documents add column if not exists asset_pdf_url text;
       alter table public.documents add column if not exists source_pdf_path text;
+      alter table public.documents add column if not exists paper_set text;
+      alter table public.documents add column if not exists source_page_start integer;
+      alter table public.documents add column if not exists source_page_end integer;
       alter table public.archives add column if not exists official_source_page_url text;
       create index if not exists documents_branch_slot_idx
         on public.documents (upper(branch), upper(student_year), upper(semester));
@@ -213,6 +221,9 @@ async function insertMany(client, sqlPrefix, rows, chunk = 200) {
         officialArchive,
         assetPdfUrl || null,
         p.sourcePdf || null,
+        paperSetOf(p),
+        num(p.sourcePageNumberStart, null),
+        num(p.sourcePageNumberEnd, null),
       ];
     });
     const insD = await insertMany(
@@ -224,7 +235,7 @@ async function insertMany(client, sqlPrefix, rows, chunk = 200) {
           page_count, ocr_text, ocr_confidence, classification_confidence,
           classification_status, conflict_notes, metadata_source,
           official_source_page_url, official_source_pdf_url, official_archive_url,
-          asset_pdf_url, source_pdf_path)
+          asset_pdf_url, source_pdf_path, paper_set, source_page_start, source_page_end)
        values`,
       docRows,
     );
@@ -271,9 +282,12 @@ async function insertMany(client, sqlPrefix, rows, chunk = 200) {
       );
     `);
 
-    // Duplicate classification (idempotent): the same subject, branch set,
-    // academic year, exam session, page count and source filename uploaded in
-    // two archives is one document. Different exam sessions stay separate.
+    // Duplicate classification (idempotent): one document per exam session +
+    // paper SET. The same SET-1 paper archived as a compact question paper
+    // and as a longer solution-annotated copy (different page counts) is one
+    // document — the compact classified rendering is the keeper. Different
+    // sessions, slots or sets stay separate. Page count / source filename are
+    // deliberately not part of the identity.
     await client.query(
       "update public.documents set is_duplicate = false, duplicate_of_id = null where is_duplicate or duplicate_of_id is not null",
     );
@@ -285,11 +299,17 @@ async function insertMany(client, sqlPrefix, rows, chunk = 200) {
         from public.documents
         where is_deleted = false
         window w as (
-          partition by upper(coalesce(subject_code,'')), upper(coalesce(subject_name,'')),
+          partition by upper(coalesce(programme,'')),
+                       upper(coalesce(nullif(subject_code,''), coalesce(subject_name,''))),
                        upper(coalesce(branch,'')), upper(coalesce(academic_year,'')),
-                       upper(coalesce(exam_type,'')), upper(coalesce(exam_date,'')),
-                       coalesce(page_count,0), upper(coalesce(original_filename,''))
-          order by id
+                       upper(coalesce(regulation,'')), upper(coalesce(student_year,'')),
+                       upper(coalesce(semester,'')), upper(coalesce(exam_type,'')),
+                       upper(coalesce(exam_date,'')), coalesce(paper_set,'')
+          order by case classification_status
+                     when 'classified' then 0 when 'needs_review' then 1
+                     when 'conflicting' then 2 when 'unclassified' then 3 else 4 end,
+                   case when coalesce(page_count,0) > 0 then page_count else 1000000000 end,
+                   coalesce(classification_confidence,0) desc, id
         )
       )
       update public.documents d

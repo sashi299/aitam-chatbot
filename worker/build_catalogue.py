@@ -515,52 +515,90 @@ def build(args: argparse.Namespace) -> int:
         ),
     )
 
-    # Final metadata-identity de-duplication. The text-hash gate above already
-    # removes byte-identical papers, but OCR noise on a paper extracted twice
-    # from the same PDF can leave two rows with identical subject/branch/year/
-    # session/page-count with no distinct exam session to justify it. Keep the
-    # first and record the rest so the catalogue and the database both carry
-    # exactly one document per real paper. Different exam sessions (different
-    # examDate) are never collapsed.
-    def _identity(p: Dict[str, Any]) -> tuple:
-        def _up(value: Any) -> str:
-            return str(value or "").strip().upper()
+    # Final session/set de-duplication. The text-hash gate above removes
+    # byte-identical papers, but the same paper also reaches the catalogue as
+    # a compact question paper AND as a longer solution-annotated rendering
+    # (different page counts, sometimes different source PDFs/dates in the
+    # filename). Identity is therefore the exam session itself — programme,
+    # subject, branch set, academic year, regulation, student-year/semester
+    # slot, exam type, exam date and paper SET — never page count or filename.
+    # Different sessions, slots or sets are never collapsed. The keeper is the
+    # classified, most compact rendering (the actual question paper).
+    def _up(value: Any) -> str:
+        return str(value or "").strip().upper()
 
+    def _set_key(p: Dict[str, Any]) -> str:
+        raw = _up(p.get("set"))
+        if not raw or raw == "UNKNOWN":
+            return ""
+        raw = raw.replace("SET", "").strip(" -_")
+        return {"I": "1", "II": "2", "III": "3", "IV": "4", "V": "5"}.get(raw, raw)
+
+    def _identity(p: Dict[str, Any]) -> tuple:
         branch_list = p.get("branches") if isinstance(p.get("branches"), list) else []
         branch_key = "/".join(sorted(_up(b) for b in branch_list if _up(b)))
         if not branch_key:
             branch_key = _up(p.get("branch"))
         return (
+            _up(p.get("programme")),
             _up(p.get("subjectCode")) or _up(p.get("subjectName")),
             branch_key,
             _up(p.get("academicYear")),
+            _up(p.get("regulation")),
+            _up(p.get("studentYear")),
+            _up(p.get("semester")),
             _up(p.get("examType")),
             _up(p.get("examDate")),
-            str(int(p.get("pageCount") or 0)),
-            _up(p.get("originalFilename")),
+            _set_key(p),
         )
 
-    kept_by_identity: Dict[tuple, Dict[str, Any]] = {}
-    deduped_papers: List[Dict[str, Any]] = []
+    def _keeper_rank(p: Dict[str, Any]) -> tuple:
+        status_rank = {"classified": 0, "needs_review": 1, "conflicting": 2, "unclassified": 3}.get(
+            str(p.get("classificationStatus") or "").lower(), 4
+        )
+        pages = int(p.get("pageCount") or 0)
+        return (
+            status_rank,
+            pages if pages > 0 else 10 ** 9,
+            -float(p.get("classificationConfidence") or 0),
+            str(p.get("id") or ""),
+        )
+
+    groups: Dict[tuple, List[Dict[str, Any]]] = {}
     for p in papers:
-        key = _identity(p)
-        keeper = kept_by_identity.get(key)
-        if keeper is None:
-            kept_by_identity[key] = p
-            deduped_papers.append(p)
+        groups.setdefault(_identity(p), []).append(p)
+
+    deduped_papers: List[Dict[str, Any]] = []
+    for group in groups.values():
+        if len(group) == 1:
+            deduped_papers.append(group[0])
             continue
-        duplicates.append({
-            "kind": "paper",
-            "pdf": keeper.get("sourcePdf"),
-            "archive": keeper.get("archiveFilename"),
-            "start": p.get("sourcePageNumberStart"),
-            "end": p.get("sourcePageNumberEnd"),
-            "code": p.get("subjectCode"),
-            "duplicateOf": keeper.get("id"),
-            "reason": "duplicate_metadata_identity",
-        })
+        keeper = min(group, key=_keeper_rank)
+        deduped_papers.append(keeper)
+        for p in group:
+            if p is keeper:
+                continue
+            duplicates.append({
+                "kind": "paper",
+                "pdf": keeper.get("sourcePdf"),
+                "archive": keeper.get("archiveFilename"),
+                "start": p.get("sourcePageNumberStart"),
+                "end": p.get("sourcePageNumberEnd"),
+                "code": p.get("subjectCode"),
+                "duplicateOf": keeper.get("id"),
+                "reason": "duplicate_session_set_identity",
+            })
+    deduped_papers.sort(
+        key=lambda p: (
+            str(p.get("programme") or ""),
+            str(p.get("branch") or ""),
+            str(p.get("academicYear") or ""),
+            str(p.get("subjectName") or ""),
+            str(p.get("id") or ""),
+        )
+    )
     if len(deduped_papers) != len(papers):
-        log(f"metadata-identity dedupe: {len(papers)} -> {len(deduped_papers)} papers")
+        log(f"session/set dedupe: {len(papers)} -> {len(deduped_papers)} papers")
     papers = deduped_papers
 
     # ---- stats -------------------------------------------------------------------

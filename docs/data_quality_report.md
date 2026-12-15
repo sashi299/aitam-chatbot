@@ -1,6 +1,6 @@
 # AITAM question-paper data-quality report
 
-Generated: 2026-12-15T19:13:37.170Z
+Generated: 2026-12-15T20:00:58.518Z
 Catalogue built: 2026-12-14T16:53:54Z
 Result: **FAIL**
 
@@ -17,8 +17,8 @@ Result: **FAIL**
 
 ## Duplicates
 
-- Metadata-identity duplicate groups: 4
-- Duplicate rows: 4
+- Metadata-identity duplicate groups: 6
+- Duplicate rows: 6
 - Same PDF + same page span groups: 0
 - Duplicate archive SHA-256 hashes: 1
 
@@ -31,4 +31,4 @@ Result: **FAIL**
 
 ## Problems
 
-- 4 duplicate document rows in 4 metadata-identity groups
+- 6 duplicate document rows in 6 metadata-identity groups
