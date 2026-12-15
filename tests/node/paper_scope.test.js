@@ -140,6 +140,19 @@ test("chat handler answers pure paper listings deterministically (no LLM relabel
   }
 });
 
+test("widget keeps the full API listing so Show-more can reveal beyond the first six", () => {
+  const fs = require("fs");
+  const path = require("path");
+  const src = fs.readFileSync(path.join(__dirname, "../../public/widget.js"), "utf8");
+  const start = src.indexOf("function normalizePapers");
+  const end = src.indexOf("function renderPapers", start);
+  assert.ok(start > 0 && end > start, "normalizePapers/renderPapers not found");
+  const normalizeBody = src.slice(start, end);
+  assert.doesNotMatch(normalizeBody, /\.slice\(0,\s*6\)/, "normalizePapers must not truncate broad listings to the first six");
+  assert.match(normalizeBody, /\.slice\(0,\s*60\)/);
+  assert.match(src, /Show more papers/, "renderPapers must keep the incremental reveal");
+});
+
 test("database path falls back to the catalogue when no DATABASE_URL is configured", async () => {
   const saved = process.env.DATABASE_URL;
   delete process.env.DATABASE_URL;

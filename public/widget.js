@@ -579,11 +579,14 @@
 
   function normalizePapers(raw) {
     if (!Array.isArray(raw)) return [];
+    // Keep every paper the API returned (backend caps broad listings at 60);
+    // renderPapers reveals them six at a time behind "Show more papers".
+    // Slicing to 6 here would silently hide the rest of a broad listing.
     return raw
       .filter(function (p) {
-        return p && (p.downloadUrl || p.sourceUrl) && (p.subjectName || p.title);
+        return p && (p.assetPdfUrl || p.downloadUrl || p.sourceUrl) && (p.subjectName || p.title);
       })
-      .slice(0, 6);
+      .slice(0, 60);
   }
 
   function renderPapers(bubble, papers) {
