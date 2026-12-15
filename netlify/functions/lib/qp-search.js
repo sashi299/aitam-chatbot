@@ -394,7 +394,7 @@ async function hydratePapersWithSignedUrls(rows, matchType = "exact", requestedB
      where document_id = any($1::bigint[])
      order by document_id asc, page_number asc`,
     [docIds],
-    { queryTimeoutMs: 8000 }
+    { queryTimeoutMs: 5000 }
   );
 
   const pagesByDoc = new Map();
@@ -627,7 +627,7 @@ async function searchQuestionPapers(rawFilters = {}, limit = 8) {
       order by rank desc, d.academic_year desc, d.id desc
       limit $${params.length}
     `;
-    const res = await query(sql, params, { queryTimeoutMs: 8000 });
+    const res = await query(sql, params, { queryTimeoutMs: 5000 });
     return res.rows;
   };
 
@@ -898,7 +898,19 @@ async function buildExamContext(text = "", prevText = "") {
   const filters = extractQpFilters(text, prevText);
   if (isQP && hasDatabase()) {
     try {
-      const qp = await searchQuestionPapers(filters, filters.subject || filters.subjectCode ? 20 : 60);
+      // One overall deadline for the whole DB attempt (search + alternative
+      // retry + page hydration can otherwise stack three 5s query timeouts
+      // on a cold/slow DB and push the response past the platform edge
+      // window — observed live as client fetch failures at ~19-26s on
+      // broad listings that answer in <1s when warm). On deadline expiry
+      // we fall through to the static catalogue below, which is a complete
+      // verified mirror of the same papers.
+      const dbAttempt = searchQuestionPapers(filters, filters.subject || filters.subjectCode ? 20 : 60);
+      dbAttempt.catch(() => {});
+      const qp = await Promise.race([
+        dbAttempt,
+        new Promise((_, rej) => setTimeout(() => rej(new Error("qp db deadline")), 9000)),
+      ]);
       const papers = qp.papers || [];
       if (papers.length) {
         return {
@@ -1069,7 +1081,12 @@ async function buildSubjectCodeContext(text = "", prevText = "") {
   let papers = [];
   if (hasDatabase()) {
     try {
-      const r = await searchQuestionPapers(searchFilters, 20);
+      const dbAttempt = searchQuestionPapers(searchFilters, 20);
+      dbAttempt.catch(() => {});
+      const r = await Promise.race([
+        dbAttempt,
+        new Promise((_, rej) => setTimeout(() => rej(new Error("qp db deadline")), 9000)),
+      ]);
       papers = (r && r.papers) || [];
     } catch (_) {}
   }
