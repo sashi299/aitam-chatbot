@@ -1,0 +1,387 @@
+[
+  {
+    "q": "CSE 3-1 papers",
+    "ms": 1620,
+    "status": 200,
+    "mode": "papers-direct",
+    "papers": 43,
+    "claimed": 43,
+    "scopes": {
+      "exact": 14,
+      "multi": 7,
+      "common": 22
+    },
+    "dup": 0,
+    "offGithub": 0,
+    "noOfficial": 0,
+    "ok": true
+  },
+  {
+    "q": "CSD 2-1 papers",
+    "ms": 519,
+    "status": 200,
+    "mode": "papers-direct",
+    "papers": 3,
+    "claimed": 3,
+    "scopes": {
+      "common": 3
+    },
+    "dup": 0,
+    "offGithub": 0,
+    "noOfficial": 0,
+    "ok": true
+  },
+  {
+    "q": "CSM 4-1 papers",
+    "ms": 341,
+    "status": 200,
+    "mode": "papers-direct",
+    "papers": 46,
+    "claimed": 46,
+    "scopes": {
+      "exact": 10,
+      "common": 36
+    },
+    "dup": 0,
+    "offGithub": 0,
+    "noOfficial": 0,
+    "ok": true
+  },
+  {
+    "q": "CSC 3-2 papers",
+    "ms": 722,
+    "status": 200,
+    "mode": "papers-direct",
+    "papers": 16,
+    "claimed": 16,
+    "scopes": {
+      "exact": 1,
+      "common": 15
+    },
+    "dup": 0,
+    "offGithub": 0,
+    "noOfficial": 0,
+    "ok": true
+  },
+  {
+    "q": "ECE 2-2 papers",
+    "ms": 561,
+    "status": 200,
+    "mode": "papers-direct",
+    "papers": 52,
+    "claimed": 52,
+    "scopes": {
+      "exact": 31,
+      "multi": 3,
+      "common": 18
+    },
+    "dup": 0,
+    "offGithub": 0,
+    "noOfficial": 0,
+    "ok": true
+  },
+  {
+    "q": "EEE 3-2 papers",
+    "ms": 631,
+    "status": 200,
+    "mode": "papers-direct",
+    "papers": 44,
+    "claimed": 44,
+    "scopes": {
+      "exact": 28,
+      "multi": 1,
+      "common": 15
+    },
+    "dup": 0,
+    "offGithub": 0,
+    "noOfficial": 0,
+    "ok": true
+  },
+  {
+    "q": "IT 1-2 papers",
+    "ms": 711,
+    "status": 200,
+    "mode": "papers-direct",
+    "papers": 38,
+    "claimed": 38,
+    "scopes": {
+      "multi": 15,
+      "common": 23
+    },
+    "dup": 0,
+    "offGithub": 0,
+    "noOfficial": 0,
+    "ok": true
+  },
+  {
+    "q": "MECH 3-1 papers",
+    "ms": 536,
+    "status": 200,
+    "mode": "papers-direct",
+    "papers": 45,
+    "claimed": 45,
+    "scopes": {
+      "exact": 21,
+      "multi": 2,
+      "common": 22
+    },
+    "dup": 0,
+    "offGithub": 0,
+    "noOfficial": 0,
+    "ok": true
+  },
+  {
+    "q": "CIVIL 2-1 papers",
+    "ms": 562,
+    "status": 200,
+    "mode": "papers-direct",
+    "papers": 33,
+    "claimed": 33,
+    "scopes": {
+      "exact": 23,
+      "multi": 7,
+      "common": 3
+    },
+    "dup": 0,
+    "offGithub": 0,
+    "noOfficial": 0,
+    "ok": true
+  },
+  {
+    "q": "MECH 4-2 papers",
+    "ms": 223,
+    "status": 200,
+    "mode": "papers-direct",
+    "papers": 1,
+    "claimed": 1,
+    "scopes": {
+      "exact": 1
+    },
+    "dup": 0,
+    "offGithub": 0,
+    "noOfficial": 0,
+    "ok": true
+  },
+  {
+    "q": "MBA 1-2 papers",
+    "ms": 224,
+    "status": 200,
+    "mode": "papers-direct",
+    "papers": 11,
+    "claimed": 11,
+    "scopes": {
+      "exact": 11
+    },
+    "dup": 0,
+    "offGithub": 0,
+    "noOfficial": 0,
+    "ok": true
+  },
+  {
+    "q": "MCA 2-1 papers",
+    "ms": 554,
+    "status": 200,
+    "mode": "papers-direct",
+    "papers": 23,
+    "claimed": 23,
+    "scopes": {
+      "exact": 23
+    },
+    "dup": 0,
+    "offGithub": 0,
+    "noOfficial": 0,
+    "ok": true
+  },
+  {
+    "q": "MCA 1-2 papers",
+    "ms": 423,
+    "status": 200,
+    "mode": "papers-direct",
+    "papers": 10,
+    "claimed": 10,
+    "scopes": {
+      "exact": 10
+    },
+    "dup": 0,
+    "offGithub": 0,
+    "noOfficial": 0,
+    "ok": true
+  },
+  {
+    "q": "BBA 3-1 papers",
+    "ms": 401,
+    "status": 200,
+    "mode": "papers-direct",
+    "papers": 9,
+    "claimed": 9,
+    "scopes": {
+      "exact": 9
+    },
+    "dup": 0,
+    "offGithub": 0,
+    "noOfficial": 0,
+    "ok": true
+  },
+  {
+    "q": "BBA 1-1 papers",
+    "ms": 1512,
+    "status": 200,
+    "mode": "papers-direct",
+    "papers": 4,
+    "claimed": 4,
+    "scopes": {
+      "exact": 4
+    },
+    "dup": 0,
+    "offGithub": 0,
+    "noOfficial": 0,
+    "ok": true
+  },
+  {
+    "q": "BCA 2-2 papers",
+    "ms": 460,
+    "status": 200,
+    "mode": "papers-direct",
+    "papers": 11,
+    "claimed": 11,
+    "scopes": {
+      "exact": 11
+    },
+    "dup": 0,
+    "offGithub": 0,
+    "noOfficial": 0,
+    "ok": true
+  },
+  {
+    "q": "BCA 1-2 papers",
+    "ms": 238,
+    "status": 200,
+    "mode": "papers-direct",
+    "papers": 6,
+    "claimed": 6,
+    "scopes": {
+      "exact": 6
+    },
+    "dup": 0,
+    "offGithub": 0,
+    "noOfficial": 0,
+    "ok": true
+  },
+  {
+    "q": "M.Tech 1-1 papers",
+    "ms": 415,
+    "status": 200,
+    "mode": "papers-direct",
+    "papers": 10,
+    "claimed": 10,
+    "scopes": {
+      "exact": 9,
+      "common": 1
+    },
+    "dup": 0,
+    "offGithub": 0,
+    "noOfficial": 0,
+    "ok": true
+  },
+  {
+    "q": "MBA papers",
+    "ms": 311,
+    "status": 200,
+    "mode": "papers-direct",
+    "papers": 56,
+    "claimed": 56,
+    "scopes": {
+      "exact": 56
+    },
+    "dup": 0,
+    "offGithub": 0,
+    "noOfficial": 0,
+    "ok": true
+  },
+  {
+    "q": "MCA papers",
+    "ms": 327,
+    "status": 200,
+    "mode": "papers-direct",
+    "papers": 23,
+    "claimed": 23,
+    "scopes": {
+      "exact": 23
+    },
+    "dup": 0,
+    "offGithub": 0,
+    "noOfficial": 0,
+    "ok": true
+  },
+  {
+    "q": "ECE signals papers",
+    "ms": 333,
+    "status": 200,
+    "mode": "papers-direct",
+    "papers": 12,
+    "claimed": 12,
+    "scopes": {
+      "exact": 12
+    },
+    "dup": 0,
+    "offGithub": 0,
+    "noOfficial": 0,
+    "ok": true
+  },
+  {
+    "q": "MECH thermodynamics papers",
+    "ms": 400,
+    "status": 200,
+    "mode": "papers-direct",
+    "papers": 5,
+    "claimed": 5,
+    "scopes": {
+      "exact": 5
+    },
+    "dup": 0,
+    "offGithub": 0,
+    "noOfficial": 0,
+    "ok": true
+  },
+  {
+    "q": "MBA marketing papers",
+    "ms": 253,
+    "status": 200,
+    "mode": "papers-direct",
+    "papers": 6,
+    "claimed": 6,
+    "scopes": {
+      "exact": 6
+    },
+    "dup": 0,
+    "offGithub": 0,
+    "noOfficial": 0,
+    "ok": true
+  },
+  {
+    "q": "MBA 1-2 AR25 syllabus",
+    "ms": 7052,
+    "status": 200,
+    "mode": "syllabus-direct",
+    "papers": 0,
+    "claimed": null,
+    "scopes": {},
+    "dup": 0,
+    "offGithub": 0,
+    "noOfficial": 0,
+    "ok": true
+  },
+  {
+    "q": "MCA 1-1 AR24 syllabus",
+    "ms": 324,
+    "status": 200,
+    "mode": "syllabus-direct",
+    "papers": 0,
+    "claimed": null,
+    "scopes": {},
+    "dup": 0,
+    "offGithub": 0,
+    "noOfficial": 0,
+    "ok": true
+  }
+]
