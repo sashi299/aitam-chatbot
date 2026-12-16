@@ -157,7 +157,12 @@ async function main() {
     const q = `${c.b} ${c.ys} ${c.reg} syllabus`;
     const r = await _handleSyllabusIntent(q, "");
     const pass = Boolean(
-      r && (r.clarify || (r.extraContext && /course struct/i.test(r.extraContext))),
+      r &&
+        (r.clarify ||
+          r.directReply ||
+          (r.extraContext &&
+            (/course struct|program struct/i.test(r.extraContext) ||
+              /\b\d{2}[A-Z]{2,4}\d{3,4}\b/.test(r.extraContext)))),
     );
     record(
       "syllabus",

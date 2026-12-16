@@ -249,6 +249,14 @@ function extractQpFilters(text = "", prevText = "") {
       }
     }
   }
+  // Non-B.Tech programmes ARE the branch dimension in the archive: MBA/MCA/
+  // BBA/BCA/M.Tech papers carry branch=<programme> in the catalogue/DB, so a
+  // broad "MBA 1-2 papers" ask must list papers instead of stopping at the
+  // branch clarification (which only makes sense for B.Tech, where CSE/ECE/
+  // ... still needs naming). An explicitly named branch always wins.
+  if (!filters.branch && filters.programme && filters.programme !== "B.Tech") {
+    filters.branch = filters.programme;
+  }
 
   const regMatch = combined.match(/\bAR\s*[-_]?\s*(\d{2})\b/i);
   if (regMatch) filters.regulation = `AR${regMatch[1]}`;
@@ -1007,6 +1015,10 @@ function buildQpClarification(text = "", prevText = "", examCtx = null) {
   const f = (examCtx && examCtx.filters) || extractQpFilters(text, prevText);
   if (!f || f.subject || f.subjectCode) return null;
   if (f.branch) return null;
+  // A named non-B.Tech programme (MBA/MCA/BBA/BCA/M.Tech) already fixes the
+  // archive dimension — extractQpFilters mirrors it into branch, and this
+  // guard covers filter objects built by other paths.
+  if (f.programme && f.programme !== "B.Tech") return null;
   // An explicit "all branches/years" ask ("all 2-1 papers") is a listing,
   // not a clarification: the student has already answered the branch
   // question by asking for everything.

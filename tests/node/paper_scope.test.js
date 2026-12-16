@@ -7,6 +7,7 @@ const {
   searchQuestionPapers,
   isQuestionPaperQuery,
   buildQpClarification,
+  buildQpClarificationIfNeeded,
 } = require("../../netlify/functions/lib/qp-search");
 const { searchStaticPapers } = require("../../netlify/functions/lib/static-catalogue");
 const T = require("../../netlify/functions/lib/text");
@@ -118,6 +119,45 @@ test("'old questions' phrasing is a paper ask with no bogus subject, and slot-on
 
   // Explicit "all" is a listing request, not a clarification.
   assert.equal(buildQpClarification("all 2-1 papers", "", null), null);
+});
+
+test("non-B.Tech programmes are their own archive dimension: broad asks list papers, never clarify the branch", async () => {
+  // Live failure: "MBA 1-2 papers" / "MCA papers" stopped at "Which branch are
+  // you studying?" for every non-B.Tech group. MBA/MCA/BBA/BCA/M.Tech papers
+  // carry branch=<programme> in the catalogue, so the programme must fill
+  // the branch filter when no B.Tech branch was named.
+  const cases = [
+    ["MBA 1-2 papers", "MBA", "I", "II"],
+    ["MCA 1-2 papers", "MCA", "I", "II"],
+    ["BBA 1-1 papers", "BBA", "I", "I"],
+    ["BCA 1-2 papers", "BCA", "I", "II"],
+    ["M.Tech 1-1 papers", "M.Tech", "I", "I"],
+    ["MBA papers", "MBA", "", ""],
+  ];
+  for (const [q, prog, yr, sem] of cases) {
+    const f = extractQpFilters(q, "");
+    assert.equal(f.programme, prog, `${q}: programme`);
+    assert.equal(f.branch, prog, `${q}: programme must mirror into branch`);
+    assert.equal(f.studentYear, yr, `${q}: studentYear`);
+    assert.equal(f.semester, sem, `${q}: semester`);
+    assert.equal(f.subject, "", `${q}: programme word must not become a subject`);
+    assert.equal(buildQpClarificationIfNeeded(q, ""), null, `${q}: must not stop at branch clarification`);
+    const r = await searchQuestionPapers(f, 60);
+    assert.ok((r.papers || []).length > 0, `${q}: verified papers must be returned`);
+    assert.ok(
+      r.papers.every((p) => String(p.programme || "").toUpperCase() === prog.toUpperCase()),
+      `${q}: every returned paper must belong to ${prog}`,
+    );
+    assert.ok(
+      r.papers.every((p) => p.scope === "exact" || p.scope === "common"),
+      `${q}: programme papers must never be labelled with another dimension`,
+    );
+  }
+  // B.Tech and bare slot asks still need a branch: clarification stays.
+  assert.ok(buildQpClarificationIfNeeded("B.Tech 2-1 papers", ""), "B.Tech without a branch must still clarify");
+  assert.ok(buildQpClarificationIfNeeded("2-1 papers", ""), "bare slot ask must still clarify");
+  // An explicitly named B.Tech branch is never overridden by a programme word.
+  assert.equal(extractQpFilters("CSE 3-2 papers", "").branch, "CSE");
 });
 
 test("scope ordering puts exact before shared before common", () => {
@@ -381,6 +421,25 @@ test("chat handler answers English all-years syllabus asks with the deterministi
       if (v !== undefined) process.env[k] = v;
     }
   }
+});
+
+test("MBA syllabus lists real 4-digit-code subjects; MCA falls back honestly to its regulations document", async () => {
+  const { _handleSyllabusIntent } = require("../../netlify/functions/chat");
+  // MBA AR25 structure tables use glued/reversed headings and 4-digit codes
+  // (25MBA1009): the deterministic list must come from the official document.
+  const mba = await _handleSyllabusIntent("MBA 1-2 AR25 syllabus", "");
+  assert.ok(mba && mba.directReply, "MBA syllabus must produce a deterministic subject list");
+  assert.match(mba.directReply, /Financial Management \(25MBA1009\)/);
+  assert.match(mba.directReply, /Marketing Management \(25MBA1011\)/);
+  assert.ok(!/Lectures/.test(mba.directReply), "table legend text must not leak into subject names");
+  assert.ok(mba.sources.some((s) => /AR-25_MBA\.pdf/.test(s.url)), "MBA list must cite the AR25 MBA document");
+  // MCA detailed tables are not indexed yet: never parse notification/
+  // timetable chunks as subjects — point at the official regulations doc.
+  const mca = await _handleSyllabusIntent("MCA 1-1 AR24 syllabus", "");
+  assert.ok(mca && mca.directReply, "MCA syllabus must answer honestly instead of clarifying the branch");
+  assert.match(mca.directReply, /not indexed/i);
+  assert.ok(mca.sources.length && mca.sources.every((s) => !/timetable|notification/i.test(`${s.title} ${s.url}`)), "MCA fallback must not cite timetables/notifications");
+  assert.ok(mca.sources.some((s) => /MCA/i.test(`${s.title} ${s.url}`)), "MCA fallback must cite an MCA document");
 });
 
 test("widget keeps the full API listing so Show-more can reveal beyond the first six", () => {

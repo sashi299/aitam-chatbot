@@ -417,7 +417,7 @@ function syllabusValue(parts) {
 function parseCourseRows(segment) {
   const text = String(segment || "").replace(/\s+/g, " ");
   const rows = [];
-  const re = /\b\d{2}[A-Z]{2,4}\d{3}[A-Z]?\b/g;
+  const re = /\b\d{2}[A-Z]{2,4}\d{3,4}[A-Z]?\b/g;
   const matches = [...text.matchAll(re)];
   for (let i = 0; i < matches.length; i++) {
     const code = matches[i][0].toUpperCase();
@@ -425,10 +425,12 @@ function parseCourseRows(segment) {
     const end = i + 1 < matches.length ? matches[i + 1].index : text.length;
     let raw = text.slice(start, end);
     // Cut at the next category token or Total row that precedes the next code.
-    const catCut = raw.search(/\s(?:BH|BS|ES|PC|HS|MC|IP|SC|PCC|ESC|HMC)\s+\d{2}[A-Z]{2,4}\d{3}/i);
+    const catCut = raw.search(/\s(?:BH|BS|ES|PC|HS|MC|IP|SC|PCC|ESC|HMC)\s+\d{2}[A-Z]{2,4}\d{3,4}/i);
     if (catCut > 0) raw = raw.slice(0, catCut);
     const totalCut = raw.search(/\bTotal\b/i);
     if (totalCut > 0) raw = raw.slice(0, totalCut);
+    const legendCut = raw.search(/\bL\s*[-–]\s*Lectures?\b/i);
+    if (legendCut > 0) raw = raw.slice(0, legendCut);
     // Strip trailing L-T-P-C numbers, stray digits, and the next row's
     // category token (BH/ES/PC...) that precedes the next course code.
     let toks = raw.trim().split(/\s+/).filter(Boolean);
@@ -458,8 +460,23 @@ function buildSyllabusDirectReply(scoredChunks, filters, allYears) {
   const wantedSems = allYears || !semNumWanted ? ["I", "II"] : [roman[semNumWanted]];
   const groups = new Map(); // heading -> rows
   for (const { text } of scoredChunks || []) {
-    const headingRe = /\b(I|II|III|IV)\s+Year\s+(?:I|II)\s+Semester\b/g;
-    const heads = [...String(text).matchAll(headingRe)];
+    const raw = String(text);
+    // Heading styles in the indexed PDFs: spaced B.Tech headings, glued OCR
+    // headings ("IYEARIISEMESTER"), reversed structure headings
+    // ("SEMESTER-I") and standalone semester headings in programme
+    // documents (MBA/MCA structure tables carry no year heading).
+    let heads = [...raw.matchAll(/\b(I|II|III|IV)\s+Year\s+(I|II)\s+Semester\b/g)].map((m) => ({ index: m.index, y: m[1], s: m[2] }));
+    if (!heads.length) {
+      heads = [...raw.matchAll(/(I|II|III|IV)YEAR(I|II|III|IV)SEMESTER/g)].map((m) => ({ index: m.index, y: m[1], s: m[2] }));
+    }
+    if (!heads.length) {
+      const semYear = { I: "I", II: "I", III: "II", IV: "II" };
+      heads = [...raw.matchAll(/SEMESTER\s*[-–]?\s*(III|IV|II|I)\b/g)].map((m) => ({ index: m.index, y: semYear[m[1]] || "I", s: m[1] }));
+      if (!heads.length) {
+        heads = [...raw.matchAll(/\b(III|IV|II|I)\s+SEMESTER\b/g)].map((m) => ({ index: m.index, y: semYear[m[1]] || "I", s: m[1] }));
+      }
+    }
+    heads.sort((a, b) => a.index - b.index);
     if (!heads.length) {
       const rows = parseCourseRows(text);
       if (rows.length && !allYears) {
@@ -470,10 +487,9 @@ function buildSyllabusDirectReply(scoredChunks, filters, allYears) {
       continue;
     }
     for (let i = 0; i < heads.length; i++) {
-      const y = heads[i][1];
-      const segText = text.slice(heads[i].index, i + 1 < heads.length ? heads[i + 1].index : undefined);
-      const semMatch = segText.match(/\b(I|II|III|IV)\s+Year\s+(I|II)\s+Semester\b/);
-      const s = semMatch ? semMatch[2] : "I";
+      const y = heads[i].y;
+      const segText = String(text).slice(heads[i].index, i + 1 < heads.length ? heads[i + 1].index : undefined);
+      const s = heads[i].s;
       if (!wantedYears.includes(y) || !wantedSems.includes(s)) continue;
       const key = `${y} Year ${s} Semester`;
       const rows = parseCourseRows(segText);
@@ -796,7 +812,10 @@ async function handleSyllabusIntent(text, prevText) {
       ? new RegExp(`(${yearNum}(?:st|nd|rd|th)?\\s*(?:b\\.?\\s*tech|year)|${filters.studentYear}\\s*(?:b\\.?\\s*tech|year))`, "i")
       : null;
     const semRe = semNum
-      ? new RegExp(`(${semNum}(?:st|nd|rd|th)?\\s*sem|${filters.semester}\\s*sem)`, "i")
+      ? new RegExp(
+          `(${semNum}(?:st|nd|rd|th)?\\s*sem|${filters.semester}\\s*sem|sem(?:ester)?\\s*[-–]?\\s*${filters.semester}\\b|${semNum === "1" ? "first" : "second"}\\s+sem)`,
+          "i",
+        )
       : null;
     const docs = await KB.loadDocs();
     const scored = [];
@@ -805,11 +824,20 @@ async function handleSyllabusIntent(text, prevText) {
       const titleTokens = String(ch.title || "").toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
       if (!branchTitleTokens.some((t) => titleTokens.includes(t))) continue;
       if (regToken && !titleCompact.includes(regToken)) continue;
+      // Exam notifications/timetables are not syllabus documents: their
+      // subject-code lists must never be parsed as a course structure.
+      if (/notification|timetable|time\s*table/i.test(String(ch.title || ""))) continue;
       const text = String(ch.text || "").replace(/\s+/g, " ");
       if (text.length < 120) continue;
       let score = 0;
-      if (/course\s*structure/i.test(text)) score += 1;
-      if (/\b\d{2}[A-Z]{2,4}\d{3}[A-Z]?\b/.test(text)) score += 2;
+      if (/course\s*structure|program\s*structure/i.test(text)) score += 1;
+      const codeHits = text.match(/\b\d{2}[A-Z]{2,4}\d{3,4}[A-Z]?\b/g) || [];
+      if (codeHits.length) score += 2;
+      // A structure table lists many course codes with titles; subject-detail
+      // pages mention one code. Prefer the table so the deterministic
+      // subject list is built from verbatim course rows.
+      if (codeHits.length >= 5) score += 3;
+      if (/subject\s*code\s+title/i.test(text)) score += 2;
       const ym = yearRe ? text.match(yearRe) : null;
       const sm = semRe ? text.match(semRe) : null;
       if (ym) score += 3;
@@ -827,7 +855,7 @@ async function handleSyllabusIntent(text, prevText) {
         }
         if (anchor < 0 && all.length) anchor = all[0].index;
       }
-      if (anchor < 0) anchor = sm ? sm.index : text.search(/\b\d{2}[A-Z]{2,4}\d{3}[A-Z]?\b/);
+      if (anchor < 0) anchor = sm ? sm.index : text.search(/\b\d{2}[A-Z]{2,4}\d{3,4}[A-Z]?\b/);
       scored.push({ ch, text, score, anchor: Math.max(0, anchor) });
     }
     scored.sort((a, b) => b.score - a.score);
@@ -855,6 +883,40 @@ async function handleSyllabusIntent(text, prevText) {
         ) || "";
     } catch (_) {}
   } catch (_) {}
+  // Programme-dimension branches (MBA/MCA/BBA/BCA/M.Tech) whose detailed
+  // semester subject table is not indexed yet (e.g. MCA: only the AR26
+  // regulations document is indexed): answer honestly with the official
+  // syllabus/regulations document instead of grounding on timetable or
+  // notification chunks that generic search happens to return.
+  if (!directCtx && filters.programme && filters.programme !== "B.Tech") {
+    const scopeFb = [filters.branch, ysDigit, filters.regulation].filter(Boolean).join(" ");
+    const branchTok = String(filters.branch || "").toLowerCase();
+    const pool = [
+      ...docSources,
+      ...cards.map((r) => cardOf(r)).filter((c) => c.title && c.url),
+    ];
+    const docHit = pool.find((s) => {
+      const hay = `${s.title || ""} ${s.url || ""}`.toLowerCase();
+      return (
+        hay.includes(branchTok) &&
+        /syllabus|regulation|autonomous/i.test(hay) &&
+        !/timetable|time\s*table|notification/i.test(hay)
+      );
+    });
+    if (docHit) {
+      return {
+        extraContext:
+          `SYLLABUS LOOKUP (${scopeFb}): the detailed semester subject table for this programme is not indexed in the chatbot knowledge base yet. ` +
+          `The official syllabus/regulations document is: ${docHit.title} (${docHit.url}). ` +
+          "Say exactly that, share the link, and do not list subjects from memory or from timetables/notifications.",
+        sources: [{ title: docHit.title, url: docHit.url }],
+        directReply:
+          `The detailed ${scopeFb} subject list is in the official syllabus document below (${docHit.title}). ` +
+          "It is not indexed in the chatbot yet, so I cannot list the subjects reliably here — please open the document for the complete semester-wise list.",
+      };
+    }
+    return null;
+  }
   const ctx = [directCtx, docCtx, cardCtx].filter(Boolean).join("\n");
   if (!ctx) return null;
   // Sources shown in the UI: prefer the branch/regulation syllabus docs
