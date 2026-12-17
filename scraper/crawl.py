@@ -548,6 +548,10 @@ def fetch_html(url: str, force: bool = False, js: bool = False, offline: bool = 
         if r.status_code in (404, 410):
             return {"url": url, "status": r.status_code, "error": f"HTTP {r.status_code}", "failed": True}
         if r.status_code >= 400:
+            # Detect Cloudflare/verification challenge pages ("One moment, please...").
+            content = decode_html(r.content, r)
+            if re.search(r"one moment|please wait while your request", content, re.I):
+                return {"url": url, "status": r.status_code, "error": "Cloudflare verification page detected — blocked from indexing", "failed": True}
             return {"url": url, "status": r.status_code, "error": f"HTTP {r.status_code}", "failed": True}
         final = canonical(r.url) or url
         ctype = (r.headers.get("content-type") or "").lower()

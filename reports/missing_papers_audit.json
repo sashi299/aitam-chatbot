@@ -1,0 +1,1365 @@
+{
+ "missing": [
+  {
+   "id": "qp_cbff63f1323aae17",
+   "archive": "qp_67936fbb77fe5.zip",
+   "member": "4-1 B.Tech Oct-2024/Gally.pdf",
+   "pages": [
+    1,
+    3
+   ],
+   "code": "20MEI413",
+   "set": null,
+   "branch": "CSM",
+   "subject": "Gally",
+   "examDate": "2024-10-28",
+   "year": "IV",
+   "sem": "I",
+   "reg": "unknown"
+  },
+  {
+   "id": "qp_e62646829b881402",
+   "archive": "qp_6794a62781e7b.zip",
+   "member": "I B.Tech  I Semester/1-1 & 1-2 (AR18-16-13) Suppl Oct-21/01-11-2021.pdf",
+   "pages": [
+    4,
+    5
+   ],
+   "code": "13BS1005",
+   "set": "1",
+   "branch": "ALL",
+   "subject": "ENGINEERING CHEMISTRY",
+   "examDate": "October 2021",
+   "year": "I",
+   "sem": "II",
+   "reg": "AR13"
+  },
+  {
+   "id": "qp_65099816eadc4376",
+   "archive": "qp_6794a62781e7b.zip",
+   "member": "I B.Tech  I Semester/1-1 & 1-2 (AR18-16-13) Suppl Oct-21/05-11-2021.pdf",
+   "pages": [
+    13,
+    13
+   ],
+   "code": "16CS1002",
+   "set": "1",
+   "branch": "CSE/IT",
+   "subject": "DATA STRUCTURES",
+   "examDate": "November 2021",
+   "year": "I",
+   "sem": "II",
+   "reg": "AR16"
+  },
+  {
+   "id": "qp_5e4e0dc9e7b1db0d",
+   "archive": "qp_6794a62781e7b.zip",
+   "member": "I B.Tech  I Semester/1-1 & 1-2 (AR18-16-13) Suppl Oct-21/29-10-2021.pdf",
+   "pages": [
+    5,
+    6
+   ],
+   "code": "16BS1002",
+   "set": "1",
+   "branch": "ALL",
+   "subject": "ENGINEERING MATHEMATICS \u2013 II",
+   "examDate": "October 2021",
+   "year": "I",
+   "sem": "II",
+   "reg": "AR16"
+  },
+  {
+   "id": "qp_e6a274a8d42532d1",
+   "archive": "qp_6794a62781e7b.zip",
+   "member": "I B.Tech  I Semester/1-1 & 1-2 (AR18-16-13) Suppl Oct-21/30-10-2021.pdf",
+   "pages": [
+    5,
+    6
+   ],
+   "code": "13BS1004",
+   "set": "1",
+   "branch": "ALL",
+   "subject": "ENGINEERING PHYSICS",
+   "examDate": "October 2021",
+   "year": "I",
+   "sem": "II",
+   "reg": "AR13"
+  },
+  {
+   "id": "qp_e5e081f4f48dac08",
+   "archive": "qp_6794a62781e7b.zip",
+   "member": "I B.Tech  I Semester/1-1 B.Tech  Apr-2021/1-1 B.Tech (AR18-16-13) Suppl Exam TT Apr-2021.pdf",
+   "pages": [
+    1,
+    3
+   ],
+   "code": "18HST101",
+   "set": null,
+   "branch": "unknown",
+   "subject": "1-1 B.Tech (AR18-16-13) Suppl Exam TT Apr-2021",
+   "examDate": "2021-04-15",
+   "year": "I",
+   "sem": "I",
+   "reg": "unknown"
+  },
+  {
+   "id": "qp_c29e4c03df963504",
+   "archive": "qp_6794a62781e7b.zip",
+   "member": "I B.Tech  I Semester/1-1 B.Tech  Apr-2021/18-04-2021.pdf",
+   "pages": [
+    7,
+    8
+   ],
+   "code": "13BS1004",
+   "set": "1",
+   "branch": "CIVIL/MECH/CSE/IT",
+   "subject": "ENGINEERING PHYSICS",
+   "examDate": "April 2021",
+   "year": "I",
+   "sem": "I",
+   "reg": "AR13"
+  },
+  {
+   "id": "qp_bfda6ef172ec15f1",
+   "archive": "qp_6794a62781e7b.zip",
+   "member": "I B.Tech  I Semester/1-1 B.Tech  Apr-2021/20-04-2021.pdf",
+   "pages": [
+    9,
+    10
+   ],
+   "code": "16EE1003",
+   "set": "1",
+   "branch": "CSE/IT",
+   "subject": "ELECTRICAL & ELECTRONICS ENGINEERING",
+   "examDate": "April 2021",
+   "year": "I",
+   "sem": "I",
+   "reg": "AR16"
+  },
+  {
+   "id": "qp_2d1b70b700727566",
+   "archive": "qp_6794a62781e7b.zip",
+   "member": "I B.Tech  I Semester/1-1 B.Tech  Apr-2021/20-04-2021.pdf",
+   "pages": [
+    11,
+    12
+   ],
+   "code": "13BS1002",
+   "set": "1",
+   "branch": "CIVIL/MECH/CSE/IT",
+   "subject": "ENGINEERING MATHEMATICS-II",
+   "examDate": "April 2021",
+   "year": "I",
+   "sem": "I",
+   "reg": "AR13"
+  },
+  {
+   "id": "qp_06fb94d13e393f27",
+   "archive": "qp_6794a62781e7b.zip",
+   "member": "I B.Tech  I Semester/1-1 B.Tech (AR20) Aug-2021/1-1 B.Tech (AR20) End Time Table Aug-21.pdf",
+   "pages": [
+    1,
+    1
+   ],
+   "code": "20HST101",
+   "set": null,
+   "branch": "unknown",
+   "subject": "1-1 B.Tech (AR20) End Time Table Aug-21",
+   "examDate": "2021-08-03",
+   "year": "I",
+   "sem": "I",
+   "reg": "AR20"
+  },
+  {
+   "id": "qp_119f158188218cbb",
+   "archive": "qp_6794a62781e7b.zip",
+   "member": "I B.Tech  I Semester/1-1 B.Tech (AR20) Nov-2021/1-1 B.Tech (AR20) Suppl Time Table Nov-21(1).pdf",
+   "pages": [
+    1,
+    1
+   ],
+   "code": "20HST101",
+   "set": null,
+   "branch": "unknown",
+   "subject": "1-1 B.Tech (AR20) Suppl Time Table Nov-21(1)",
+   "examDate": "2021-11-17",
+   "year": "I",
+   "sem": "I",
+   "reg": "AR20"
+  },
+  {
+   "id": "qp_c92f554e3608d695",
+   "archive": "qp_6794a62781e7b.zip",
+   "member": "I B.Tech  I Semester/1-1 B.Tech Apr-2014/I-1 B.Tech (AR13) Supplementary Time Table.pdf",
+   "pages": [
+    1,
+    1
+   ],
+   "code": null,
+   "set": null,
+   "branch": "unknown",
+   "subject": "I-1 B.Tech (AR13) Supplementary Time Table",
+   "examDate": "2014-03-29",
+   "year": "I",
+   "sem": "I",
+   "reg": "AR13"
+  },
+  {
+   "id": "qp_d3dd79d2549c574a",
+   "archive": "qp_6794a62781e7b.zip",
+   "member": "I B.Tech  I Semester/1-1 B.Tech Apr-2022/1-1 B.Tech (AR20-18-16-13) Time Table Apr-2022.pdf",
+   "pages": [
+    1,
+    4
+   ],
+   "code": "20HST101",
+   "set": null,
+   "branch": "CSM",
+   "subject": "1-1 B.Tech (AR20-18-16-13) Time Table Apr-2022",
+   "examDate": "2022-04-11",
+   "year": "I",
+   "sem": "I",
+   "reg": "unknown"
+  },
+  {
+   "id": "qp_da8af2d3838a155c",
+   "archive": "qp_6794a62781e7b.zip",
+   "member": "I B.Tech  I Semester/1-1 B.Tech De-2015/I B.Tech (AR13) End Exam Time Table Dec-15.pdf",
+   "pages": [
+    1,
+    1
+   ],
+   "code": null,
+   "set": null,
+   "branch": "unknown",
+   "subject": "I B.Tech (AR13) End Exam Time Table Dec-15",
+   "examDate": "2015-12-07",
+   "year": "I",
+   "sem": "I",
+   "reg": "AR13"
+  },
+  {
+   "id": "qp_f8d1a76504a9a101",
+   "archive": "qp_6794a62781e7b.zip",
+   "member": "I B.Tech  I Semester/1-1 B.Tech Dec-2016/1-1 B.Tech (AR16) Dec-2016/1-1 B.Tech (AR16) End Exam Time Table Dec-16.pdf",
+   "pages": [
+    1,
+    1
+   ],
+   "code": null,
+   "set": null,
+   "branch": "unknown",
+   "subject": "1-1 B.Tech (AR16) End Exam Time Table Dec-16",
+   "examDate": "2016-12-13",
+   "year": "I",
+   "sem": "I",
+   "reg": "AR16"
+  },
+  {
+   "id": "qp_4c4005da579c0014",
+   "archive": "qp_6794a62781e7b.zip",
+   "member": "I B.Tech  I Semester/1-1 B.Tech Dec-2016/I-I B.Tech (AR13) Exam TT Nov-16.pdf",
+   "pages": [
+    1,
+    1
+   ],
+   "code": null,
+   "set": null,
+   "branch": "unknown",
+   "subject": "I-I B.Tech (AR13) Exam TT Nov-16",
+   "examDate": "2016-11-28",
+   "year": "I",
+   "sem": "I",
+   "reg": "AR13"
+  },
+  {
+   "id": "qp_bb25891516bdc802",
+   "archive": "qp_6794a62781e7b.zip",
+   "member": "I B.Tech  I Semester/1-1 B.Tech Dec-2017/1-1 B.Tech (AR16&AR13) End Exam TT Dec-17.pdf",
+   "pages": [
+    1,
+    2
+   ],
+   "code": null,
+   "set": null,
+   "branch": "unknown",
+   "subject": "1-1 B.Tech (AR16&AR13) End Exam TT Dec-17",
+   "examDate": "2017-12-18",
+   "year": "I",
+   "sem": "I",
+   "reg": "unknown"
+  },
+  {
+   "id": "qp_7db71b9adb76ed9f",
+   "archive": "qp_6794a62781e7b.zip",
+   "member": "I B.Tech  I Semester/1-1 B.Tech Dec-2019/1-1 B.Tech (AR18,AR16,AR13)  End Exam TT Nov-18 (2).pdf",
+   "pages": [
+    1,
+    3
+   ],
+   "code": "18HST101",
+   "set": null,
+   "branch": "unknown",
+   "subject": "1-1 B.Tech (AR18,AR16,AR13)  End Exam TT Nov-18 (2)",
+   "examDate": "2019-12-21",
+   "year": "I",
+   "sem": "I",
+   "reg": "unknown"
+  },
+  {
+   "id": "qp_ab6f45cdbab3e46e",
+   "archive": "qp_6794a62781e7b.zip",
+   "member": "I B.Tech  I Semester/1-1 B.Tech Dec-2019/31-12-2019.pdf",
+   "pages": [
+    1,
+    2
+   ],
+   "code": "16ME1001",
+   "set": "1",
+   "branch": "CIVIL/MECH/CSE/IT",
+   "subject": "ENGINEERING DRAWING",
+   "examDate": "December 2019",
+   "year": "I",
+   "sem": "I",
+   "reg": "AR16"
+  },
+  {
+   "id": "qp_859b089cff375f9a",
+   "archive": "qp_6794a62781e7b.zip",
+   "member": "I B.Tech  I Semester/1-1 B.Tech Feb-2014/I B.Tech (AR13) End Exam Time Table Feb-14.pdf",
+   "pages": [
+    1,
+    1
+   ],
+   "code": null,
+   "set": null,
+   "branch": "unknown",
+   "subject": "I B.Tech (AR13) End Exam Time Table Feb-14",
+   "examDate": "2014-01-10",
+   "year": "I",
+   "sem": "I",
+   "reg": "AR13"
+  },
+  {
+   "id": "qp_086d26fa1b18997c",
+   "archive": "qp_6794a62781e7b.zip",
+   "member": "I B.Tech  I Semester/1-1 B.Tech Feb-2015/1-1 B.Tech (AR13) End Exam Time Table Jan-15.pdf",
+   "pages": [
+    1,
+    1
+   ],
+   "code": null,
+   "set": null,
+   "branch": "unknown",
+   "subject": "1-1 B.Tech (AR13) End Exam Time Table Jan-15",
+   "examDate": "2015-02-02",
+   "year": "I",
+   "sem": "I",
+   "reg": "AR13"
+  },
+  {
+   "id": "qp_a2b5b9e3877df8d2",
+   "archive": "qp_6794a62781e7b.zip",
+   "member": "I B.Tech  I Semester/1-1 B.Tech Feb-2018/20-02-2018.pdf",
+   "pages": [
+    1,
+    2
+   ],
+   "code": "16CS1001",
+   "set": "1",
+   "branch": "CIVIL/MECH/CSE/IT",
+   "subject": "COMPUTER PROGRAMMING",
+   "examDate": "February 2018",
+   "year": "I",
+   "sem": "I",
+   "reg": "AR16"
+  },
+  {
+   "id": "qp_e8b9acdd03c6042c",
+   "archive": "qp_6794a62781e7b.zip",
+   "member": "I B.Tech  I Semester/1-1 B.Tech Feb-2018/I-1 B.Tech (AR16&AR13) Suppl Exam TT Feb-18.pdf",
+   "pages": [
+    1,
+    2
+   ],
+   "code": null,
+   "set": null,
+   "branch": "unknown",
+   "subject": "I-1 B.Tech (AR16&AR13) Suppl Exam TT Feb-18",
+   "examDate": "2018-02-16",
+   "year": "I",
+   "sem": "I",
+   "reg": "unknown"
+  },
+  {
+   "id": "qp_8c949c64670a4c51",
+   "archive": "qp_6794a62781e7b.zip",
+   "member": "I B.Tech  I Semester/1-1 B.Tech Feb-2020/I-I B.Tech (AR18-16-13) Suppl Exam TT Feb-2020.pdf",
+   "pages": [
+    1,
+    3
+   ],
+   "code": "18HST101",
+   "set": null,
+   "branch": "unknown",
+   "subject": "I-I B.Tech (AR18-16-13) Suppl Exam TT Feb-2020",
+   "examDate": "2020-02-01",
+   "year": "I",
+   "sem": "I",
+   "reg": "unknown"
+  },
+  {
+   "id": "qp_663ef6adefdd2c23",
+   "archive": "qp_6794a62781e7b.zip",
+   "member": "I B.Tech  I Semester/1-1 B.Tech Jan-2016/I-1 B.Tech (R13) Supple Exam Time Table Jan-16.pdf",
+   "pages": [
+    1,
+    1
+   ],
+   "code": null,
+   "set": null,
+   "branch": "unknown",
+   "subject": "I-1 B.Tech (R13) Supple Exam Time Table Jan-16",
+   "examDate": "2016-01-23",
+   "year": "I",
+   "sem": "I",
+   "reg": "AR13"
+  },
+  {
+   "id": "qp_26ae313e71dd30b6",
+   "archive": "qp_6794a62781e7b.zip",
+   "member": "I B.Tech  I Semester/1-1 B.Tech Jan-2019/1-1 B.Tech (AR18_16_13) Suppl TT Jan-2018.pdf",
+   "pages": [
+    1,
+    3
+   ],
+   "code": "18HST101",
+   "set": null,
+   "branch": "unknown",
+   "subject": "1-1 B.Tech (AR18 16 13) Suppl TT Jan-2018",
+   "examDate": "2019-01-05",
+   "year": "I",
+   "sem": "I",
+   "reg": "unknown"
+  },
+  {
+   "id": "qp_3ac5a642cbdb792d",
+   "archive": "qp_6794a62781e7b.zip",
+   "member": "I B.Tech  I Semester/1-1 B.Tech Jun-2022/I-I B.Tech (AR20-18-16-13) TT Jun-2022.pdf",
+   "pages": [
+    1,
+    4
+   ],
+   "code": "20HST101",
+   "set": null,
+   "branch": "CSM",
+   "subject": "I-I B.Tech (AR20-18-16-13) TT Jun-2022",
+   "examDate": "2022-06-28",
+   "year": "I",
+   "sem": "I",
+   "reg": "unknown"
+  },
+  {
+   "id": "qp_09a4c60fe26c010a",
+   "archive": "qp_6794a62781e7b.zip",
+   "member": "I B.Tech  I Semester/1-1 B.Tech Mar-2015/I-1 B.Tech (R13) Suppl Exam TT March-15.pdf",
+   "pages": [
+    1,
+    1
+   ],
+   "code": null,
+   "set": null,
+   "branch": "unknown",
+   "subject": "I-1 B.Tech (R13) Suppl Exam TT March-15",
+   "examDate": "2015-02-18",
+   "year": "I",
+   "sem": "I",
+   "reg": "AR13"
+  },
+  {
+   "id": "qp_190bd23dc6bbadec",
+   "archive": "qp_6794a62781e7b.zip",
+   "member": "I B.Tech  I Semester/1-1 B.Tech Mar-2017/1-1 B.Tech (AR16-AR13) Exam TT Mar-17.pdf",
+   "pages": [
+    1,
+    2
+   ],
+   "code": null,
+   "set": null,
+   "branch": "unknown",
+   "subject": "1-1 B.Tech (AR16-AR13) Exam TT Mar-17",
+   "examDate": "2017-03-14",
+   "year": "I",
+   "sem": "I",
+   "reg": "unknown"
+  },
+  {
+   "id": "qp_7d5f80f9b9231408",
+   "archive": "qp_6794a62781e7b.zip",
+   "member": "I B.Tech  I Semester/1-1 B.Tech Nov-2018/1-1 B.Tech Time Table Nov-2018.pdf",
+   "pages": [
+    1,
+    3
+   ],
+   "code": "18HST101",
+   "set": null,
+   "branch": "unknown",
+   "subject": "1-1 B.Tech Time Table Nov-2018",
+   "examDate": "2018-11-26",
+   "year": "I",
+   "sem": "I",
+   "reg": "unknown"
+  },
+  {
+   "id": "qp_cda667f8e1e497ae",
+   "archive": "qp_67a196b0cd44d.zip",
+   "member": "2-1 B.Tech Jan - 2025 S/25.01.2025.pdf",
+   "pages": [
+    18,
+    19
+   ],
+   "code": "16EC2011",
+   "set": "1",
+   "branch": "CSE/IT",
+   "subject": "DIGITAL LOGIC DESIGN",
+   "examDate": "January 2025",
+   "year": "II",
+   "sem": "I",
+   "reg": "AR16"
+  },
+  {
+   "id": "qp_f0e67fe549658b32",
+   "archive": "qp_6858eebd88867.zip",
+   "member": "2-3 MBA Nov-2024/2-3 MBA.pdf",
+   "pages": [
+    1,
+    2
+   ],
+   "code": "22MBA3001",
+   "set": "1",
+   "branch": "MBA",
+   "subject": "STRATEGIC MANAGEMENT AND BUSINESS ETHICS",
+   "examDate": "November 2024",
+   "year": "II",
+   "sem": "unknown",
+   "reg": "AR22"
+  },
+  {
+   "id": "qp_bd9bf4ae18ba5b71",
+   "archive": "qp_6858eebd88867.zip",
+   "member": "2-3 MBA Nov-2024/2-3 MBA.pdf",
+   "pages": [
+    3,
+    3
+   ],
+   "code": "22MBA3014",
+   "set": "1",
+   "branch": "MBA",
+   "subject": "ADVANCED DIGITAL MARKEITNG",
+   "examDate": "November 2024",
+   "year": "II",
+   "sem": "unknown",
+   "reg": "AR22"
+  },
+  {
+   "id": "qp_52e6c480722685d7",
+   "archive": "qp_6858eebd88867.zip",
+   "member": "2-3 MBA Nov-2024/2-3 MBA.pdf",
+   "pages": [
+    5,
+    5
+   ],
+   "code": "22MBA3005",
+   "set": "1",
+   "branch": "MBA",
+   "subject": "INVESTMENT ANALYSIS AND PORTFOLIO MANAGEMENT",
+   "examDate": "November 2024",
+   "year": "II",
+   "sem": "unknown",
+   "reg": "AR22"
+  },
+  {
+   "id": "qp_eb7bbe3aa4ccc227",
+   "archive": "qp_6858eebd88867.zip",
+   "member": "2-3 MBA Nov-2024/2-3 MBA.pdf",
+   "pages": [
+    6,
+    6
+   ],
+   "code": "22MBA3008",
+   "set": "1",
+   "branch": "MBA",
+   "subject": "INDUSTRIAL RELATIONS",
+   "examDate": "November 2024",
+   "year": "II",
+   "sem": "unknown",
+   "reg": "AR22"
+  },
+  {
+   "id": "qp_2ef21b3fb7668fd7",
+   "archive": "qp_6858eebd88867.zip",
+   "member": "2-3 MBA Nov-2024/2-3 MBA.pdf",
+   "pages": [
+    7,
+    7
+   ],
+   "code": "22MBA3011",
+   "set": "1",
+   "branch": "MBA",
+   "subject": "DATA ANALYSIS AND BUSINESS FORECASTING FOR MANAGERS",
+   "examDate": "November 2024",
+   "year": "II",
+   "sem": "unknown",
+   "reg": "AR22"
+  },
+  {
+   "id": "qp_f6c485597e4da3f7",
+   "archive": "qp_6858eebd88867.zip",
+   "member": "2-3 MBA Nov-2024/2-3 MBA.pdf",
+   "pages": [
+    8,
+    8
+   ],
+   "code": "22MBA3006",
+   "set": "1",
+   "branch": "MBA",
+   "subject": "MANAGING BANKS AND OTHER FINANCIAL INSTITUTIONS",
+   "examDate": "November 2024",
+   "year": "II",
+   "sem": "unknown",
+   "reg": "AR22"
+  },
+  {
+   "id": "qp_9a42d2d87e42894d",
+   "archive": "qp_6858eebd88867.zip",
+   "member": "2-3 MBA Nov-2024/2-3 MBA.pdf",
+   "pages": [
+    9,
+    10
+   ],
+   "code": "22MBA3010",
+   "set": "1",
+   "branch": "MBA",
+   "subject": "HUMAN RESOURCE METRICS & ANALYTICS",
+   "examDate": "November 2024",
+   "year": "II",
+   "sem": "unknown",
+   "reg": "AR22"
+  },
+  {
+   "id": "qp_3466e7892fa6b9dc",
+   "archive": "qp_6858eebd88867.zip",
+   "member": "2-3 MBA Nov-2024/2-3 MBA.pdf",
+   "pages": [
+    11,
+    12
+   ],
+   "code": "22MBA3012",
+   "set": "1",
+   "branch": "MBA",
+   "subject": "HUMAN RESOURCE ANALYTICS",
+   "examDate": "November 2024",
+   "year": "II",
+   "sem": "unknown",
+   "reg": "AR22"
+  },
+  {
+   "id": "qp_fec0848b5664d889",
+   "archive": "qp_6858eebd88867.zip",
+   "member": "2-3 MBA Nov-2024/2-3 MBA.pdf",
+   "pages": [
+    13,
+    13
+   ],
+   "code": "22MBA3020",
+   "set": "1",
+   "branch": "MBA",
+   "subject": "MANAGERIAL COMMUNICATION & SOFT SKILLS",
+   "examDate": "November 2024",
+   "year": "II",
+   "sem": "unknown",
+   "reg": "AR22"
+  },
+  {
+   "id": "qp_28a234256b8fc6b3",
+   "archive": "qp_6858ef455cd9d.zip",
+   "member": "1-1 M.Tech Feb-2025/1-1 M.Tech Grlly Feb-2025..pdf",
+   "pages": [
+    1,
+    2
+   ],
+   "code": null,
+   "set": null,
+   "branch": "CSE",
+   "subject": "1-1 M.Tech Grlly Feb-2025.",
+   "examDate": "Feb 2025",
+   "year": "I",
+   "sem": "I",
+   "reg": "unknown"
+  },
+  {
+   "id": "qp_f718b317b59e92ad",
+   "archive": "qp_6858ef993ba49.zip",
+   "member": "I MBA & MCA I Sem Feb-2025/03.02.2025.pdf",
+   "pages": [
+    1,
+    2
+   ],
+   "code": "22MBA1001",
+   "set": "1",
+   "branch": "MBA",
+   "subject": "MANAGEMENT THEORY AND ORGANIZATIONAL BEHAVIOR",
+   "examDate": "February 2025",
+   "year": "I",
+   "sem": "I",
+   "reg": "AR22"
+  },
+  {
+   "id": "qp_370a874f643ae8cb",
+   "archive": "qp_6858ef993ba49.zip",
+   "member": "I MBA & MCA I Sem Feb-2025/05.02.2025.pdf",
+   "pages": [
+    1,
+    2
+   ],
+   "code": "22MBA1002",
+   "set": "1",
+   "branch": "MBA",
+   "subject": "MANAGERIAL ECONOMICS",
+   "examDate": "February 2025",
+   "year": "I",
+   "sem": "I",
+   "reg": "AR22"
+  },
+  {
+   "id": "qp_7d427f7d0f75ad6c",
+   "archive": "qp_6858ef993ba49.zip",
+   "member": "I MBA & MCA I Sem Feb-2025/07.02.2025.pdf",
+   "pages": [
+    1,
+    2
+   ],
+   "code": "22MBA1003",
+   "set": "1",
+   "branch": "MBA",
+   "subject": "ACCOUNTING FOR MANAGERS",
+   "examDate": "February 2025",
+   "year": "I",
+   "sem": "I",
+   "reg": "AR22"
+  },
+  {
+   "id": "qp_90a7ec6edb5cdc1c",
+   "archive": "qp_68591cd3aa36e.zip",
+   "member": "I B Tech II Sem(R) June-2025/16.06.2025.pdf",
+   "pages": [
+    3,
+    4
+   ],
+   "code": "18BST102",
+   "set": "1",
+   "branch": "EEE/ECE",
+   "subject": "DIFFERENTIAL EQUATIONS AND TRANSFORM THEORY",
+   "examDate": "June 2025",
+   "year": "I",
+   "sem": "II",
+   "reg": "AR18"
+  },
+  {
+   "id": "qp_7ba09d094d7fc1a5",
+   "archive": "qp_68591cd3aa36e.zip",
+   "member": "I B Tech II Sem(R) June-2025/16.06.2025.pdf",
+   "pages": [
+    5,
+    6
+   ],
+   "code": "16BS1002",
+   "set": "1",
+   "branch": "unknown",
+   "subject": null,
+   "examDate": "June 2025",
+   "year": "I",
+   "sem": "II",
+   "reg": "AR16"
+  },
+  {
+   "id": "qp_729e5c85f41e36c5",
+   "archive": "qp_68591cd3aa36e.zip",
+   "member": "I B Tech II Sem(R) June-2025/18.06.2025.pdf",
+   "pages": [
+    9,
+    9
+   ],
+   "code": "16BS1004",
+   "set": "1",
+   "branch": "ECE/CSE/IT",
+   "subject": "ENGINEERING CHEMISTRY",
+   "examDate": "June 2025",
+   "year": "I",
+   "sem": "II",
+   "reg": "AR16"
+  },
+  {
+   "id": "qp_a91e060c70bd99e0",
+   "archive": "qp_68591e04398db.zip",
+   "member": "2-4 MBA April-2025/2-3 MBA.pdf",
+   "pages": [
+    15,
+    16
+   ],
+   "code": "22MBA4015",
+   "set": "1",
+   "branch": "MBA",
+   "subject": "SEARCH ENGINE MARKETING",
+   "examDate": "April 2025",
+   "year": "II",
+   "sem": "unknown",
+   "reg": "AR22"
+  },
+  {
+   "id": "qp_79e2ab6f80e4f02d",
+   "archive": "qp_68591e04398db.zip",
+   "member": "2-4 MBA April-2025/2-3 MBA.pdf",
+   "pages": [
+    19,
+    20
+   ],
+   "code": "22MBA4006",
+   "set": "1",
+   "branch": "MBA",
+   "subject": "FINANCIAL DERIVATIVES",
+   "examDate": "April 2025",
+   "year": "II",
+   "sem": "unknown",
+   "reg": "AR22"
+  },
+  {
+   "id": "qp_938de2defc34639c",
+   "archive": "qp_68591e04398db.zip",
+   "member": "2-4 MBA April-2025/2-3 MBA.pdf",
+   "pages": [
+    21,
+    21
+   ],
+   "code": "22MBA4009",
+   "set": "1",
+   "branch": "MBA",
+   "subject": "GLOBAL HUMAN RESOURCE MANAGEMENT",
+   "examDate": "April 2025",
+   "year": "II",
+   "sem": "unknown",
+   "reg": "AR22"
+  },
+  {
+   "id": "qp_f491d079668e2d2c",
+   "archive": "qp_689b16c44de3e.zip",
+   "member": "I B Tech II Sem(S) Aug-2025/07.08.2025.pdf",
+   "pages": [
+    9,
+    9
+   ],
+   "code": "16BS1004",
+   "set": "1",
+   "branch": "ECE/CSE/IT",
+   "subject": "Engineering Chemistry",
+   "examDate": "August 2025",
+   "year": "I",
+   "sem": "II",
+   "reg": "AR16"
+  },
+  {
+   "id": "qp_08216a4f75d47bf0",
+   "archive": "qp_689b16c44de3e.zip",
+   "member": "I B Tech II Sem(S) Aug-2025/07.08.2025.pdf",
+   "pages": [
+    10,
+    10
+   ],
+   "code": "16BS1003",
+   "set": "1",
+   "branch": "CIVIL/EEE/MECH",
+   "subject": "Engineering Physics",
+   "examDate": "August 2025",
+   "year": "I",
+   "sem": "II",
+   "reg": "AR16"
+  },
+  {
+   "id": "qp_8b0336375e51d2d4",
+   "archive": "qp_692405b20d8d2.zip",
+   "member": "2-1 B Tech Nov-2025 (R)/2-1 B.Tech Gally Nov-2025..pdf",
+   "pages": [
+    1,
+    3
+   ],
+   "code": "23BHT211",
+   "set": null,
+   "branch": "CSD",
+   "subject": "2-1 B.Tech Gally Nov-2025.",
+   "examDate": "2025-11-11",
+   "year": "II",
+   "sem": "I",
+   "reg": "unknown"
+  },
+  {
+   "id": "qp_88c64d56a636400b",
+   "archive": "qp_6924074ce7b33.zip",
+   "member": "4-1 B.Tech Nov-2025(R)/4-1 B.Tech Galey Nov-2025.pdf",
+   "pages": [
+    1,
+    2
+   ],
+   "code": "20MEI413",
+   "set": null,
+   "branch": "CSD",
+   "subject": "4-1 B.Tech Galey Nov-2025",
+   "examDate": "Nov 2025",
+   "year": "IV",
+   "sem": "I",
+   "reg": "unknown"
+  },
+  {
+   "id": "qp_0566f29cecbd7881",
+   "archive": "qp_698af1631443a.zip",
+   "member": "3-1 B.Tech Dec-2025/08.12.2025.pdf",
+   "pages": [
+    2,
+    2
+   ],
+   "code": "23CAT308",
+   "set": "1",
+   "branch": "CSM",
+   "subject": "Essentials of Web Technologies",
+   "examDate": "December 2025",
+   "year": "III",
+   "sem": "I",
+   "reg": "AR23"
+  },
+  {
+   "id": "qp_fde7012cc0d9e1be",
+   "archive": "qp_698af28127896.zip",
+   "member": "3 Sem MCA Dec-2025/III Sem MCA.pdf",
+   "pages": [
+    1,
+    1
+   ],
+   "code": "24MCA3001",
+   "set": "1",
+   "branch": "MCA",
+   "subject": "MACHINE LEARNING",
+   "examDate": "December 2025",
+   "year": "unknown",
+   "sem": "unknown",
+   "reg": "AR24"
+  },
+  {
+   "id": "qp_87c5c9e17d4b4c6a",
+   "archive": "qp_698af28127896.zip",
+   "member": "3 Sem MCA Dec-2025/III Sem MCA.pdf",
+   "pages": [
+    2,
+    2
+   ],
+   "code": "24MCA3002",
+   "set": "1",
+   "branch": "MCA",
+   "subject": "Cloud Computing",
+   "examDate": "December 2025",
+   "year": "unknown",
+   "sem": "unknown",
+   "reg": "AR24"
+  },
+  {
+   "id": "qp_99f8c81203f1eb14",
+   "archive": "qp_698af28127896.zip",
+   "member": "3 Sem MCA Dec-2025/III Sem MCA.pdf",
+   "pages": [
+    3,
+    3
+   ],
+   "code": "24MCA3003",
+   "set": "1",
+   "branch": "MCA",
+   "subject": "Web Technologies",
+   "examDate": "December 2025",
+   "year": "unknown",
+   "sem": "unknown",
+   "reg": "AR24"
+  },
+  {
+   "id": "qp_ef203bcb626070aa",
+   "archive": "qp_698af28127896.zip",
+   "member": "3 Sem MCA Dec-2025/III Sem MCA.pdf",
+   "pages": [
+    4,
+    4
+   ],
+   "code": "24MCA3004",
+   "set": "1",
+   "branch": "MCA",
+   "subject": "Cryptography and Network Security",
+   "examDate": "December 2025",
+   "year": "unknown",
+   "sem": "unknown",
+   "reg": "AR24"
+  },
+  {
+   "id": "qp_c70fb9092d2baa32",
+   "archive": "qp_698af28127896.zip",
+   "member": "3 Sem MCA Dec-2025/III Sem MCA.pdf",
+   "pages": [
+    5,
+    5
+   ],
+   "code": "24MCA3008",
+   "set": "1",
+   "branch": "MCA",
+   "subject": "Data Warehousing and Data Mining",
+   "examDate": "December 2025",
+   "year": "unknown",
+   "sem": "unknown",
+   "reg": "AR24"
+  },
+  {
+   "id": "qp_fe57da71ed1bc8a9",
+   "archive": "qp_69fd9bb9981ab.zip",
+   "member": "4 Sem MBA April-2026/ALL.pdf",
+   "pages": [
+    1,
+    2
+   ],
+   "code": "22MBA4001",
+   "set": "1",
+   "branch": "MBA",
+   "subject": "ENTREPRENEURIAL DEVELOPMENT",
+   "examDate": "April 2026",
+   "year": "unknown",
+   "sem": "unknown",
+   "reg": "AR22"
+  },
+  {
+   "id": "qp_5d239aeb31e309bf",
+   "archive": "qp_69fd9bb9981ab.zip",
+   "member": "4 Sem MBA April-2026/ALL.pdf",
+   "pages": [
+    3,
+    4
+   ],
+   "code": "22MBA4011",
+   "set": "1",
+   "branch": "MBA",
+   "subject": "DATA MINING AND MACHINE LEARNING",
+   "examDate": "April 2026",
+   "year": "unknown",
+   "sem": "unknown",
+   "reg": "AR22"
+  },
+  {
+   "id": "qp_840ee5d7138f63fd",
+   "archive": "qp_69fd9bb9981ab.zip",
+   "member": "4 Sem MBA April-2026/ALL.pdf",
+   "pages": [
+    5,
+    6
+   ],
+   "code": "22MBA4015",
+   "set": "1",
+   "branch": "MBA",
+   "subject": "SEARCH ENGINE MARKETING",
+   "examDate": "April 2026",
+   "year": "unknown",
+   "sem": "unknown",
+   "reg": "AR22"
+  },
+  {
+   "id": "qp_0a09e26381118302",
+   "archive": "qp_69fd9bb9981ab.zip",
+   "member": "4 Sem MBA April-2026/ALL.pdf",
+   "pages": [
+    7,
+    7
+   ],
+   "code": "22MBA4012",
+   "set": "1",
+   "branch": "MBA",
+   "subject": "BUSINESS INTELLEGENCE",
+   "examDate": "April 2026",
+   "year": "unknown",
+   "sem": "unknown",
+   "reg": "AR22"
+  },
+  {
+   "id": "qp_23c773a3606b3c20",
+   "archive": "qp_69fd9bb9981ab.zip",
+   "member": "4 Sem MBA April-2026/ALL.pdf",
+   "pages": [
+    8,
+    9
+   ],
+   "code": "22MBA4016",
+   "set": "1",
+   "branch": "MBA",
+   "subject": "SOCIAL MEDIA MARKETING",
+   "examDate": "April 2026",
+   "year": "unknown",
+   "sem": "unknown",
+   "reg": "AR22"
+  },
+  {
+   "id": "qp_2340ce81a291e450",
+   "archive": "qp_69fd9bb9981ab.zip",
+   "member": "4 Sem MBA April-2026/ALL.pdf",
+   "pages": [
+    10,
+    10
+   ],
+   "code": "22MBA4005",
+   "set": "1",
+   "branch": "MBA",
+   "subject": "INTERNATIONAL FINANCE",
+   "examDate": "April 2026",
+   "year": "II",
+   "sem": "unknown",
+   "reg": "AR22"
+  },
+  {
+   "id": "qp_9bec69669e4a596e",
+   "archive": "qp_69fd9bb9981ab.zip",
+   "member": "4 Sem MBA April-2026/ALL.pdf",
+   "pages": [
+    11,
+    12
+   ],
+   "code": "22MBA4008",
+   "set": "1",
+   "branch": "MBA",
+   "subject": "STRATEGIC HUMAN RESOURCE MANAGEMENT",
+   "examDate": "April 2026",
+   "year": "unknown",
+   "sem": "unknown",
+   "reg": "AR22"
+  },
+  {
+   "id": "qp_016e0000a1e41f0a",
+   "archive": "qp_69fd9bb9981ab.zip",
+   "member": "4 Sem MBA April-2026/ALL.pdf",
+   "pages": [
+    13,
+    14
+   ],
+   "code": "22MBA4015",
+   "set": "1",
+   "branch": "MBA",
+   "subject": "SEARCH ENGINE MARKETING",
+   "examDate": "April 2026",
+   "year": "unknown",
+   "sem": "unknown",
+   "reg": "AR22"
+  },
+  {
+   "id": "qp_bcd8b115293c3264",
+   "archive": "qp_69fd9bb9981ab.zip",
+   "member": "4 Sem MBA April-2026/ALL.pdf",
+   "pages": [
+    15,
+    15
+   ],
+   "code": "22MBA4006",
+   "set": "1",
+   "branch": "MBA",
+   "subject": "FINANCIAL DERIVATIVES",
+   "examDate": "April 2026",
+   "year": "unknown",
+   "sem": "unknown",
+   "reg": "AR22"
+  },
+  {
+   "id": "qp_f3d5aa9efcfe4aa9",
+   "archive": "qp_69fd9bb9981ab.zip",
+   "member": "4 Sem MBA April-2026/ALL.pdf",
+   "pages": [
+    16,
+    17
+   ],
+   "code": "22MBA4009",
+   "set": "1",
+   "branch": "MBA",
+   "subject": "GLOBAL HUMAN RESOURCE MANAGEMENT",
+   "examDate": "April 2026",
+   "year": "unknown",
+   "sem": "unknown",
+   "reg": "AR22"
+  },
+  {
+   "id": "qp_e98cb0b0e159f3ab",
+   "archive": "qp_69fd9c0626f5a.zip",
+   "member": "4 Sem MCA April-2026/All.pdf",
+   "pages": [
+    1,
+    1
+   ],
+   "code": "24MCA4003",
+   "set": "1",
+   "branch": "MCA",
+   "subject": "DEEP LEARNING",
+   "examDate": "April 2026",
+   "year": "unknown",
+   "sem": "unknown",
+   "reg": "AR24"
+  },
+  {
+   "id": "qp_d4e21f5ce04f19d8",
+   "archive": "qp_69fd9c0626f5a.zip",
+   "member": "4 Sem MCA April-2026/All.pdf",
+   "pages": [
+    2,
+    2
+   ],
+   "code": "24MCA4008",
+   "set": "1",
+   "branch": "MCA",
+   "subject": "SOFTWARE TESTING METHODOLOGIES",
+   "examDate": "April 2026",
+   "year": "unknown",
+   "sem": "unknown",
+   "reg": "AR24"
+  },
+  {
+   "id": "qp_089f6d1517a01967",
+   "archive": "qp_6a8403e34a9c1.zip",
+   "member": "1-2 MBA June-2026/All.pdf",
+   "pages": [
+    1,
+    2
+   ],
+   "code": "25MBA1011",
+   "set": "1",
+   "branch": "MBA",
+   "subject": "MARKETING MANAGEMENT",
+   "examDate": "June 2026",
+   "year": "I",
+   "sem": "II",
+   "reg": "AR25"
+  },
+  {
+   "id": "qp_5bf4de568815576b",
+   "archive": "qp_6a8403e34a9c1.zip",
+   "member": "1-2 MBA June-2026/All.pdf",
+   "pages": [
+    3,
+    4
+   ],
+   "code": "25MBA1012",
+   "set": "1",
+   "branch": "MBA",
+   "subject": "OPERATIONS MANAGEMENT",
+   "examDate": "June 2026",
+   "year": "I",
+   "sem": "II",
+   "reg": "AR25"
+  },
+  {
+   "id": "qp_872a48c9c2c05c73",
+   "archive": "qp_6a8403e34a9c1.zip",
+   "member": "1-2 MBA June-2026/All.pdf",
+   "pages": [
+    6,
+    6
+   ],
+   "code": "25MBA1013",
+   "set": "1",
+   "branch": "MBA",
+   "subject": "BUSINESS RESEARCH METHODS",
+   "examDate": "June 2026",
+   "year": "I",
+   "sem": "II",
+   "reg": "AR25"
+  },
+  {
+   "id": "qp_21722ffabed6b056",
+   "archive": "qp_6a8403e34a9c1.zip",
+   "member": "1-2 MBA June-2026/All.pdf",
+   "pages": [
+    9,
+    9
+   ],
+   "code": "25MBA1014",
+   "set": "1",
+   "branch": "MBA",
+   "subject": "RURAL INNOVATION PROJECTS",
+   "examDate": "June 2026",
+   "year": "I",
+   "sem": "II",
+   "reg": "AR25"
+  },
+  {
+   "id": "qp_a905a2c5bea707f1",
+   "archive": "qp_6a8403e34a9c1.zip",
+   "member": "1-2 MBA June-2026/All.pdf",
+   "pages": [
+    14,
+    15
+   ],
+   "code": "25MBA1010",
+   "set": "1",
+   "branch": "MBA",
+   "subject": "HUMAN RESOURCE MANAGEMENT",
+   "examDate": "June 2026",
+   "year": "I",
+   "sem": "II",
+   "reg": "AR25"
+  }
+ ],
+ "schemeSpans": [
+  {
+   "archive": "qp_689b17e1ee88a.zip",
+   "member": "1-2 M Tech July-2025/14.07.2025.pdf",
+   "pages": [
+    4,
+    18
+   ],
+   "code": "22MCS1009",
+   "kind": "other"
+  },
+  {
+   "archive": "qp_692405b20d8d2.zip",
+   "member": "2-1 B Tech Nov-2025 (R)/15.11.2025.pdf",
+   "pages": [
+    5,
+    7
+   ],
+   "code": "23ECT203",
+   "kind": "other"
+  },
+  {
+   "archive": "qp_698af1631443a.zip",
+   "member": "3-1 B.Tech Dec-2025/05.12.2025.pdf",
+   "pages": [
+    10,
+    11
+   ],
+   "code": "23MET310",
+   "kind": "other"
+  },
+  {
+   "archive": "qp_69f9cd9d3f16e.zip",
+   "member": "2-1 B.Tech  Supplementary March-2026/05.03.2026.pdf",
+   "pages": [
+    3,
+    6
+   ],
+   "code": "23ECT203",
+   "kind": "other"
+  },
+  {
+   "archive": "qp_6a840350b1e53.zip",
+   "member": "1-2 B.Tech Reg July-2026/14.07.2026.pdf",
+   "pages": [
+    5,
+    16
+   ],
+   "code": "25ECT101",
+   "kind": "other"
+  }
+ ]
+}

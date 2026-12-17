@@ -17,7 +17,6 @@ BRANCH_PATTERNS: List[Tuple[str, re.Pattern]] = [
     ("CSD", re.compile(r"\b(CSE\s*[\(\[-]*\s*DS|CSE\s*\(\s*DATA\s+SCIENCE\s*\)|CSD|DATA\s+SCIENCE)\b", re.I)),
     ("CSC", re.compile(r"\b(CSE\s*[\(\[-]*\s*CS\b|CSE\s*\(\s*CYBER\s+SECURITY\s*\)|CSC|CYBER\s+SECURITY)\b", re.I)),
     ("CSM", re.compile(r"\b(CSE\s*[\(\[-]*\s*(?:AI\s*&?\s*ML|AIML)|CSM|ARTIFICIAL\s+INTELLIGENCE\s*(?:&|AND)\s*MACHINE\s+LEARNING)\b", re.I)),
-    ("AIML", re.compile(r"\b(AI\s*&?\s*ML|AIML)\b", re.I)),
     ("CSE", re.compile(r"\b(COMPUTER\s+SCIENCE\s+(?:AND|&)\s+ENGINEERING|\bCSE\b(?!\s*\())\b", re.I)),
     ("IT", re.compile(r"(?i:\bINFORMATION\s+TECHNOLOGY\b)|(?-i:\bIT\b)")),
     ("ECE", re.compile(r"\b(ELECTRONICS\s+(?:AND|&)\s+COMMUNICATION|\bECE\b)\b", re.I)),
@@ -25,6 +24,73 @@ BRANCH_PATTERNS: List[Tuple[str, re.Pattern]] = [
     ("MECH", re.compile(r"(?i:\bMECHANICAL\s+ENGINEERING\b|\bMECH\b)|(?-i:\bME\b(?=[,\s\)]))")),
     ("CIVIL", re.compile(r"(?i:\bCIVIL\s+ENGINEERING\b|\bCIVIL\b)|(?-i:\bCE\b(?=[,\s\)]))")),
 ]
+
+# Branch aliases as printed in AITAM paper headers / galleys. The college
+# prints CSE specialisations as "CSE(DS)", "CSE(AIML)", "CSE (AI&ML)" and, in
+# "(Common to ...)" lists, bare "DS" / "AIML". DS is CSD and AIML is CSM —
+# mapping those tokens (instead of dropping them or inventing a separate
+# "AIML" branch) is what keeps CSD papers visible to CSD students.
+_BRANCH_SEGMENT_ALIASES: List[Tuple[str, re.Pattern]] = [
+    ("CSD", re.compile(r"CSE\s*\(\s*(?:DS|DATA\s+SCIENCE)\s*\)", re.I)),
+    ("CSM", re.compile(r"CSE\s*\(\s*(?:AI\s*&?\s*ML|AIML)\s*\)", re.I)),
+    ("CSC", re.compile(r"CSE\s*\(\s*(?:CS|CYBER\s+SECURITY)\s*\)", re.I)),
+    ("CSD", re.compile(r"\bCSD\b|(?<![A-Za-z])DS(?![A-Za-z])", re.I)),
+    ("CSM", re.compile(r"\bCSM\b|\bAIML\b|\bAI\s*&?\s*ML\b", re.I)),
+    ("CSC", re.compile(r"\bCSC\b|(?<![A-Za-z])CS(?![A-Za-z])", re.I)),
+    ("CSE", re.compile(r"COMPUTER\s+SCIENCE\s+(?:AND|&)\s+ENGINEERING(?!\s*\()|\bCSE\b(?!\s*\()", re.I)),
+    ("IT", re.compile(r"\bINFORMATION\s+TECHNOLOGY\b|\bIT\b", re.I)),
+    ("ECE", re.compile(r"ELECTRONICS\s+(?:AND|&)\s+COMMUNICATION|\bECE\b", re.I)),
+    ("EEE", re.compile(r"ELECTRICAL\s+(?:AND|&)\s+ELECTRONICS|\bEEE\b", re.I)),
+    ("MECH", re.compile(r"\bMECHANICAL\s+ENGINEERING\b|\bMECH\b|\bME\b", re.I)),
+    ("CIVIL", re.compile(r"\bCIVIL\s+ENGINEERING\b|\bCIVIL\b|\bCE\b", re.I)),
+]
+
+
+def _branches_from_segment(segment: str) -> List[str]:
+    """Canonical branch list from one printed branch segment, in print order.
+
+    Aliases are consumed left-to-right and blanked out, so the plain CSE in
+    "CSE(DS)" is never double-counted and bare DS/AIML list tokens map to
+    CSD/CSM instead of vanishing.
+    """
+    found: List[Tuple[int, str]] = []
+    work = segment or ""
+    for canonical, pat in _BRANCH_SEGMENT_ALIASES:
+        spans = [m.span() for m in pat.finditer(work)]
+        for start, _end in spans:
+            found.append((start, canonical))
+        for start, end in reversed(spans):
+            work = work[:start] + " " * (end - start) + work[end:]
+    ordered: List[str] = []
+    for _pos, canonical in sorted(found):
+        if canonical not in ordered:
+            ordered.append(canonical)
+    return ordered
+
+
+def _extract_branch_segment(head: str) -> Optional[str]:
+    """Return the printed branch segment: a "(Common to ...)" clause if
+    present, else the last parenthetical in the header that names branches."""
+    # Prefer the "... Branches)" ending; a lazy match would stop at the
+    # first nested ")" (e.g. the one closing "CSE(AIML)") and truncate the
+    # segment. Without "Branches", take everything up to the last ")" on
+    # the printed line (segments like "... & CSE(DS))" nest one deep).
+    m = re.search(
+        r"\(\s*COMMON\s+TO\s+(.{1,180}?)\bBranches?\b\s*\)",
+        head,
+        re.I | re.S,
+    )
+    if not m:
+        m = re.search(r"\(\s*COMMON\s+TO\s+([^\n]{1,180})\)", head, re.I)
+    if m and _branches_from_segment(m.group(1)):
+        return m.group(1)
+    # Allow "(" inside the segment: headers print nested specialisations
+    # like "(CSE(DS & CSE (AIML))" and the outer segment then runs to the
+    # first ")".
+    for seg in reversed(re.findall(r"\(([^)\n]{2,120})\)", head[:900])):
+        if _branches_from_segment(seg):
+            return seg
+    return None
 
 PROGRAMME_PATTERNS: List[Tuple[str, re.Pattern]] = [
     ("B.Tech", re.compile(r"\bB\.?\s*TECH\b", re.I)),
@@ -43,8 +109,8 @@ CODE_BRANCH_MAP = {
     "DS": "CSD",
     "CC": "CSC",
     "CM": "CSM",
-    "AM": "AIML",
-    "AI": "AIML",
+    "AM": "CSM",
+    "AI": "CSM",
     "IT": "IT",
     "EC": "ECE",
     "EE": "EEE",
@@ -108,8 +174,9 @@ def _extract_subject_name(text: str, filename: str) -> Optional[str]:
             if 3 <= len(cleaned) <= 90:
                 return cleaned
     # AITAM exam header format: "... Examinations, <Month>, <Year> <Subject Name> (<Branch>)"
+    # Months are printed both as "November, 2025" and "November- 2025".
     m_hdr = re.search(
-        r"Examinations?,?\s*(?:[A-Za-z]+,?\s*20\d{2})\s+([A-Za-z0-9][A-Za-z0-9\s&/,–\-]{2,80}?)\s*\(",
+        r"Examinations?,?\s*(?:[A-Za-z]+,?\s*-?\s*20\d{2})\s+([A-Za-z0-9][A-Za-z0-9\s&/,–\-]{2,80}?)\s*\(",
         text[:900],
         re.I,
     )
@@ -280,18 +347,32 @@ def classify_document(
                 programme = prog
                 break
 
-    # Branch: restrict inspection to paper heading line (first 900 chars) so question body text doesn't trigger false branches
+    # Branch: restrict inspection to paper heading line (first 900 chars) so question body text doesn't trigger false branches.
+    # Prefer the printed branch segment ("(Common to CSE, CSE(DS) & IT
+    # Branches)", "(Computer Science and Engineering)") — tokenising that
+    # segment maps CSE(DS)/DS to CSD and CSE(AIML)/AIML to CSM instead of
+    # dropping the specialisations the college actually examined.
     branch_header = head[:900]
     text_branches = []
+    segment_found = False
     if re.search(r"\bCOMMON\s+TO\s+ALL\b", branch_header, re.I):
         text_branches = ["ALL"]
     else:
-        for br, pat in BRANCH_PATTERNS:
-            if pat.search(branch_header):
-                if br == "CSE" and any(x in text_branches for x in ("CSD", "CSC", "CSM")) and not re.search(r"\bCSE\s*,", branch_header, re.I):
-                    continue
-                if br not in text_branches:
-                    text_branches.append(br)
+        segment = _extract_branch_segment(branch_header)
+        if segment:
+            segment_found = True
+            text_branches = _branches_from_segment(segment)
+        # Non-B.Tech programmes are their own archive dimension: branch
+        # words inside their papers (e.g. "Data science" in an MBA
+        # question) are subject content, not an audience branch. The
+        # generic B.Tech branch patterns must not override the programme.
+        if not text_branches and programme not in ("MBA", "MCA", "BBA", "BCA"):
+            for br, pat in BRANCH_PATTERNS:
+                if pat.search(branch_header):
+                    if br == "CSE" and any(x in text_branches for x in ("CSD", "CSC", "CSM")) and not re.search(r"\bCSE\s*,", branch_header, re.I):
+                        continue
+                    if br not in text_branches:
+                        text_branches.append(br)
 
     subject_code = _extract_subject_code(head)
     if not text_branches and subject_code and len(subject_code) >= 4:
@@ -314,7 +395,9 @@ def classify_document(
         if hint_branches and branch != "ALL" and branch not in hint_branches:
             conflicts.append(f"Branch mismatch: text indicates {branch}, source row indicates {','.join(hint_branches)}")
     elif len(text_branches) > 1:
-        if re.search(r"\bCOMMON\s+TO\b", branch_header, re.I):
+        if segment_found or re.search(r"\bCOMMON\s+TO\b", branch_header, re.I):
+            # A printed "(Common to ...)" segment is authoritative even when
+            # the word "Common" is abbreviated away in the header.
             branch = "/".join(text_branches)
         else:
             conflicts.append(f"Multiple branch tokens in text: {','.join(text_branches)}")

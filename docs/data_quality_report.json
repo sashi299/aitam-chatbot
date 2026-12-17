@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-15T20:00:58.518Z",
+  "generatedAt": "2026-12-16T03:24:52.238Z",
   "catalogueGeneratedAt": "2026-12-14T16:53:54Z",
   "catalogueVersion": 1,
   "assetBase": "https://sashi299.github.io/aitam-qp-data",
@@ -92,7 +92,7 @@
     "missingPages": 0
   },
   "coverage": {
-    "branches": 55,
+    "branches": 53,
     "branchList": [
       "ALL",
       "BBA",
@@ -104,33 +104,31 @@
       "CSC/MECH/CIVIL",
       "CSD",
       "CSD/CSM",
-      "CSD/IT",
       "CSE",
       "CSE/CIVIL",
-      "CSE/CSD",
       "CSE/CSD/CSM/IT",
-      "CSE/CSD/CSM/IT/ECE/EEE/CIVIL",
-      "CSE/CSD/IT",
-      "CSE/CSD/MECH",
       "CSE/CSM",
+      "CSE/CSM/CSD",
+      "CSE/CSM/CSD/CSC/IT",
+      "CSE/CSM/CSD/IT",
+      "CSE/CSM/CSD/IT/ECE",
+      "CSE/CSM/CSD/IT/ECE/EEE/MECH/CIVIL",
+      "CSE/CSM/CSD/IT/MECH",
+      "CSE/CSM/CSD/IT/MECH/CIVIL",
       "CSE/CSM/IT",
-      "CSE/CSM/IT/CIVIL",
-      "CSE/CSM/IT/ECE",
-      "CSE/CSM/IT/ECE/EEE/MECH/CIVIL",
       "CSE/CSM/IT/MECH",
       "CSE/CSM/IT/MECH/CIVIL",
-      "CSE/CSM/MECH",
       "CSE/IT",
       "CSE/IT/CIVIL",
       "CSE/IT/ECE",
       "CSE/IT/ECE/EEE",
-      "CSE/IT/ECE/EEE/CIVIL",
       "CSE/IT/ECE/EEE/MECH/CIVIL",
       "CSE/IT/EEE",
       "CSE/IT/MECH",
       "CSE/IT/MECH/CIVIL",
       "CSM",
-      "CSM/IT",
+      "CSM/CSD",
+      "CSM/CSD/IT",
       "ECE",
       "ECE/CIVIL",
       "ECE/EEE",
@@ -162,14 +160,14 @@
       },
       "BBA": {
         "I-II": 5,
-        "I-I": 4
+        "I-I": 5
       },
       "BCA": {
         "I-I": 5,
         "I-II": 6
       },
       "CIVIL": {
-        "I-I": 23,
+        "I-I": 22,
         "I-II": 9,
         "III-II": 30,
         "III-I": 27,
@@ -198,11 +196,7 @@
         "IV-I": 4
       },
       "CSD/CSM": {
-        "III-I": 3
-      },
-      "CSD/IT": {
-        "IV-I": 4,
-        "III-II": 1
+        "III-I": 2
       },
       "CSE": {
         "IV-I": 19,
@@ -216,52 +210,49 @@
       "CSE/CIVIL": {
         "I-II": 1
       },
-      "CSE/CSD": {
-        "I-II": 6,
-        "II-II": 1
-      },
       "CSE/CSD/CSM/IT": {
-        "III-I": 1,
         "II-II": 2
       },
-      "CSE/CSD/CSM/IT/ECE/EEE/CIVIL": {
-        "I-II": 1
-      },
-      "CSE/CSD/IT": {
-        "III-I": 1
-      },
-      "CSE/CSD/MECH": {
-        "I-II": 1
-      },
       "CSE/CSM": {
-        "III-I": 3,
-        "II-II": 9,
-        "III-II": 4,
-        "II-I": 4,
-        "I-II": 7
+        "III-I": 3
       },
-      "CSE/CSM/IT": {
-        "I-I": 9,
-        "II-I": 10,
+      "CSE/CSM/CSD": {
+        "II-II": 3
+      },
+      "CSE/CSM/CSD/CSC/IT": {
         "I-II": 1
       },
-      "CSE/CSM/IT/CIVIL": {
-        "I-I": 1
+      "CSE/CSM/CSD/IT": {
+        "I-II": 13,
+        "II-II": 4,
+        "III-I": 1,
+        "III-II": 4,
+        "II-I": 12,
+        "I-I": 9
       },
-      "CSE/CSM/IT/ECE": {
+      "CSE/CSM/CSD/IT/ECE": {
         "II-I": 2
       },
-      "CSE/CSM/IT/ECE/EEE/MECH/CIVIL": {
+      "CSE/CSM/CSD/IT/ECE/EEE/MECH/CIVIL": {
+        "I-II": 1,
         "I-I": 6
       },
+      "CSE/CSM/CSD/IT/MECH": {
+        "I-II": 3,
+        "I-I": 8
+      },
+      "CSE/CSM/CSD/IT/MECH/CIVIL": {
+        "I-I": 2
+      },
+      "CSE/CSM/IT": {
+        "II-II": 4,
+        "II-I": 2
+      },
       "CSE/CSM/IT/MECH": {
-        "I-I": 12
+        "I-I": 4
       },
       "CSE/CSM/IT/MECH/CIVIL": {
-        "I-I": 3
-      },
-      "CSE/CSM/MECH": {
-        "I-II": 2
+        "I-I": 2
       },
       "CSE/IT": {
         "I-I": 17,
@@ -286,11 +277,8 @@
       "CSE/IT/ECE/EEE": {
         "I-II": 1
       },
-      "CSE/IT/ECE/EEE/CIVIL": {
-        "I-I": 19
-      },
       "CSE/IT/ECE/EEE/MECH/CIVIL": {
-        "I-I": 7
+        "I-I": 26
       },
       "CSE/IT/EEE": {
         "I-I": 8,
@@ -304,14 +292,20 @@
         "I-II": 3
       },
       "CSM": {
-        "II-II": 12,
-        "IV-I": 10,
-        "II-I": 9,
+        "II-II": 5,
+        "IV-I": 9,
         "III-II": 13,
-        "III-I": 10
+        "III-I": 9
       },
-      "CSM/IT": {
-        "III-II": 3
+      "CSM/CSD": {
+        "III-I": 2,
+        "II-I": 6,
+        "II-II": 6,
+        "IV-I": 1
+      },
+      "CSM/CSD/IT": {
+        "III-I": 1,
+        "II-I": 3
       },
       "ECE": {
         "I-I": 44,
@@ -328,7 +322,7 @@
         "I-II": 1
       },
       "ECE/EEE": {
-        "I-I": 69,
+        "I-I": 66,
         "I-II": 6
       },
       "ECE/EEE/CIVIL": {
@@ -338,7 +332,7 @@
         "III-I": 1
       },
       "ECE/EEE/MECH": {
-        "I-I": 8,
+        "I-I": 11,
         "I-II": 1,
         "III-II": 1
       },
@@ -370,9 +364,9 @@
         "I-II": 4
       },
       "IT": {
-        "I-I": 2,
-        "III-II": 10,
-        "IV-I": 10,
+        "IV-I": 14,
+        "III-II": 14,
+        "I-I": 1,
         "II-II": 11,
         "III-I": 17
       },
@@ -409,7 +403,7 @@
         "IV-II": 1
       },
       "MECH/CIVIL": {
-        "I-I": 15,
+        "I-I": 16,
         "I-II": 8,
         "II-I": 6
       }

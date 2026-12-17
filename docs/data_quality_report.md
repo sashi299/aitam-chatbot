@@ -1,6 +1,6 @@
 # AITAM question-paper data-quality report
 
-Generated: 2026-12-15T20:00:58.518Z
+Generated: 2026-12-16T03:24:52.238Z
 Catalogue built: 2026-12-14T16:53:54Z
 Result: **FAIL**
 

@@ -41,11 +41,15 @@ function combinedQuestion(messages, last) {
   const users = messages.filter((m) => m.role === "user").map((m) => m.content);
   const prev = users.length > 1 ? users[users.length - 2] : "";
   const text = String(last.content || "");
+  // A new standalone query should replace the active search intent.
+  // Only combine if it's a genuine follow-up with contextual relevance.
   if (prev && text.trim().split(/\s+/).length <= 4 && text.length < 40) {
-    return `${text} ${prev}`.trim();
-  }
-  if (prev && /^(yes|no|details|more|tell me more|explain|why|how)\b/i.test(text.trim())) {
-    return `${text} ${prev}`.trim();
+    // Check if this is a genuine follow-up (not a new topic)
+    // Look for common follow-up phrases
+    const isFollowUp = /^(yes|no|details|more|tell me more|explain|why|how|show|open|download|pdf|page|next|previous)\b/i.test(text.trim());
+    if (isFollowUp) {
+      return `${text} ${prev}`.trim();
+    }
   }
   return text;
 }

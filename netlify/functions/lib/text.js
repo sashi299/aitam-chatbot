@@ -362,7 +362,7 @@ const SECTIONS = {
   admissions: ["admission", "admissions", "apply", "application", "eapcet", "eamcet", "cat b", "nri", "counselling", "seat", "intake", "eligibility", "fee reimbursement", "scholarship"],
   fees: ["fee", "fees", "tuition", "cost", "payment", "scholarship", "reimbursement"],
   programs: ["program", "programs", "course", "courses", "branch", "branches", "btech", "mtech", "mba", "mca", "bba", "bca", "diploma", "degree", "specialization"],
-  departments: ["department", "departments", "dept", "branch department", "hod", "faculty"],
+  departments: ["department", "departments", "dept", "branch department"],
   faculty: ["faculty", "professor", "assistant professor", "associate professor", "teacher", "staff", "names", "qualification", "experience"],
   leadership: ["principal", "director", "chairman", "secretary", "dean", "leadership", "correspondent", "management"],
   placements: ["placement", "placements", "job", "jobs", "recruiter", "recruiters", "company", "companies", "package", "salary", "lpa", "internship", "training"],

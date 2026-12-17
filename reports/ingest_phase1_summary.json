@@ -1,0 +1,21 @@
+{
+ "discoveredPdfs": 2181,
+ "discoveredFiles": 1250,
+ "indexedPdfsBefore": 1577,
+ "indexedFilesBefore": 18,
+ "pdfWork": 738,
+ "fileWork": 593,
+ "imageWork": 649,
+ "parentsKnown": 3960,
+ "pdfDone": 738,
+ "pdfOk": 416,
+ "pdfFailed": 322,
+ "fileDone": 3296,
+ "fileOk": 1384,
+ "fileSkipped": 8,
+ "fileFailed": 1904,
+ "elapsedSec": 41985.9,
+ "indexedPdfsAfter": 1991,
+ "indexedFilesAfter": 1406,
+ "failuresAfter": 2270
+}
