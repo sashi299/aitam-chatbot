@@ -1231,7 +1231,11 @@ function programmeListing(core, entities, nq, raw, addSource) {
     rows = rows.filter((r) => r.program === progCode);
   }
   if (branches.length) {
-    const filtered = rows.filter((r) => branches.includes(programmeDeptKey(r)));
+    // When user asks for "CSE branches" (or similar broad queries), include
+    // all CSE department specializations: CSE, CSM, CSD, CSC.
+    const cseRelated = branches.includes("cse") && branches.length === 1;
+    const allowedDeptKeys = cseRelated ? ["cse", "csm", "csd", "csc"] : branches;
+    const filtered = rows.filter((r) => allowedDeptKeys.includes(programmeDeptKey(r)));
     if (filtered.length) rows = filtered;
     // "CSE branches" should stay a B.Tech branch listing unless another
     // programme was explicitly requested.
