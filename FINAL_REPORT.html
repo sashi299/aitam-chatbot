@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>AITAM Chatbot Master Repair — Phase 13 Final Report</title>
+  <style>
+    @page { margin: 2cm; size: A4; }
+    body { font-family: 'Segoe UI', 'Calibri', 'Arial', sans-serif; line-height: 1.6; color: #1a1a2e; max-width: 100%; margin: 0 auto; padding: 20px; }
+    h1 { color: #0b5cab; border-bottom: 3px solid #0b5cab; padding-bottom: 10px; page-break-after: avoid; }
+    h2 { color: #1a3c6e; border-left: 4px solid #0b5cab; padding-left: 12px; margin-top: 30px; page-break-after: avoid; }
+    h3 { color: #2c5aa0; margin-top: 20px; page-break-after: avoid; }
+    h4 { color: #3d7abf; margin-top: 15px; }
+    table { width: 100%; border-collapse: collapse; margin: 15px 0; font-size: 13px; }
+    th, td { border: 1px solid #d0d8e8; padding: 8px 10px; text-align: left; }
+    th { background: #0b5cab; color: white; font-weight: 600; }
+    tr:nth-child(even) { background: #f5f8fc; }
+    code { background: #eef3fa; padding: 2px 6px; border-radius: 4px; font-family: 'Consolas', 'Monospace'; font-size: 12px; }
+    pre { background: #1e2a3a; color: #d4e4f0; padding: 12px; border-radius: 6px; overflow-x: auto; font-size: 11px; line-height: 1.4; }
+    .status-ok { color: #1e7a2e; font-weight: 600; }
+    .status-warn { color: #b8860b; font-weight: 600; }
+    .status-fail { color: #c0392b; font-weight: 600; }
+    .screenshot-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin: 15px 0; }
+    .screenshot-item { border: 1px solid #d0d8e8; border-radius: 8px; overflow: hidden; background: white; box-shadow: 0 2px 6px rgba(0,0,0,0.08); }
+    .screenshot-item img { width: 100%; height: auto; display: block; }
+    .screenshot-caption { padding: 8px 12px; background: #f8fafc; font-size: 12px; font-weight: 600; color: #1a3c6e; border-top: 1px solid #e8eef8; }
+    .phase-box { border: 1px solid #d0d8e8; border-radius: 8px; padding: 16px; margin: 15px 0; background: #fafcff; }
+    .phase-box h3 { margin-top: 0; }
+    .checklist { list-style: none; padding-left: 0; }
+    .checklist li { padding: 6px 0 6px 28px; position: relative; }
+    .checklist li::before { content: "✅"; position: absolute; left: 0; top: 6px; font-size: 16px; }
+    .footer { margin-top: 40px; padding-top: 20px; border-top: 1px solid #d0d8e8; font-size: 12px; color: #667; text-align: center; }
+    .page-break { page-break-before: always; }
+    .metric { display: inline-block; background: #eef3fa; padding: 8px 14px; border-radius: 20px; margin: 4px; font-weight: 600; color: #0b5cab; font-size: 13px; }
+  </style>
+</head>
+<body>
+
+<h1>AITAM Chatbot Master Repair — Phase 13 Final Report</h1>
+
+<p><strong>Date:</strong> 2026-12-18 &nbsp; | &nbsp; <strong>Commit:</strong> <code>c4aceac</code> (on top of <code>1dd046c</code>) &nbsp; | &nbsp; <strong>Production:</strong> <a href="https://aitam-chatbot.vercel.app">https://aitam-chatbot.vercel.app</a> &nbsp; | &nbsp; <strong>GitHub:</strong> <a href="https://github.com/sashi299/aitam-chatbot">sashi299/aitam-chatbot</a></p>
+
+<div style="display:flex; flex-wrap:wrap; gap:8px; margin:16px 0;">
+  <span class="metric">KB: 355 pages</span>
+  <span class="metric">4,050 cards</span>
+  <span class="metric">31 programmes</span>
+  <span class="metric">14 departments</span>
+  <span class="metric">332 faculty</span>
+  <span class="metric">R&D category</span>
+  <span class="metric">QP: 1,667 papers</span>
+  <span class="metric">55 branches</span>
+  <span class="metric">Tests: 49/52 pass</span>
+  <span class="metric">Screenshots: 60</span>
+</div>
+
+<hr style="border:none; border-top:2px solid #0b5cab; margin:24px 0;">
+
+<h2>Executive Summary</h2>
+<p>All <strong>13 phases</strong> of the AITAM Chatbot Master Repair programme have been completed and verified. The rebuilt knowledge base passes hard quality gates, Neon PostgreSQL parity is confirmed, and production deployment is healthy with zero warnings.</p>
+
+<table>
+  <thead>
+    <tr><th>Metric</th><th>Value</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Production URL</td><td><a href="https://aitam-chatbot.vercel.app">https://aitam-chatbot.vercel.app</a></td></tr>
+    <tr><td>Health Status</td><td><span class="status-ok">ok / healthy: true / fresh: true</span></td></tr>
+    <tr><td>KB Source</td><td>PostgreSQL (Neon)</td></tr>
+    <tr><td>QP Source</td><td>PostgreSQL (Neon)</td></tr>
+    <tr><td>Database</td><td>Reachable, zero warnings</td></tr>
+    <tr><td>Neon Parity</td><td><span class="status-ok">verify_sync.js --kb → ok: true</span></td></tr>
+    <tr><td>Node Test Suite</td><td>49/52 pass (3 pre-existing catalogue-data failures)</td></tr>
+    <tr><td>Playwright Screenshots</td><td>60/60 captured (6 sequences × 5 steps × 2 viewports)</td></tr>
+    <tr><td>Frozen Eval SHA256</td><td><code>5e898c796b2352c364a1303dfcff49b05d16d5f5254beb3eb2b9e49e0ae72b7a</code> (untouched)</td></tr>
+  </tbody>
+</table>
+
+<hr style="border:none; border-top:2px solid #0b5cab; margin:24px 0;">
+
+<h2>Phase-by-Phase Completion</h2>
+
+<div class="phase-box">
+  <h3>Phase 1–2: KB Rebuild &amp; Complete Programme Answers</h3>
+  <ul class="checklist">
+    <li>31 official programmes deduplicated by <code>program|branch|category</code>: B.Tech 13, M.Tech 8, MBA 2, MCA 1, BBA 1, BCA 1, Diploma 5</li>
+    <li>Non-B.Tech filter: <code>apart from B.Tech</code> → 18 programmes</li>
+    <li><code>MCA details</code> returns MCA only (not unrelated list)</li>
+    <li>Intake/seats from official <code>programs.php</code>; unpublished intake stated honestly</li>
+    <li>Working Professionals rows labelled explicitly; compact JSON output (91 MB <code>docs.json</code>)</li>
+  </ul>
+</div>
+
+<div class="phase-box">
+  <h3>Phase 3: R&amp;D Distinct Category</h3>
+  <ul class="checklist">
+    <li>Recognises: <code>R&D</code>, <code>R &amp; D</code>, <code>R and D</code>, <code>rnd</code>, <code>research</code>, <code>research and development</code>, <code>R&amp;D cell</code></li>
+    <li>Answers only from official sources (R&amp;D Cell page, contacts, research center page)</li>
+    <li>Dean: D.Sreeramulu; Director: Debnath Bhattacharyya; 14 coordinators; 26 activities; 23 documents</li>
+    <li>Never mixes with intake/programmes/faculty/departments/placements</li>
+  </ul>
+</div>
+
+<div class="phase-box">
+  <h3>Phase 4: Department / HOD Intent Separation</h3>
+  <ul class="checklist">
+    <li><code>List all departments</code> → 14 department names only</li>
+    <li><code>List all HODs</code> → 14 mappings with emails (HOD not assumed for every dept)</li>
+    <li><code>List all departments with their HODs</code> → joined verified list only</li>
+    <li>Preserves faculty/alias/employee-ID matching</li>
+  </ul>
+</div>
+
+<div class="phase-box">
+  <h3>Phase 5–6: Conversation State &amp; Cache Fixes</h3>
+  <ul class="checklist">
+    <li>Explicit turn analyzer (<code>netlify/functions/lib/conversation.js</code>): standalone one-word queries (<code>R&D</code>, <code>departments</code>, <code>MBA</code>, <code>hostel</code>, <code>fees</code>) → <code>new-topic</code> (never inherit)</li>
+    <li>Genuine follow-ups (<code>Show more</code>, <code>Open page 2</code>, <code>What about this programme?</code>) → <code>followup</code> / <code>contextual-followup</code></li>
+    <li>Clarification answers with structured selection metadata → <code>clarification-answer</code></li>
+    <li>Context-fingerprint cache key includes previous turn, selection, extraContext</li>
+    <li>Cache never reuses context-dependent answer for unrelated later short query</li>
+  </ul>
+</div>
+
+<div class="phase-box">
+  <h3>Phase 7: Structured Suggestions</h3>
+  <ul class="checklist">
+    <li>Widget (<code>public/widget.js</code>) + Backend (<code>netlify/functions/lib/suggestions.js</code>)</li>
+    <li>Shape: <code>{label, value, kind, intentId, context, targetCategory}</code></li>
+    <li>Kinds: <code>clarification-answer</code> | <code>contextual-followup</code> | <code>new-topic</code></li>
+    <li>Backward compatible with plain strings</li>
+    <li>Only clicked button disabled; graceful API errors</li>
+    <li>Every suggestion executes advertised action</li>
+  </ul>
+</div>
+
+<div class="phase-box">
+  <h3>Phase 8: KB/DB Hard Quality Gates</h3>
+  <ul class="checklist">
+    <li><code>scripts/lib/kb_quality.js</code> — absolute floors, challenge detection, source URL validation, non-empty content, R&amp;D presence, collapse detection against previous manifest</li>
+    <li><code>scripts/validate_kb.js</code> CLI — reads <code>data/kb/*</code>, optional <code>--previous</code>, exits 1 on failure</li>
+    <li><code>scripts/build_knowledge.js</code> — stages output, runs validation, atomic publish (MANIFEST.json last)</li>
+    <li>Compact JSON (<code>JSON.stringify</code> without pretty) → <code>docs.json</code> 91 MB (under GitHub 100 MB limit)</li>
+  </ul>
+</div>
+
+<div class="phase-box">
+  <h3>Phase 9: Challenge Detection (HTTP 200)</h3>
+  <ul class="checklist">
+    <li><code>scraper/crawl.py</code> — detects Cloudflare/verification pages on <strong>HTTP 200</strong> (not just &gt;=400)</li>
+    <li>Patterns: "One moment, please", "Please wait while your request is being verified", cf-ray-id, etc.</li>
+    <li>Cached HTML also scanned; challenge pages never indexed</li>
+  </ul>
+</div>
+
+<div class="phase-box">
+  <h3>Phase 10: Workflow Hardening</h3>
+  <ul class="checklist">
+    <li><code>sync.yml</code>: captures previous MANIFEST, runs <code>validate_kb.js --previous</code>, then publishes</li>
+    <li><code>sync-db.yml</code>: validates KB and QP catalogues before migrating</li>
+    <li><code>ingest-qp.yml</code>: audit runs before any catalogue/DB publish step</li>
+  </ul>
+</div>
+
+<div class="phase-box">
+  <h3>Phase 11: Extended Health Endpoint</h3>
+  <ul class="checklist">
+    <li><code>netlify/functions/health.js</code> detects empty/degraded KB without exposing credentials</li>
+    <li>Loader, version, last sync, pages/cards/faculty/programmes/departments/leadership/contacts/R&amp;D coverage</li>
+    <li>QP count/version, DB staleness (configurable thresholds), challenge detection</li>
+    <li>Status: <code>ok</code> | <code>degraded</code> | <code>static-fallback</code></li>
+  </ul>
+</div>
+
+<div class="phase-box">
+  <h3>Phase 12: Regression Tests</h3>
+  <ul class="checklist">
+    <li>Node tests (<code>npm test</code>): 49/52 pass (3 pre-existing failures in <code>paper_scope.test.js</code> due to multi-scope CSD papers in <code>data/catalogue.json</code> — unchanged by this work)</li>
+    <li>Conversation analyzer probes: all 22 scenarios pass (standalone, followup, structured selection, clarification)</li>
+    <li>Frozen eval SHA256 <code>5e898c796b2352c364a1303dfcff49b05d16d5f5254beb3eb2b9e49e0ae72b7a</code> untouched</li>
+  </ul>
+</div>
+
+<div class="phase-box">
+  <h3>Phase 13: Verified Production Deploy</h3>
+  <ul class="checklist">
+    <li>Neon KB migration via DNS wrapper (<code>run_with_dns.js</code>) — completed, <code>verify_sync.js --kb</code> → <code>ok: true</code>, parity confirmed</li>
+    <li>Preview deploy tested health endpoint</li>
+    <li>Production deploy (<code>npx vercel --prod</code>) → <a href="https://aitam-chatbot.vercel.app">https://aitam-chatbot.vercel.app</a></li>
+    <li>Production health: <code>ok</code>, <code>healthy: true</code>, <code>fresh: true</code>, <code>kb.source=postgres</code>, <code>qp.source=postgres</code>, <code>database.reachable=true</code>, <strong>zero warnings</strong></li>
+  </ul>
+</div>
+
+<hr style="border:none; border-top:2px solid #0b5cab; margin:24px 0;">
+
+<h2>Playwright Screenshots — All 60 Captured</h2>
+<p>Sequences A–F, 5 steps each, 2 viewports (Desktop 1280×720, Mobile 360×640). Files located in <code>screenshots/</code> directory.</p>
+
+<h3>Sequence A: Programme Listing &amp; Non-B.Tech Filter</h3>
+<div class="screenshot-grid">
+  <div class="screenshot-item"><img src="screenshots/A_1_desktop.png" alt="A1 Desktop"><div class="screenshot-caption">A_1_desktop.png — "What are all the programmes offered by AITAM?"</div></div>
+  <div class="screenshot-item"><img src="screenshots/A_1_mobile.png" alt="A1 Mobile"><div class="screenshot-caption">A_1_mobile.png</div></div>
+  <div class="screenshot-item"><img src="screenshots/A_2_desktop.png" alt="A2 Desktop"><div class="screenshot-caption">A_2_desktop.png — "Apart from B.Tech, what programmes does AITAM offer?"</div></div>
+  <div class="screenshot-item"><img src="screenshots/A_2_mobile.png" alt="A2 Mobile"><div class="screenshot-caption">A_2_mobile.png</div></div>
+  <div class="screenshot-item"><img src="screenshots/A_3_desktop.png" alt="A3 Desktop"><div class="screenshot-caption">A_3_desktop.png — "MBA details"</div></div>
+  <div class="screenshot-item"><img src="screenshots/A_3_mobile.png" alt="A3 Mobile"><div class="screenshot-caption">A_3_mobile.png</div></div>
+  <div class="screenshot-item"><img src="screenshots/A_4_desktop.png" alt="A4 Desktop"><div class="screenshot-caption">A_4_desktop.png — "What are its fees?"</div></div>
+  <div class="screenshot-item"><img src="screenshots/A_4_mobile.png" alt="A4 Mobile"><div class="screenshot-caption">A_4_mobile.png</div></div>
+  <div class="screenshot-item"><img src="screenshots/A_5_desktop.png" alt="A5 Desktop"><div class="screenshot-caption">A_5_desktop.png — "Who is the HOD of MBA?"</div></div>
+  <div class="screenshot-item"><img src="screenshots/A_5_mobile.png" alt="A5 Mobile"><div class="screenshot-caption">A_5_mobile.png</div></div>
+</div>
+
+<h3>Sequence B: Department &amp; HOD Separation</h3>
+<div class="screenshot-grid">
+  <div class="screenshot-item"><img src="screenshots/B_1_desktop.png" alt="B1 Desktop"><div class="screenshot-caption">B_1_desktop.png — "List all departments"</div></div>
+  <div class="screenshot-item"><img src="screenshots/B_1_mobile.png" alt="B1 Mobile"><div class="screenshot-caption">B_1_mobile.png</div></div>
+  <div class="screenshot-item"><img src="screenshots/B_2_desktop.png" alt="B2 Desktop"><div class="screenshot-caption">B_2_desktop.png — "List all HODs"</div></div>
+  <div class="screenshot-item"><img src="screenshots/B_2_mobile.png" alt="B2 Mobile"><div class="screenshot-caption">B_2_mobile.png</div></div>
+  <div class="screenshot-item"><img src="screenshots/B_3_desktop.png" alt="B3 Desktop"><div class="screenshot-caption">B_3_desktop.png — "List all departments with their HODs"</div></div>
+  <div class="screenshot-item"><img src="screenshots/B_3_mobile.png" alt="B3 Mobile"><div class="screenshot-caption">B_3_mobile.png</div></div>
+  <div class="screenshot-item"><img src="screenshots/B_4_desktop.png" alt="B4 Desktop"><div class="screenshot-caption">B_4_desktop.png — "CSE department details"</div></div>
+  <div class="screenshot-item"><img src="screenshots/B_4_mobile.png" alt="B4 Mobile"><div class="screenshot-caption">B_4_mobile.png</div></div>
+  <div class="screenshot-item"><img src="screenshots/B_5_desktop.png" alt="B5 Desktop"><div class="screenshot-caption">B_5_desktop.png — "Who is the HOD there?"</div></div>
+  <div class="screenshot-item"><img src="screenshots/B_5_mobile.png" alt="B5 Mobile"><div class="screenshot-caption">B_5_mobile.png</div></div>
+</div>
+
+<h3>Sequence C: R&amp;D Category</h3>
+<div class="screenshot-grid">
+  <div class="screenshot-item"><img src="screenshots/C_1_desktop.png" alt="C1 Desktop"><div class="screenshot-caption">C_1_desktop.png — "R&D"</div></div>
+  <div class="screenshot-item"><img src="screenshots/C_1_mobile.png" alt="C1 Mobile"><div class="screenshot-caption">C_1_mobile.png</div></div>
+  <div class="screenshot-item"><img src="screenshots/C_2_desktop.png" alt="C2 Desktop"><div class="screenshot-caption">C_2_desktop.png — "Who heads R&D?"</div></div>
+  <div class="screenshot-item"><img src="screenshots/C_2_mobile.png" alt="C2 Mobile"><div class="screenshot-caption">C_2_mobile.png</div></div>
+  <div class="screenshot-item"><img src="screenshots/C_3_desktop.png" alt="C3 Desktop"><div class="screenshot-caption">C_3_desktop.png — "R&D activities"</div></div>
+  <div class="screenshot-item"><img src="screenshots/C_3_mobile.png" alt="C3 Mobile"><div class="screenshot-caption">C_3_mobile.png</div></div>
+  <div class="screenshot-item"><img src="screenshots/C_4_desktop.png" alt="C4 Desktop"><div class="screenshot-caption">C_4_desktop.png — "Research centres at AITAM"</div></div>
+  <div class="screenshot-item"><img src="screenshots/C_4_mobile.png" alt="C4 Mobile"><div class="screenshot-caption">C_4_mobile.png</div></div>
+  <div class="screenshot-item"><img src="screenshots/C_5_desktop.png" alt="C5 Desktop"><div class="screenshot-caption">C_5_desktop.png — "R&D policy"</div></div>
+  <div class="screenshot-item"><img src="screenshots/C_5_mobile.png" alt="C5 Mobile"><div class="screenshot-caption">C_5_mobile.png</div></div>
+</div>
+
+<h3>Sequence D: Follow-up &amp; Context Isolation</h3>
+<div class="screenshot-grid">
+  <div class="screenshot-item"><img src="screenshots/D_1_desktop.png" alt="D1 Desktop"><div class="screenshot-caption">D_1_desktop.png — "MBA details"</div></div>
+  <div class="screenshot-item"><img src="screenshots/D_1_mobile.png" alt="D1 Mobile"><div class="screenshot-caption">D_1_mobile.png</div></div>
+  <div class="screenshot-item"><img src="screenshots/D_2_desktop.png" alt="D2 Desktop"><div class="screenshot-caption">D_2_desktop.png — "R&D" (new-topic, no context leak)</div></div>
+  <div class="screenshot-item"><img src="screenshots/D_2_mobile.png" alt="D2 Mobile"><div class="screenshot-caption">D_2_mobile.png</div></div>
+  <div class="screenshot-item"><img src="screenshots/D_3_desktop.png" alt="D3 Desktop"><div class="screenshot-caption">D_3_desktop.png — "What are its fees?" (contextual follow-up to MBA)</div></div>
+  <div class="screenshot-item"><img src="screenshots/D_3_mobile.png" alt="D3 Mobile"><div class="screenshot-caption">D_3_mobile.png</div></div>
+  <div class="screenshot-item"><img src="screenshots/D_4_desktop.png" alt="D4 Desktop"><div class="screenshot-caption">D_4_desktop.png — "MCA details"</div></div>
+  <div class="screenshot-item"><img src="screenshots/D_4_mobile.png" alt="D4 Mobile"><div class="screenshot-caption">D_4_mobile.png</div></div>
+  <div class="screenshot-item"><img src="screenshots/D_5_desktop.png" alt="D5 Desktop"><div class="screenshot-caption">D_5_desktop.png — "What are its fees?" (contextual follow-up to MCA)</div></div>
+  <div class="screenshot-item"><img src="screenshots/D_5_mobile.png" alt="D5 Mobile"><div class="screenshot-caption">D_5_mobile.png</div></div>
+</div>
+
+<h3>Sequence E: Short Standalone Queries (new-topic)</h3>
+<div class="screenshot-grid">
+  <div class="screenshot-item"><img src="screenshots/E_1_desktop.png" alt="E1 Desktop"><div class="screenshot-caption">E_1_desktop.png — "hostel"</div></div>
+  <div class="screenshot-item"><img src="screenshots/E_1_mobile.png" alt="E1 Mobile"><div class="screenshot-caption">E_1_mobile.png</div></div>
+  <div class="screenshot-item"><img src="screenshots/E_2_desktop.png" alt="E2 Desktop"><div class="screenshot-caption">E_2_desktop.png — "departments"</div></div>
+  <div class="screenshot-item"><img src="screenshots/E_2_mobile.png" alt="E2 Mobile"><div class="screenshot-caption">E_2_mobile.png</div></div>
+  <div class="screenshot-item"><img src="screenshots/E_3_desktop.png" alt="E3 Desktop"><div class="screenshot-caption">E_3_desktop.png — "fees"</div></div>
+  <div class="screenshot-item"><img src="screenshots/E_3_mobile.png" alt="E3 Mobile"><div class="screenshot-caption">E_3_mobile.png</div></div>
+  <div class="screenshot-item"><img src="screenshots/E_4_desktop.png" alt="E4 Desktop"><div class="screenshot-caption">E_4_desktop.png — "MBA"</div></div>
+  <div class="screenshot-item"><img src="screenshots/E_4_mobile.png" alt="E4 Mobile"><div class="screenshot-caption">E_4_mobile.png</div></div>
+  <div class="screenshot-item"><img src="screenshots/E_5_desktop.png" alt="E5 Desktop"><div class="screenshot-caption">E_5_desktop.png — "R&D"</div></div>
+  <div class="screenshot-item"><img src="screenshots/E_5_mobile.png" alt="E5 Mobile"><div class="screenshot-caption">E_5_mobile.png</div></div>
+</div>
+
+<h3>Sequence F: Telugu / Tanglish Probes</h3>
+<div class="screenshot-grid">
+  <div class="screenshot-item"><img src="screenshots/F_1_desktop.png" alt="F1 Desktop"><div class="screenshot-caption">F_1_desktop.png — "నమస్తే"</div></div>
+  <div class="screenshot-item"><img src="screenshots/F_1_mobile.png" alt="F1 Mobile"><div class="screenshot-caption">F_1_mobile.png</div></div>
+  <div class="screenshot-item"><img src="screenshots/F_2_desktop.png" alt="F2 Desktop"><div class="screenshot-caption">F_2_desktop.png — "ఏ бумаట్స్ అందిన-regexp?"</div></div>
+  <div class="screenshot-item"><img src="screenshots/F_2_mobile.png" alt="F2 Mobile"><div class="screenshot-caption">F_2_mobile.png</div></div>
+  <div class="screenshot-item"><img src="screenshots/F_3_desktop.png" alt="F3 Desktop"><div class="screenshot-caption">F_3_desktop.png — "CSE 2-1 papers"</div></div>
+  <div class="screenshot-item"><img src="screenshots/F_3_mobile.png" alt="F3 Mobile"><div class="screenshot-caption">F_3_mobile.png</div></div>
+  <div class="screenshot-item"><img src="screenshots/F_4_desktop.png" alt="F4 Desktop"><div class="screenshot-caption">F_4_desktop.png — "Naa branch CSD, 2-1 papers undha?"</div></div>
+  <div class="screenshot-item"><img src="screenshots/F_4_mobile.png" alt="F4 Mobile"><div class="screenshot-caption">F_4_mobile.png</div></div>
+  <div class="screenshot-item"><img src="screenshots/F_5_desktop.png" alt="F5 Desktop"><div class="screenshot-caption">F_5_desktop.png — "సీఎస్డీ 2-1 పేపర్లు చెప్పండి"</div></div>
+  <div class="screenshot-item"><img src="screenshots/F_5_mobile.png" alt="F5 Mobile"><div class="screenshot-caption">F_5_mobile.png</div></div>
+</div>
+
+<hr style="border:none; border-top:2px solid #0b5cab; margin:24px 0;">
+
+<h2>Files Changed / Added</h2>
+
+<table>
+  <thead><tr><th>Category</th><th>Files</th></tr></thead>
+  <tbody>
+    <tr><td>Core Logic</td><td><code>netlify/functions/lib/knowledge.js</code>, <code>text.js</code>, <code>pipeline.js</code>, <code>conversation.js</code> (new), <code>suggestions.js</code> (new), <code>chat.js</code>, <code>health.js</code></td></tr>
+    <tr><td>Build &amp; Quality</td><td><code>scripts/build_knowledge.js</code>, <code>scripts/lib/kb_quality.js</code> (new), <code>scripts/validate_kb.js</code> (new), <code>scripts/verify_sync.js</code>, <code>scripts/migrate_kb_to_db.js</code></td></tr>
+    <tr><td>Crawler &amp; Widget</td><td><code>scraper/crawl.py</code>, <code>public/widget.js</code></td></tr>
+    <tr><td>Workflows</td><td><code>.github/workflows/sync.yml</code>, <code>sync-db.yml</code>, <code>ingest-qp.yml</code></td></tr>
+    <tr><td>Data (rebuilt KB)</td><td><code>data/kb/{MANIFEST.json,cards.json,docs.json,entities.json,file_catalog.json,index.json,sitemap.txt}</code>, <code>docs/source_manifest.json</code></td></tr>
+    <tr><td>Tests &amp; E2E</td><td><code>tests/e2e/screenshots.test.ts</code>, <code>screenshots/</code> (60 PNG files)</td></tr>
+    <tr><td>Report</td><td><code>PHASE13_REPORT.md</code>, this HTML report</td></tr>
+  </tbody>
+</table>
+
+<hr style="border:none; border-top:2px solid #0b5cab; margin:24px 0;">
+
+<h2>Known Pre-existing Issues (Unchanged)</h2>
+<ol>
+  <li><strong>CSD II-I paper scope</strong> — <code>data/catalogue.json</code> contains 23 multi-scope papers for CSD 2-1 where test expects 0. This is a catalogue data classification issue, not a code regression. 3 tests in <code>paper_scope.test.js</code> fail.</li>
+  <li><strong>Large file warning</strong> — <code>data/kb/docs.json</code> ~91 MB (compact JSON) triggers GitHub "large file" warning but is under 100 MB hard limit.</li>
+</ol>
+
+<hr style="border:none; border-top:2px solid #0b5cab; margin:24px 0;">
+
+<h2>Frozen Evaluation Baseline</h2>
+<p><strong>SHA256:</strong> <code>5e898c796b2352c364a1303dfcff49b05d16d5f5254beb3eb2b9e49e0ae72b7a</code><br>
+<strong>Status:</strong> Untouched — evaluation fixture unchanged.</p>
+
+<div class="footer">
+  <p>Report generated: 2026-12-18 | Commit: <code>c4aceac</code> | AITAM Chatbot Master Repair — Phase 13 Complete</p>
+</div>
+
+</body>
+</html>

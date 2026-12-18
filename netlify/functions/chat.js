@@ -23,6 +23,7 @@ const KB = require("./lib/knowledge");
 const T = require("./lib/text");
 const { answer: pipelineAnswer } = require("./lib/pipeline");
 const C = require("./lib/conversation");
+const S = require("./lib/suggestions");
 const llm = require("./lib/llm");
 
 const MAX_HISTORY = 8;
@@ -313,7 +314,7 @@ function paperFollowUps(filters = {}) {
   const out = [];
   if (branch) out.push(`${branch} 2-2 papers`);
   out.push("CSE 2-1 papers", "2024 old papers", "CSD subjects");
-  return [...new Set(out)].slice(0, 3);
+  return S.list([...new Set(out)].slice(0, 3), { kind: "contextual-followup", targetCategory: "question-papers" }, 3);
 }
 
 async function handlePhoto(payload, messages, last, prevUser) {
@@ -1384,7 +1385,11 @@ exports.handler = async (event) => {
           "I hit a temporary problem answering that. Please try again in a moment, or contact AITAM directly.\n\n" +
           FALLBACK_CONTACT,
         sources: [],
-        suggestions: ["What programmes does AITAM offer?", "What is the fee structure?", "Where is AITAM located?"],
+        suggestions: S.list(
+          ["What programmes does AITAM offer?", "What is the fee structure?", "Where is AITAM located?"],
+          { kind: "new-topic", targetCategory: "general" },
+          3
+        ),
         clarify: null,
         confidence: 0.1,
         lowConfidence: true,

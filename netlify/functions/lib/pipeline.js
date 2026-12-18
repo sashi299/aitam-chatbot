@@ -478,7 +478,11 @@ async function answer({ messages, extraContext = "", selection = null }) {
         reply:
           "I hit a temporary problem answering that. Please try again, or contact AITAM admissions at 92466 57908 / 92466 57913.\n\nSource: https://adityatekkali.edu.in/contact.php",
         sources: [],
-        suggestions: ["What programmes does AITAM offer?", "What is the fee structure?", "Where is AITAM?"],
+        suggestions: S.list(
+          ["What programmes does AITAM offer?", "What is the fee structure?", "Where is AITAM?"],
+          { kind: "new-topic", targetCategory: "general" },
+          3
+        ),
         clarify: null,
         confidence: 0.1,
         lowConfidence: true,
