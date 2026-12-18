@@ -131,7 +131,7 @@ web:csmresearchvision | departments | Department of CSM | department; department
 web:csmugpeos | departments | Department of CSM | department; departments; dept
 web:csmugpsos | departments | Department of CSM | department; departments; dept
 web:csmvision | departments | Department of CSM | department; departments; dept
-web:departments | departments | Departments | department; dept; విభాగం
+web:departments | departments | Departments | department; dept; hod
 web:ece | departments | Electronics & Communication Engineering | department; departments; dept
 web:eceachievements | departments | Electronics & Communication Engineering | department; departments; dept
 web:ecefdp | departments | Electronics & Communication Engineering | department; departments; dept
@@ -252,7 +252,7 @@ web:extendedprofile | general | NAAC Cycle 2 - Extended Profile | branch; branch
 web:gokart | general | Gokart | AITAM | leadership; dean; deans
 web:hackerearth | general | Industry Training | fee; fees; fee structure
 web:iic | general | Institution’s Innovation Council | naac; nba; aicte
-web:iicactivities | general | IIC Activities | CSE; EEE; ME
+web:iicactivities | general | IIC Activities | research; publication; patent
 web:iicteam | general | IIC Team | leadership; dean; deans
 web:iipc | general | IIPC | department; departments; dept
 web:iipc_internship | general | AITAM Excellence in teaching | fee; fees; fee structure

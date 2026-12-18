@@ -48,6 +48,14 @@ jobs:
             npm install --omit=dev --ignore-scripts
           fi
 
+      - name: Audit question-paper catalogue before migrating
+        if: ${{ inputs.dataset == 'both' || inputs.dataset == 'qp' }}
+        run: node scripts/audit_catalogue.js --quiet
+
+      - name: Validate KB snapshot before migrating it
+        if: ${{ inputs.dataset == 'both' || inputs.dataset == 'kb' }}
+        run: node scripts/validate_kb.js
+
       - name: Synchronize question-paper catalogue
         if: ${{ inputs.dataset == 'both' || inputs.dataset == 'qp' }}
         env:

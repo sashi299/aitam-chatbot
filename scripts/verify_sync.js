@@ -19,6 +19,7 @@
 const crypto = require("crypto");
 const fs = require("fs");
 const path = require("path");
+const { validateKb } = require("./lib/kb_quality");
 
 const ROOT = path.resolve(__dirname, "..");
 const ARGS = process.argv.slice(2);
@@ -101,8 +102,20 @@ const evidence = {};
           (select count(*) from public.kb_entities)::int entities,
           (select count(*) from public.kb_snapshots)::int snapshots
       `)).rows[0];
+      // Local quality gate first: never migrate/verify parity for a degraded
+      // local dataset.
+      const localValidation = validateKb({
+        manifest,
+        entities: readJson("data/kb/entities.json", {}),
+        pages: readJson("data/kb/pages.json", []),
+        cards: readJson("data/kb/cards.json", []),
+      });
+      if (!localValidation.ok) {
+        for (const e of localValidation.errors) problems.push(`local KB quality gate: ${e}`);
+      }
       evidence.kb = {
         sourceBuiltAt: manifest.builtAt || null,
+        quality: localValidation.checks,
         local: {
           documents: (docs.documents || []).length,
           chunks: (docs.chunks || []).length,
@@ -119,6 +132,35 @@ const evidence = {};
       }
       if (Number(counts.chunks) < (docs.chunks || []).length) {
         problems.push(`kb_chunks ${counts.chunks} < local ${(docs.chunks || []).length}`);
+      }
+      if (Number(counts.pages) < Number(manifest.pages || 0)) {
+        problems.push(`kb_pages ${counts.pages} < manifest ${manifest.pages}`);
+      }
+      if (Number(counts.cards) < Number(manifest.cards || 0)) {
+        problems.push(`kb_cards ${counts.cards} < manifest ${manifest.cards}`);
+      }
+      if (Number(counts.faculty) < Number(manifest.faculty || 0)) {
+        problems.push(`kb_faculty ${counts.faculty} < manifest ${manifest.faculty}`);
+      }
+      const kbState = (await pool.query(
+        "select dataset, version, status, synced_at, counts from public.dataset_sync_state where dataset = 'kb'",
+      )).rows[0];
+      evidence.kb.syncState = kbState || null;
+      if (!kbState) {
+        problems.push("dataset_sync_state has no kb row.");
+      } else {
+        if (kbState.status !== "ok") problems.push(`dataset_sync_state kb status=${kbState.status}`);
+        if (manifest.builtAt && String(kbState.version) !== String(manifest.builtAt)) {
+          problems.push(
+            `dataset_sync_state kb version ${kbState.version} != manifest builtAt ${manifest.builtAt}`,
+          );
+        }
+        const sc = kbState.counts || {};
+        for (const key of ["cards", "pages", "faculty"]) {
+          if (Number(sc[key]) !== Number(counts[key])) {
+            problems.push(`dataset_sync_state kb counts.${key} ${sc[key]} != table count ${counts[key]}`);
+          }
+        }
       }
     }
 

@@ -1,9 +1,12 @@
 // Answer pipeline: normalize -> deterministic entity -> page retrieval ->
 // optional LLM routing/answering -> extractive fallback. Never returns blank.
 
+const crypto = require("crypto");
 const T = require("./text");
 const KB = require("./knowledge");
 const llm = require("./llm");
+const C = require("./conversation");
+const S = require("./suggestions");
 
 const CACHE = new Map();
 const CACHE_TTL_MS = 15 * 60 * 1000;
@@ -37,21 +40,21 @@ function logTraffic(event) {
   }
 }
 
-function combinedQuestion(messages, last) {
-  const users = messages.filter((m) => m.role === "user").map((m) => m.content);
-  const prev = users.length > 1 ? users[users.length - 2] : "";
-  const text = String(last.content || "");
-  // A new standalone query should replace the active search intent.
-  // Only combine if it's a genuine follow-up with contextual relevance.
-  if (prev && text.trim().split(/\s+/).length <= 4 && text.length < 40) {
-    // Check if this is a genuine follow-up (not a new topic)
-    // Look for common follow-up phrases
-    const isFollowUp = /^(yes|no|details|more|tell me more|explain|why|how|show|open|download|pdf|page|next|previous)\b/i.test(text.trim());
-    if (isFollowUp) {
-      return `${text} ${prev}`.trim();
-    }
-  }
-  return text;
+// Combine ONLY genuine follow-ups with the previous user turn. Standalone
+// one-word/topic queries ("R&D", "departments", "MBA", "hostel", "fees") and
+// structured new-topic selections replace the active intent; structured
+// clarification answers and contextual follow-ups know exactly what they
+// refer to (see conversation.js).
+function combinedQuestion(messages, last, selection = null) {
+  if (selection) return C.analyzeTurn({ messages, selection }).queryText;
+  return C.analyzeTurn({ messages: messages || [] }).queryText;
+}
+
+function cacheKey(question, queryText, nq, messages, selection, extraContext) {
+  const turn = C.analyzeTurn({ messages, selection });
+  const fp = C.contextFingerprint({ messages, selection, extraContext });
+  const raw = [nq.language, nq.normalized, question, turn.turnKind, fp].join("|");
+  return crypto.createHash("sha1").update(raw).digest("hex");
 }
 
 function dedupeSources(sources, limit = 3) {
@@ -204,12 +207,13 @@ async function rewriteInLanguage(question, facts, lang, budgetMs) {
   }
 }
 
-async function runAnswer({ messages, extraContext = "" }) {
+async function runAnswer({ messages, extraContext = "", selection = null }) {
   const llmDeadline = Date.now() + LLM_TOTAL_BUDGET_MS;
   const llmRemaining = () => llmDeadline - Date.now();
   const last = messages[messages.length - 1];
+  const turn = C.analyzeTurn({ messages, selection });
   const question = String(last.content || "").trim();
-  const queryText = combinedQuestion(messages, last);
+  const queryText = turn.queryText || question;
   const nq = T.normalizeQuery(queryText);
   const lang = nq.language || "en";
 
@@ -295,7 +299,12 @@ async function runAnswer({ messages, extraContext = "" }) {
       confidence: ent.confidence || 0.85,
       lowConfidence: Boolean(ent.lowConfidence),
       answerMode: ent.clarify ? "clarify" : answerMode,
-      meta: { language: lang, entityType: ent.type, candidates: results.slice(0, 5).map((r) => r.card.id) },
+      meta: {
+        language: lang,
+        entityType: ent.type,
+        turnKind: turn.turnKind,
+        candidates: results.slice(0, 5).map((r) => r.card.id),
+      },
     };
   }
 
@@ -348,7 +357,7 @@ async function runAnswer({ messages, extraContext = "" }) {
           // weak for the matched pages to be presented as evidence.
           sources: [],
           suggestions: KB.suggestionsFrom(results, nq, 3),
-          clarify: { question: route.clarify.question, buttons: (route.clarify.buttons || []).slice(0, 8).map((b) => ({ label: b, value: b })) },
+          clarify: S.clarify(route.clarify, { intentId: "clarify", context: "router", targetCategory: "general" }),
           confidence: 0.3,
           lowConfidence: true,
           answerMode: "clarify",
@@ -435,6 +444,7 @@ async function runAnswer({ messages, extraContext = "" }) {
     answerMode,
     meta: {
       language: lang,
+      turnKind: turn.turnKind,
       candidates: merged.slice(0, 5).map((r) => r.card.id),
       topScore: merged[0] ? Number((merged[0].score || 0).toFixed(3)) : 0,
     },
@@ -444,18 +454,24 @@ async function runAnswer({ messages, extraContext = "" }) {
 /**
  * Public entry point. Caches and dedupes identical questions.
  */
-async function answer({ messages, extraContext = "" }) {
+async function answer({ messages, extraContext = "", selection = null }) {
   const last = messages[messages.length - 1];
   const question = String((last && last.content) || "").trim();
-  const nq = T.normalizeQuery(question);
-  const key = `${nq.language}|${nq.normalized}|${question.toLowerCase().slice(0, 120)}`;
+  const sel = C.cleanSelection(selection);
+  const turn = C.analyzeTurn({ messages, selection: sel });
+  const queryText = turn.queryText || question;
+  const nq = T.normalizeQuery(queryText);
+  // Context-dependent answers must never collide with an unrelated later
+  // short query: include a fingerprint of the previous turn, selection and
+  // extra context in the cache key.
+  const key = cacheKey(question, queryText, nq, messages, sel, extraContext);
   const cached = cacheGet(key);
   if (cached) return { ...cached, meta: { ...cached.meta, cached: true } };
   if (INFLIGHT.has(key)) return INFLIGHT.get(key);
 
   const job = (async () => {
     try {
-      return await runAnswer({ messages, extraContext });
+      return await runAnswer({ messages, extraContext, selection: sel });
     } catch (err) {
       console.error("Pipeline error:", String((err && err.message) || err).slice(0, 300));
       const fb = {
@@ -476,6 +492,11 @@ async function answer({ messages, extraContext = "" }) {
   INFLIGHT.set(key, job);
   try {
     const result = await job;
+    if (result) {
+      // Every pipeline path (entity, faculty-by-subject, clarify, extractive,
+      // fallback) reports the analyzer's turn kind for traceability.
+      result.meta = { ...(result.meta || {}), turnKind: turn.turnKind };
+    }
     if (result && result.reply) cacheSet(key, result);
     if (result.answerMode === "no-data") {
       // Knowledge-gap queue: true misses (searched everywhere, not on the
@@ -514,4 +535,11 @@ async function answer({ messages, extraContext = "" }) {
   }
 }
 
-module.exports = { answer, combinedQuestion, validateGroundedReply };
+module.exports = {
+  answer,
+  combinedQuestion,
+  validateGroundedReply,
+  cacheKey,
+  analyzeTurn: C.analyzeTurn,
+  contextFingerprint: C.contextFingerprint,
+};

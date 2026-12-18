@@ -7,6 +7,7 @@
 const fs = require("fs");
 const path = require("path");
 const T = require("./text");
+const S = require("./suggestions");
 
 // KB location must survive both local dev and the Netlify Lambda layout,
 // where the project folder can be nested one level below the task root
@@ -603,7 +604,7 @@ function norm(s) {
   return String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").replace(/\s+/g, " ").trim();
 }
 
-const NAME_HONORIFICS = new Set(["dr", "prof", "professor", "sri", "smt", "mr", "mrs", "ms", "miss", "kumari"]);
+const NAME_HONORIFICS = new Set(["dr", "prof", "professor", "sri", "smt", "mr", "mrs", "ms", "miss", "kumari", "sir", "madam"]);
 const NAME_DEGREES = new Set(["phd", "ph", "mtech", "btech", "mba", "mca", "msc", "bsc", "miste", "miete", "fie"]);
 const NAME_FILLERS = new Set([
   "who", "is", "what", "this", "that", "an", "the", "of", "about", "profile", "details", "detail",
@@ -1027,6 +1028,530 @@ function findRole(nq, raw) {
   return "";
 }
 
+function roleKey(s) {
+  return String(s || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+}
+
+function findContactForRole(entities, role) {
+  const all = [...(entities.contacts || []), ...(entities.leadership || [])].filter(
+    (c) => c && c.name && plausiblePersonName(c.name)
+  );
+  const key = roleKey(role);
+  let hit = all.find((c) => roleKey(c.role) === key);
+  if (hit) return hit;
+  if (role === "dean r&d") {
+    hit = all.find((c) => /^dean/.test(norm(c.role)) && /\br\s*&\s*d\b|\bresearch\b/.test(norm(c.role)));
+    if (hit) return hit;
+  }
+  if (role === "director") {
+    hit = all.find(
+      (c) =>
+        /\bdirector\b/.test(norm(c.role)) &&
+        !/\br\s*&\s*d\b|\bresearch\b/.test(norm(c.role)) &&
+        !/\b(academic|placement|physical|student)\b/.test(norm(c.role))
+    );
+    if (hit) return hit;
+  }
+  if (role === "tpo") {
+    hit = all.find((c) => /placement/.test(norm(c.role)));
+    if (hit) return hit;
+  }
+  if (role === "exam controller") {
+    hit = all.find((c) => /controller of examination|exam controller/.test(norm(c.role)));
+    if (hit) return hit;
+  }
+  return null;
+}
+
+function hodKeysFromRole(role) {
+  const raw = String(role || "").toLowerCase().trim();
+  if (!/\bhod\b|head\s+of\s+(?:the\s+)?department|department\s+head/.test(raw)) return [];
+  // "HOD-BSH (CSE,CSM,CSD,IT)" is the HOD of BSH, not of CSE/CSM/CSD/IT:
+  // only the part before any parenthetical branch list identifies the dept.
+  let part = raw.replace(/^.*?\bhod\b[-:\s]*/, "").split(/[\(\[]/)[0].trim();
+  if (!part || part === raw) part = raw.replace(/^.*?\bhod\b[-:\s]*/, "");
+  const keys = [];
+  for (const k of ["civil", "eee", "ece", "mech", "cse", "it", "csm", "csd", "csc", "bsh", "mba", "mca", "bba", "bca"]) {
+    if (new RegExp(`(^|[^a-z])${k}([^a-z]|$)`).test(part)) keys.push(k);
+  }
+  return keys;
+}
+
+function officialHodFor(entities, key) {
+  const rows = (entities.contacts || [])
+    .filter((c) => c && plausiblePersonName(c.name) && hodKeysFromRole(c.role).includes(key))
+    .map((c) => {
+      let score = 0;
+      if (c.email) score += 4;
+      if (/\/contact\.php/i.test(c.sourceUrl || "")) score += 3;
+      if (/^hod/i.test(String(c.role || "").trim())) score += 1;
+      return { c, score };
+    })
+    .sort((a, b) => b.score - a.score);
+  return rows.length ? rows[0].c : null;
+}
+
+function hodForDepartment(entities, d) {
+  const official = officialHodFor(entities, d.key);
+  if (official && official.name) {
+    return {
+      name: official.name,
+      role: official.role || "",
+      email: official.email || "",
+      phone: official.phone || "",
+      sourceId: official.sourceId || "",
+      sourceUrl: official.sourceUrl || "",
+      contact: official,
+    };
+  }
+  if (d.hod && plausiblePersonName(d.hod)) {
+    return {
+      name: d.hod,
+      role: d.hodDesignation || "",
+      email: "",
+      phone: "",
+      sourceId: d.sourceId || "",
+      sourceUrl: d.sourceUrl || "",
+      contact: null,
+    };
+  }
+  return null;
+}
+
+/* ---------------- programme helpers ---------------- */
+
+function requestedProgrammeCode(raw) {
+  const s = norm(raw);
+  if (/\bmba\b|master of business administration|management studies/.test(s)) return "MBA";
+  if (/\bmca\b|master of computer applications?/.test(s)) return "MCA";
+  if (/\bbba\b|bachelor of business administration/.test(s)) return "BBA";
+  if (/\bbca\b|bachelor of computer applications?/.test(s)) return "BCA";
+  if (/\bdiploma\b|\bpolytechnic\b|\bpoly\b/.test(s)) return "Diploma";
+  if (/\bm\s*tech\b|\bmtech\b/.test(s)) return "M.Tech";
+  if (/\bb\s*tech\b|\bbtech\b/.test(s)) return "B.Tech";
+  return "";
+}
+
+function canonicalProgram(program) {
+  const p = norm(program);
+  if (/^b\s*tech|^btech/.test(p)) return "B.Tech";
+  if (/^m\s*tech|^mtech/.test(p)) return "M.Tech";
+  if (/\bmba\b|master of business|management studies/.test(p)) return "MBA";
+  if (/\bmca\b|master of computer application/.test(p)) return "MCA";
+  if (/\bbba\b|bachelor of business/.test(p)) return "BBA";
+  if (/\bbca\b|bachelor of computer application/.test(p)) return "BCA";
+  if (/diploma|polytechnic/.test(p)) return "Diploma";
+  return String(program || "").replace(/\s+/g, " ").trim();
+}
+
+function canonicalProgrammeBranch(branch) {
+  let b = String(branch || "")
+    .toLowerCase()
+    .replace(/\s*\((?:cse|civil|civ|ece|eee|mech|me|csm|csd|csc|mba|mca|bba|bca)\s*\)\s*$/i, "")
+    .replace(/&/g, " and ")
+    .replace(/\b(and|of)\b/g, " ")
+    .replace(/[^a-z0-9]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  // btech/mtech pages spell the same branch "CIVIL - STRUCTURAL ENGINEERING";
+  // programs.php says "Structural Engineering". Collapse so rows never double.
+  if (/^(?:civil\s+)?structural engineering$/.test(b)) b = "structural engineering";
+  return b;
+}
+
+function programmeDeptKey(r) {
+  if (r && r.department) return String(r.department).toLowerCase();
+  const s = `${(r && r.program) || ""} ${(r && r.branch) || ""}`.toLowerCase();
+  if (/diploma|polytechnic/.test(s)) return "diploma";
+  if (/\bbba\b|business administration/.test(s)) return "bba";
+  if (/\bbca\b|bachelor of computer application/.test(s)) return "bca";
+  if (/\bmba\b|master of business|management studies/.test(s)) return "mba";
+  if (/\bmca\b|master of computer application/.test(s)) return "mca";
+  if (/data science|\(ds\)|\bcsd\b|siesdi|sisdi/.test(s)) return "csd";
+  if (/artificial intelligence|machine learning|aiml|\bcsm\b/.test(s)) return "csm";
+  if (/cyber security|\bcsc\b/.test(s)) return "csc";
+  if (/information technology/.test(s)) return "it";
+  if (/electronics\s*(?:&|and)\s*communication|\bece\b/.test(s)) return "ece";
+  if (/electrical|\beee\b/.test(s)) return "eee";
+  if (/mechanical|\bmech\b/.test(s)) return "mech";
+  if (/civil/.test(s)) return "civil";
+  if (/computer science|computer engineering|\bcse\b/.test(s)) return "cse";
+  return "";
+}
+
+function normalizedProgrammes(entities) {
+  const seen = new Map();
+  for (const r of entities.programs || []) {
+    if (!r || !r.branch || !r.program) continue;
+    const prog = canonicalProgram(r.program);
+    const category = norm(r.category || "");
+    const key = `${prog}|${canonicalProgrammeBranch(r.branch)}|${category}`;
+    let score = 0;
+    if (r.intake) score += 2;
+    if (r.duration) score += 1;
+    if (/\/programs\.php/i.test(r.sourceUrl || "")) score += 2;
+    if (r.category) score += 1;
+    if (r.name) score += 1;
+    const prev = seen.get(key);
+    if (!prev || score > prev.score) seen.set(key, { score, r: { ...r, program: prog } });
+  }
+  const order = ["B.Tech", "M.Tech", "MBA", "MCA", "BBA", "BCA", "Diploma"];
+  return [...seen.values()]
+    .map((x) => x.r)
+    .sort((a, b) => {
+      const ai = order.indexOf(a.program);
+      const bi = order.indexOf(b.program);
+      if (ai !== bi) return (ai < 0 ? 99 : ai) - (bi < 0 ? 99 : bi);
+      const ac = /working/i.test(a.category || "") ? 1 : 0;
+      const bc = /working/i.test(b.category || "") ? 1 : 0;
+      if (ac !== bc) return ac - bc;
+      return String(a.branch).localeCompare(String(b.branch));
+    });
+}
+
+function programmeLine(r) {
+  const bits = [`${r.intake ? `${r.intake} seats` : "intake not published"}`];
+  if (r.duration) bits.push(r.duration);
+  if (r.category && /working/i.test(r.category)) bits.push("Working Professionals");
+  return `• ${r.branch || r.program} — ${bits.join(", ")}`;
+}
+
+function programmeListing(core, entities, nq, raw, addSource) {
+  let rows = normalizedProgrammes(entities);
+  if (!rows.length) return null;
+  const rawText = String(raw || "");
+  const nonBtech =
+    /\b(apart\s+from|other\s+than|besides|excluding|except|non[- ]?|without)\b[^.!?]{0,40}\bb\.?\s*tech\b/i.test(rawText) ||
+    /\bb\.?\s*tech\b[^.!?]{0,30}\b(apart|other\s+than|besides|excluding|except|non)\b/i.test(rawText);
+  const progCode = requestedProgrammeCode(rawText);
+  const branches = (nq.branches || []).filter((b) => b && ["cse", "ece", "eee", "mech", "civil", "it", "csm", "csd", "csc", "bsh", "mba", "mca", "bba", "bca", "diploma"].includes(b));
+  if (nonBtech) {
+    rows = rows.filter((r) => r.program !== "B.Tech");
+  } else if (progCode) {
+    rows = rows.filter((r) => r.program === progCode);
+  }
+  if (branches.length) {
+    const filtered = rows.filter((r) => branches.includes(programmeDeptKey(r)));
+    if (filtered.length) rows = filtered;
+    // "CSE branches" should stay a B.Tech branch listing unless another
+    // programme was explicitly requested.
+    if (!progCode && !nonBtech && branches.some((b) => !["mba", "mca", "bba", "bca", "diploma"].includes(b)) &&
+        /\b(branches|branch|b\.?\s*tech|btech|intake|seats)\b/i.test(rawText)) {
+      const ug = rows.filter((r) => r.program === "B.Tech");
+      if (ug.length) rows = ug;
+    }
+  }
+  if (!rows.length) return null;
+
+  for (const r of rows.slice(0, 4)) {
+    const url = r.sourceUrl || "https://adityatekkali.edu.in/programs.php";
+    addSource(r.sourceId || "", url, "Programmes");
+  }
+  const asksDetails = /\b(details?|about|info|information|duration|eligibility|structure)\b/i.test(rawText);
+  let reply;
+  const specific = rows.length === 1 || ((progCode === "MCA" || progCode === "MBA" || progCode === "BBA" || progCode === "BCA") && branches.length && rows.every((r) => r.program === progCode));
+  if (specific && rows.length <= 2) {
+    if (rows.length > 1) {
+      reply = `AITAM ${rows[0].program} programme details:\n${rows.map((r) => `${programmeLine(r)}${r.level ? ` — ${r.level}` : ""}`).join("\n")}\n\nSource: ${rows[0].sourceUrl || "https://adityatekkali.edu.in/programs.php"}`;
+    } else {
+      const r = rows[0];
+      const lines = [r.branch && r.branch !== r.program ? `${r.program} — ${r.branch}` : r.program];
+      lines.push(`• Level: ${r.level || r.program}`);
+      if (r.duration) lines.push(`• Duration: ${r.duration}`);
+      lines.push(`• Intake: ${r.intake ? `${r.intake} seats` : "not published on the official programme page"}`);
+      if (r.category && /working/i.test(r.category)) lines.push("• Category: Working Professionals");
+      if (r.sourceUrl) lines.push(`• Source: ${r.sourceUrl}`);
+      reply = `AITAM ${r.program} programme details:\n${lines.join("\n")}`;
+    }
+  } else {
+    const groups = new Map();
+    for (const r of rows) {
+      if (!groups.has(r.program)) groups.set(r.program, []);
+      groups.get(r.program).push(r);
+    }
+    const parts = [];
+    for (const [prog, list] of groups) {
+      parts.push(`${prog} (${list.length}):\n${list.map(programmeLine).join("\n")}`);
+    }
+    const header = nonBtech
+      ? `AITAM programmes other than B.Tech (${rows.length}):`
+      : progCode
+        ? `AITAM ${progCode} programmes (${rows.length}):`
+        : `AITAM programmes offered (${rows.length} official programmes):`;
+    reply = `${header}\n${parts.join("\n\n")}\n\nIntake figures are as published; "intake not published" means the official page does not state a number.${asksDetails ? "" : ""}`;
+  }
+  const suggestionPool = [];
+  const pushSuggestion = (label, value, kind = "new-topic", intentId = "programs", context = null, targetCategory = "programs") => {
+    if (suggestionPool.some((x) => x.value.toLowerCase() === String(value).toLowerCase())) return;
+    suggestionPool.push({ label, value, kind, intentId, context, targetCategory });
+  };
+  if (specific && rows.length <= 2 && rows[0]) {
+    const r0 = rows[0];
+    pushSuggestion("What are its fees?", "What are its fees?", "contextual-followup", "fees", { programme: r0.program, branch: r0.branch }, "fees");
+    pushSuggestion(`Who is the HOD of ${r0.program}?`, `Who is the HOD of ${r0.program}?`, "new-topic", "hod", null, "departments");
+    pushSuggestion("Show all programmes", "What are all the programmes offered by AITAM?", "new-topic", "programs", null, "programs");
+    if (r0.program !== "MCA") pushSuggestion("MCA details", "MCA details", "new-topic", "programs", null, "programs");
+    if (r0.program !== "MBA") pushSuggestion("MBA details", "MBA details", "new-topic", "programs", null, "programs");
+  } else {
+    pushSuggestion("B.Tech branches", "B.Tech branches", "new-topic", "programs", null, "programs");
+    pushSuggestion("MBA details", "MBA details", "new-topic", "programs", null, "programs");
+    pushSuggestion("MCA details", "MCA details", "new-topic", "programs", null, "programs");
+    pushSuggestion("List all departments", "List all departments", "new-topic", "department-list", null, "departments");
+  }
+  return {
+    type: "programs",
+    confidence: 0.9,
+    reply,
+    sources: [],
+    facts: { programmes: rows, filter: { program: nonBtech ? "non-B.Tech" : progCode || "", branches } },
+    suggestions: suggestionPool.slice(0, 4),
+    suggestionsAreStructured: true,
+  };
+}
+
+/* ---------------- department / HOD / R&D answers ---------------- */
+
+function departmentNamesAnswer(core, entities, addSource) {
+  const depts = (entities.departments || []).filter((d) => d && (d.key || d.name));
+  if (!depts.length) return null;
+  const names = depts.map((d) => d.name || deptLabel(d.key));
+  addSource("web:departments", "https://adityatekkali.edu.in/departments.php", "Departments");
+  // BBA/BCA are official departments whose pages are separate from the
+  // departments.php overview list; cite them directly.
+  for (const key of ["bba", "bca"]) {
+    const d = depts.find((x) => x.key === key);
+    if (d && d.sourceUrl) addSource(d.sourceId || "", d.sourceUrl, `${deptLabel(key)} department`);
+  }
+  return {
+    type: "department-list",
+    confidence: 0.92,
+    reply: `AITAM has ${depts.length} departments:\n${names.map((n) => `• ${n}`).join("\n")}\n\nSource: https://adityatekkali.edu.in/departments.php`,
+    sources: [],
+    facts: { departments: depts.map((d) => ({ key: d.key, name: d.name || deptLabel(d.key) })) },
+    suggestions: [
+      { label: "List all HODs", value: "List all HODs", kind: "new-topic", intentId: "hod-list", targetCategory: "departments" },
+      { label: "List all departments with their HODs", value: "List all departments with their HODs", kind: "new-topic", intentId: "hod-list", targetCategory: "departments" },
+      { label: "CSE department details", value: "CSE department details", kind: "new-topic", intentId: "department", targetCategory: "departments" },
+      { label: "Who are the faculty in CSE?", value: "Who are the faculty in CSE?", kind: "new-topic", intentId: "faculty", targetCategory: "faculty" },
+    ],
+    suggestionsAreStructured: true,
+  };
+}
+
+function hodListAnswer(core, entities, addSource) {
+  const depts = (entities.departments || []).filter((d) => d && (d.key || d.name));
+  if (!depts.length) return null;
+  const lines = [];
+  const missing = [];
+  for (const d of depts) {
+    const hod = hodForDepartment(entities, d);
+    if (!hod || !plausiblePersonName(hod.name)) {
+      missing.push(d.name || deptLabel(d.key));
+      continue;
+    }
+    const bits = [`**${displayName(hod.name)}**`];
+    if (hod.role && /professor|associate|assistant/i.test(hod.role)) bits.push(hod.role);
+    if (hod.email) bits.push(hod.email);
+    lines.push(`• ${d.name || deptLabel(d.key)}: ${bits.join(" — ")}`);
+    if (hod.sourceId || hod.sourceUrl) addSource(hod.sourceId || "", hod.sourceUrl, "Contacts");
+  }
+  if (!lines.length) return null;
+  addSource("web:contact", "https://adityatekkali.edu.in/contact.php", "Contact");
+  return {
+    type: "hod-list",
+    confidence: 0.92,
+    reply:
+      `Heads of Departments (HODs) at AITAM:\n${lines.join("\n")}` +
+      (missing.length ? `\n\nHOD not published on the official site for: ${missing.join(", ")}.` : "") +
+      `\n\nSource: https://adityatekkali.edu.in/contact.php`,
+    sources: [],
+    facts: { hods: depts.map((d) => ({ key: d.key, department: d.name || deptLabel(d.key), hod: (hodForDepartment(entities, d) || {}).name || "" })) },
+    suggestions: [
+      { label: "List all departments", value: "List all departments", kind: "new-topic", intentId: "department-list", targetCategory: "departments" },
+      { label: "Who is the HOD of CSE?", value: "Who is the HOD of CSE?", kind: "new-topic", intentId: "hod", targetCategory: "departments" },
+      { label: "Who is the HOD of ECE?", value: "Who is the HOD of ECE?", kind: "new-topic", intentId: "hod", targetCategory: "departments" },
+      { label: "CSE faculty names list", value: "CSE faculty names list", kind: "new-topic", intentId: "faculty", targetCategory: "faculty" },
+    ],
+    suggestionsAreStructured: true,
+  };
+}
+
+function researchAnswer(core, entities, nq, raw, addSource) {
+  const r = entities.research || {};
+  const dean = r.dean || findContactForRole(entities, "dean r&d");
+  let director = r.director || findContactForRole(entities, "director r&d");
+  if (!director) {
+    director = (entities.contacts || []).find(
+      (c) => c && /\bdirector\b/.test(norm(c.role)) && /\br\s*&\s*d\b|\bresearch\b/.test(norm(c.role))
+    );
+  }
+  const rawText = String(raw || "");
+  const wantsDean = /\bdean\b/i.test(rawText) && /\b(r\s*&\s*d|r\s+and\s+d|rnd|research)\b/i.test(rawText);
+  const wantsDirector = /\bdirector\b/i.test(rawText) && /\b(r\s*&\s*d|r\s+and\s+d|rnd|research)\b/i.test(rawText);
+  const wantsIncharge = /\bin[-\s]?charge\b/i.test(rawText);
+  const wantsHead = wantsDean || wantsDirector || /\b(who|whose|name|evaru)\b/i.test(rawText) && /\b(head|heads|heading|lead|leads|dean|director|in[-\s]?charge|r\s*&\s*d|research)\b/i.test(rawText) || /\b(head|heads|heading|leads?)\s+(?:of\s+)?(?:the\s+)?(?:r\s*&\s*d|research)\b/i.test(rawText);
+  const baseUrl = r.sourceUrl || "https://adityatekkali.edu.in/researchanddevelopment.php";
+  const baseId = r.sourceId || "web:researchanddevelopment";
+  addSource(baseId, baseUrl, "Research And Development Cell");
+  if (wantsDean && dean) addSource(dean.sourceId || "web:contact", dean.sourceUrl || "https://adityatekkali.edu.in/contact.php", "Contact");
+  if (wantsDirector && director) addSource(director.sourceId || "web:contact", director.sourceUrl || "https://adityatekkali.edu.in/contact.php", "Contact");
+
+  const personLine = (c, label) => {
+    if (!c || !c.name) return "";
+    const bits = [`${label}: **${displayName(c.name)}**`];
+    if (c.email) bits.push(c.email);
+    if (c.phone) bits.push(`phone ${fmtPhone(c.phone)}`);
+    return `• ${bits.join(" — ")}`;
+  };
+
+  if (wantsHead && (wantsDean || wantsDirector || /\b(who|whose|name|evaru)\b/i.test(rawText) || /\b(head|heads|heading|leads?)\b/i.test(rawText))) {
+    const lines = [];
+    if (wantsDirector && !wantsDean) {
+      if (director) lines.push(personLine(director, "Director (R&D)"));
+      else lines.push("• Director (R&D): not published on the official contacts page.");
+    } else if (wantsDean && !wantsDirector) {
+      if (dean) lines.push(personLine(dean, "Dean R&D"));
+      else lines.push("• Dean R&D: not published on the official contacts page.");
+    } else {
+      if (dean) lines.push(personLine(dean, "Dean R&D"));
+      else lines.push("• Dean R&D: not published on the official contacts page.");
+      if (director) lines.push(personLine(director, "Director (R&D)"));
+    }
+    if (wantsIncharge && (r.coordinators || []).length) {
+      lines.push(`• R&D in-charges listed on the official R&D Cell page: ${r.coordinators.slice(0, 6).map((c) => `${displayName(c.name)}${c.department ? ` (${c.department})` : ""}${c.role ? `, ${c.role}` : ""}`).join("; ")}.`);
+    }
+    if (!lines.length) return null;
+    return {
+      type: "research-head",
+      confidence: 0.94,
+      reply:
+        `AITAM R&D leadership (as published on the official contacts/R&D Cell pages):\n${lines.join("\n")}\n\n` +
+        `Source: ${(dean && dean.sourceUrl) || (director && director.sourceUrl) || "https://adityatekkali.edu.in/contact.php"}`,
+      sources: [],
+      facts: { dean: dean || null, director: director || null },
+      suggestions: [
+        { label: "R&D Cell activities", value: "What are the R&D activities at AITAM?", kind: "new-topic", intentId: "research", targetCategory: "research" },
+        { label: "Research centres", value: "Research centres at AITAM", kind: "new-topic", intentId: "research", targetCategory: "research" },
+        { label: "R&D policy", value: "AITAM R&D policy", kind: "new-topic", intentId: "research", targetCategory: "research" },
+      ],
+      suggestionsAreStructured: true,
+    };
+  }
+
+  const activities = Array.isArray(r.activities) ? r.activities : [];
+  const docs = Array.isArray(r.documents) ? r.documents : [];
+  const asksCentres = /\b(centres?|centers?|recognition|jntu|ph\.?\s*d|scholars?|supervisors?)\b/i.test(rawText);
+  const asksReports = /\breports?\b/i.test(rawText) && !/\bquestion\s*papers?\b/i.test(rawText);
+  const asksPolicy = /\bpolicy\b/i.test(rawText);
+  const asksPublications = /\b(publications?|patents?|ipr|journals?|books?|consultancy|funding|projects?|fdp|conferences?)\b/i.test(rawText);
+
+  if (asksCentres) {
+    const centreUrl = r.centreUrl || "https://adityatekkali.edu.in/researchcenter.php";
+    addSource(r.centreId || "web:researchcenter", centreUrl, "AITAM Research Center");
+    const note =
+      r.centreNote ||
+      "The official AITAM Research Center page describes recognition as a Research Center by JNT University, Kakinada for the CSE, Mechanical and ECE departments (2014-15 & 2015-16) and lists research facilities (computer labs, journals, reference books) and research activities.";
+    return {
+      type: "research-centres",
+      confidence: 0.88,
+      reply: `AITAM research centre:\n• ${note}\n• Research supervisors and scholars are listed on the official Research Supervisors page.\n\nSource: ${centreUrl}`,
+      sources: [],
+      facts: { centreNote: note },
+      suggestions: [
+        { label: "Research supervisors", value: "AITAM research supervisors", kind: "new-topic", intentId: "research", targetCategory: "research" },
+        { label: "PhD faculty list", value: "AITAM PhD faculty list", kind: "new-topic", intentId: "research", targetCategory: "research" },
+        { label: "R&D Cell", value: "R&D", kind: "new-topic", intentId: "research", targetCategory: "research" },
+      ],
+      suggestionsAreStructured: true,
+    };
+  }
+  if (asksReports) {
+    const reportUrl = r.reportsUrl || "https://adityatekkali.edu.in/researchreports.php";
+    addSource(r.reportsId || "web:researchreports", reportUrl, "AITAM - Research Reports");
+    return {
+      type: "research-reports",
+      confidence: 0.86,
+      reply:
+        `AITAM's official Research Reports page lists sponsored research project reports (UGC/AICTE-funded projects across ECE, IT, MBA, Maths, ME and others). ` +
+        `The R&D Cell page also links the R&D Policy, research publications, patents, consultancy and external funding documents.\n\nSource: ${reportUrl}`,
+      sources: [],
+      facts: { reportUrl },
+      suggestions: [
+        { label: "R&D Cell", value: "R&D", kind: "new-topic", intentId: "research", targetCategory: "research" },
+        { label: "External funding", value: "AITAM external funding research", kind: "new-topic", intentId: "research", targetCategory: "research" },
+        { label: "Research publications", value: "AITAM research publications", kind: "new-topic", intentId: "research", targetCategory: "research" },
+      ],
+      suggestionsAreStructured: true,
+    };
+  }
+  if (asksPolicy) {
+    const policyDocs = docs.filter((d) => /polic/i.test(d.label || ""));
+    const links = policyDocs.slice(0, 3).map((d) => `• ${d.label}: ${d.url}`).join("\n");
+    return {
+      type: "research-policy",
+      confidence: 0.88,
+      reply:
+        `AITAM's R&D Cell page publishes the R&D Policy documents` +
+        (links ? `:\n${links}` : " (R&D Policy and R&D Policy w.e.f. 2027).") +
+        `\n\nSource: ${baseUrl}`,
+      sources: [],
+      facts: { policyDocs },
+      suggestions: [
+        { label: "R&D Cell", value: "R&D", kind: "new-topic", intentId: "research", targetCategory: "research" },
+        { label: "Research centres", value: "Research centres at AITAM", kind: "new-topic", intentId: "research", targetCategory: "research" },
+      ],
+      suggestionsAreStructured: true,
+    };
+  }
+  if (asksPublications) {
+    const relevant = docs.filter((d) => /publication|patent|ipr|consult|fund|fdp|membership|conference|book|citation|h-index|ethics|phd/i.test(d.label || ""));
+    const bullets = relevant.slice(0, 6).map((d) => `• ${d.label}${d.url ? ` — ${d.url}` : ""}`);
+    if (bullets.length) {
+      return {
+        type: "research-activities",
+        confidence: 0.86,
+        reply: `Official R&D Cell documents/pages for your query:\n${bullets.join("\n")}\n\nSource: ${baseUrl}`,
+        sources: [],
+        facts: { documents: relevant.slice(0, 6) },
+        suggestions: [
+          { label: "R&D Cell", value: "R&D", kind: "new-topic", intentId: "research", targetCategory: "research" },
+          { label: "Who heads R&D?", value: "Who heads R&D?", kind: "new-topic", intentId: "research-head", targetCategory: "research" },
+        ],
+        suggestionsAreStructured: true,
+      };
+    }
+  }
+
+  // Overview (R&D / research / R&D cell / activities).
+  const lines = [];
+  lines.push(`AITAM has a **Research and Development Cell (R&D Cell)** that coordinates research at the institute.`);
+  if (dean) lines.push(personLine(dean, "Dean R&D"));
+  if (director) lines.push(personLine(director, "Director (R&D)"));
+  if (activities.length) {
+    lines.push(`Official R&D Cell page lists: ${activities.slice(0, 12).join(", ")}${activities.length > 12 ? " and more" : ""}.`);
+  } else {
+    lines.push("The official R&D Cell page links the R&D Policy, IPR/patents, research publications, consultancy, FDPs, external funding, research centre recognition and PhD/research supervisor lists.");
+  }
+  if ((r.coordinators || []).length) {
+    lines.push(`Department R&D in-charges listed on the R&D Cell page include: ${r.coordinators.slice(0, 6).map((c) => `${displayName(c.name)}${c.department ? ` (${c.department})` : ""}`).join(", ")}${r.coordinators.length > 6 ? ", …" : ""}.`);
+  }
+  lines.push(`Research Centre page: ${r.centreNote || "AITAM Research Center recognition and facilities are described on the official Research Center page (researchcenter.php)."}`);
+  return {
+    type: "research-overview",
+    confidence: 0.88,
+    reply: `${lines.join("\n")}\n\nSource: ${baseUrl}`,
+    sources: [],
+    facts: { dean: dean || null, director: director || null, activities },
+    suggestions: [
+      { label: "Who heads R&D?", value: "Who heads R&D?", kind: "new-topic", intentId: "research-head", targetCategory: "research" },
+      { label: "R&D activities", value: "What are the R&D activities at AITAM?", kind: "new-topic", intentId: "research", targetCategory: "research" },
+      { label: "Research centres", value: "Research centres at AITAM", kind: "new-topic", intentId: "research", targetCategory: "research" },
+      { label: "R&D policy", value: "AITAM R&D policy", kind: "new-topic", intentId: "research", targetCategory: "research" },
+    ],
+    suggestionsAreStructured: true,
+  };
+}
+
 function resolveEntities(core, nq, raw, pages, opts) {
   if (!core || !core.entities) return null;
   const entities = core.entities;
@@ -1047,13 +1572,108 @@ function resolveEntities(core, nq, raw, pages, opts) {
   // 1. A person's name / employee ID in the faculty directory.
   const fc = facultyCandidates(entities, nq, raw);
 
+  // 1a. R&D is its own distinct category (never faculty/placements/
+  // programmes). Answer only from the official R&D Cell page + contacts.
+  const rawLowForCats = String(raw || "").toLowerCase();
+  const researchCue =
+    (nq.concepts || []).includes("research") ||
+    /\br\s*&\s*d\b|\br\s+and\s+d\b|\brnd\b|\bresearch(\s*(?:&|and)\s*development)?\b/.test(rawLowForCats);
+  const honorificPersonCue = norm(raw).split(" ").some((t) => NAME_HONORIFICS.has(t));
+  if (researchCue && !(honorificPersonCue && fc.unique)) {
+    const rOut = researchAnswer(core, entities, nq, raw, addSource);
+    if (rOut) {
+      rOut.sources = sources.slice();
+      return rOut;
+    }
+  }
+
+  // 1a-ter. "Apart from B.Tech" / "other than B.Tech" / "programmes excluding
+  // B.Tech" is a programme-list query with a non-B.Tech filter — never a
+  // person-name search (the "B" token used to match every B-initial faculty).
+  const rawLowCue = String(raw || "").toLowerCase();
+  const nonBtechCue =
+    /\b(apart\s+from|other\s+than|besides|excluding|except|without)\b[^.!?]{0,40}\bb\.?\s*tech\b/i.test(rawLowCue) ||
+    /\bb\.?\s*tech\b[^.!?]{0,30}\b(apart|other\s+than|besides|excluding|except)\b/i.test(rawLowCue);
+  if (nonBtechCue && !asksDocument && entities.programs && entities.programs.length) {
+    const pOut = programmeListing(core, entities, nq, raw, addSource);
+    if (pOut) {
+      pOut.sources = sources.slice();
+      return pOut;
+    }
+  }
+
+  // 1a-quater. Single-programme detail queries ("MBA details", "MCA
+  // details", "M.Tech details", "Diploma details"): answer from the official
+  // programme rows BEFORE department/faculty matching. The programme code
+  // also names a department (and "M.Tech" used to match unrelated faculty),
+  // but the student asked about the programme itself. Queries that explicitly
+  // say "department" stay on the department route below.
+  const rawForProg = String(raw || "").trim();
+  const turnTextEarly = String((opts && opts.lastText) || "").trim();
+  // A fee follow-up ("What are its fees?" / "MBA fees") must reach the fee
+  // handler even when the combined context contains the previous programme
+  // detail question ("MBA details").
+  const asksFeesNow = /\b(fees?|fee\s+structure|tuition|how\s+much|entha)\b/i.test(turnTextEarly);
+  const wantsOtherDetailNow = /\b(department|dept|eligibility|duration|intake|seats?|hostel|placements?|cutoff|cut-off)\b/i.test(turnTextEarly);
+  const progCodeEarly = requestedProgrammeCode(rawForProg);
+  const progOnlyWord = /^(?:b\.?\s*tech|m\.?\s*tech|mba|mca|bba|bca|diploma)\??$/i.test(rawForProg);
+  const progDetailCue = /\b(details?|about|info|information|duration|eligibility|intake|seats?|fee|fees|structure|programme|program|course|courses)\b/i.test(rawForProg);
+  if (
+    progCodeEarly &&
+    (progOnlyWord || progDetailCue || (nq.intents || []).includes("programs")) &&
+    !(asksFeesNow && !wantsOtherDetailNow) &&
+    !asksDocument &&
+    !(nq.concepts || []).includes("research") &&
+    !(nq.concepts || []).includes("placements") &&
+    !/\b(department|dept)\b/i.test(rawForProg) &&
+    entities.programs &&
+    entities.programs.length
+  ) {
+    const pEarly = programmeListing(core, entities, nq, raw, addSource);
+    if (pEarly) {
+      pEarly.sources = sources.slice();
+      return pEarly;
+    }
+  }
+
+  // 1a-bis. Generic department / HOD listings ("List all departments",
+  // "Department names only", "List all HODs", "List all departments with
+  // their HODs"). Single-branch HOD/faculty/department queries continue to
+  // the branch-aware block below.
+  const branchList = nq.branches || [];
+  const asksHodsWording =
+    /\b(hods?|heads?\s+of\s+(?:the\s+)?departments?|department\s+heads?|head\s+of\s+department|hod\s+list)\b/i.test(raw) ||
+    (/\b(hod|hods)\b/i.test(String((nq.text || ""))));
+  const asksDepartmentsWording = /\bdepartments?\b|\bdept\b/i.test(raw);
+  const asksFacultyWording = /\b(faculty|staff|professors?|teachers?|adhyapakulu)\b/i.test(raw);
+  if ((asksHodsWording || ((nq.concepts || []).includes("departments") && asksHodsWording)) && !branchList.length && !asksFacultyWording) {
+    const hOut = hodListAnswer(core, entities, addSource);
+    if (hOut) {
+      hOut.sources = sources.slice();
+      return hOut;
+    }
+  }
+  if (
+    asksDepartmentsWording &&
+    !branchList.length &&
+    !asksHodsWording &&
+    !asksFacultyWording &&
+    !(nq.concepts || []).includes("placements")
+  ) {
+    const dOut = departmentNamesAnswer(core, entities, addSource);
+    if (dOut) {
+      dOut.sources = sources.slice();
+      return dOut;
+    }
+  }
+
   // Topical questions ("B.Tech fees at AITAM") must not be hijacked by the
   // person matcher (the token "b" matches every B-initial faculty member).
   // Yield to the topical entity steps unless an honorific or an ID-shaped
   // token signals a person query. Bare follow-ups are unaffected.
-  const topicalQuery = /\b(fees?|hostel|transport|placements?|admissions?|intake|seats?|library|timetable|syllabus|curriculum|scholarships?|canteen|cafeteria|bus)\b/i.test(
-    norm(raw)
-  );
+  const topicalQuery = /\b(fees?|hostel|transport|placements?|admissions?|intake|seats?|library|timetable|syllabus|curriculum|scholarships?|canteen|cafeteria|bus|research|rnd|departments?|hods?|programmes?|programs?|program|projects?|courses?|branches|b\s*tech|m\s*tech|btech|mtech|mba|mca|bba|bca|diploma|degree|patents?|publications?|faculty|staff|professors?|teachers?|details?)\b/i.test(
+    String(raw || "").toLowerCase()
+  ) || /\br\s*&\s*d\b|\br\s+and\s+d\b/.test(norm(raw));
   const honorificCue = norm(raw).split(" ").some((t) => NAME_HONORIFICS.has(t));
   const codeCue = (norm(raw).match(/\b[a-z0-9]{7,}\b/g) || []).some((t) => /\d/.test(t) && /[a-z]/.test(t));
   const personIntent = !topicalQuery || honorificCue || codeCue;
@@ -1085,7 +1705,12 @@ function resolveEntities(core, nq, raw, pages, opts) {
         reply,
         sources,
         facts: fac,
-        suggestions: [`Who is the HOD of ${deptLabel(fac.department)}?`, `Who are the faculty in ${deptLabel(fac.department)}?`, `${deptLabel(fac.department)} department details`],
+        suggestions: [
+          { label: `Who is the HOD of ${deptLabel(fac.department)}?`, value: `Who is the HOD of ${deptLabel(fac.department)}?`, kind: "new-topic", intentId: "hod", targetCategory: "departments" },
+          { label: `Who are the faculty in ${deptLabel(fac.department)}?`, value: `Who are the faculty in ${deptLabel(fac.department)}?`, kind: "new-topic", intentId: "faculty", targetCategory: "faculty" },
+          { label: `${deptLabel(fac.department)} department details`, value: `${deptLabel(fac.department)} department details`, kind: "new-topic", intentId: "department", targetCategory: "departments" },
+        ],
+        suggestionsAreStructured: true,
       };
     }
     const deptKey = String(fac.department || "").toUpperCase();
@@ -1101,8 +1726,13 @@ function resolveEntities(core, nq, raw, pages, opts) {
       confidence: 0.7,
       reply,
       sources,
-      clarify: { question: "Which branch/semester papers do you want?", buttons },
+      clarify: S.clarify(
+        { question: "Which branch/semester papers do you want?", buttons },
+        { intentId: "qp", context: deptKey ? { branch: deptKey } : null, targetCategory: "question-papers" }
+      ),
       facts: fac,
+      suggestions: [],
+      suggestionsAreStructured: true,
     };
   }
   if (personIntent && fc.top && fc.unique) {
@@ -1143,8 +1773,13 @@ function resolveEntities(core, nq, raw, pages, opts) {
         lowConfidence: true,
         reply,
         sources,
-        clarify: { question: "Which person did you mean?", buttons },
+        clarify: S.clarify(
+          { question: "Which person did you mean?", buttons },
+          { intentId: "faculty-lookup", context: raw.trim(), targetCategory: "faculty" }
+        ),
         facts: { candidates: near.map((c) => c.f) },
+        suggestions: [],
+        suggestionsAreStructured: true,
       };
     }
   }
@@ -1168,7 +1803,12 @@ function resolveEntities(core, nq, raw, pages, opts) {
         reply: `AITAM has **${facultyAll.length} faculty members** across its departments:\n${lines.join("\n")}\n\nTell me a department (e.g. "CSE faculty") or a person's name for details.`,
         sources,
         facts: {},
-        suggestions: ["CSE faculty names list", "Who is the HOD of CSE?", "How many faculty members are in ECE?"],
+        suggestions: [
+          { label: "CSE faculty names list", value: "CSE faculty names list", kind: "new-topic", intentId: "faculty", targetCategory: "faculty" },
+          { label: "Who is the HOD of CSE?", value: "Who is the HOD of CSE?", kind: "new-topic", intentId: "hod", targetCategory: "departments" },
+          { label: "How many faculty members are in ECE?", value: "How many faculty members are in ECE?", kind: "new-topic", intentId: "faculty", targetCategory: "faculty" },
+        ],
+        suggestionsAreStructured: true,
       };
     }
     if (/^(hod|heads?|head of department)$/.test(bare)) {
@@ -1192,7 +1832,12 @@ function resolveEntities(core, nq, raw, pages, opts) {
           reply: `Heads of Departments (HODs) at AITAM:\n${lines.join("\n")}\n\nAsk "HOD of CSE" (or any branch) for contact details.`,
           sources,
           facts: {},
-          suggestions: ["Who is the HOD of CSE?", "Who is the HOD of ECE?", "CSE faculty names list"],
+          suggestions: [
+            { label: "Who is the HOD of CSE?", value: "Who is the HOD of CSE?", kind: "new-topic", intentId: "hod", targetCategory: "departments" },
+            { label: "Who is the HOD of ECE?", value: "Who is the HOD of ECE?", kind: "new-topic", intentId: "hod", targetCategory: "departments" },
+            { label: "CSE faculty names list", value: "CSE faculty names list", kind: "new-topic", intentId: "faculty", targetCategory: "faculty" },
+          ],
+          suggestionsAreStructured: true,
         };
       }
     }
@@ -1217,7 +1862,12 @@ function resolveEntities(core, nq, raw, pages, opts) {
         reply: `${bare.toUpperCase()} stands for **${full}** at AITAM.\n\nI can show its syllabus units, previous question papers, subject code, or faculty whose profiles list it as an area of interest — which branch/regulation do you need?`,
         sources,
         facts: {},
-        suggestions: [`${full} question papers`, `${full} units`, `Who teaches ${full}?`],
+        suggestions: [
+          { label: `${full} question papers`, value: `${full} question papers`, kind: "new-topic", intentId: "qp", targetCategory: "question-papers" },
+          { label: `${full} units`, value: `${full} units`, kind: "new-topic", intentId: "syllabus", targetCategory: "syllabus" },
+          { label: `Who teaches ${full}?`, value: `Who teaches ${full}?`, kind: "new-topic", intentId: "faculty", targetCategory: "faculty" },
+        ],
+        suggestionsAreStructured: true,
       };
     }
     if (/silver\s+ju(?:bilee|nilee|bilee)/i.test(raw) && pages) {
@@ -1239,7 +1889,12 @@ function resolveEntities(core, nq, raw, pages, opts) {
           reply: `AITAM marked its Silver Jubilee (25 years) with celebrations announced in late November–December 2026. The website mentions:\n${snippets.map((s) => `• “${s.text}”`).join("\n")}\n\nSee the linked notice(s) on the homepage/circulars for the schedule.`,
           sources,
           facts: {},
-          suggestions: ["Latest circulars", "What is the NAAC rating?", "About AITAM college"],
+          suggestions: [
+            { label: "Latest circulars", value: "Latest circulars", kind: "new-topic", intentId: "circulars", targetCategory: "circulars" },
+            { label: "What is the NAAC rating?", value: "What is the NAAC rating?", kind: "new-topic", intentId: "accreditation", targetCategory: "accreditation" },
+            { label: "About AITAM college", value: "About AITAM college", kind: "new-topic", intentId: "about", targetCategory: "about" },
+          ],
+          suggestionsAreStructured: true,
         };
       }
     }
@@ -1248,7 +1903,7 @@ function resolveEntities(core, nq, raw, pages, opts) {
   // 2. Leadership / office holder.
   const role = findRole(nq, raw);
   if (role) {
-    const c = pickContact(entities, new RegExp(role.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i"));
+    const c = findContactForRole(entities, role);
     if (c) {
       const line = `${c.role}: **${c.name}**${contactLine(c) ? ` — ${contactLine(c)}` : ""}.`;
       addSource(c.sourceId, c.sourceUrl, c.role);
@@ -1272,7 +1927,7 @@ function resolveEntities(core, nq, raw, pages, opts) {
       // token (facuty, faculity...) should still route to the faculty list.
       const fuzzyFaculty = (nq.tokens || []).some((t) => t.length >= 5 && (T.levenshtein(t, "faculty", 2) <= 2 || T.levenshtein(t, "professor", 2) <= 2));
       const asksFaculty = (nq.concepts || []).includes("faculty") || /\b(faculty|staff|teachers|professors|adhyapakulu)\b/i.test(raw) || fuzzyFaculty;
-      const asksHod = /\b(hod|head of (the )?department|vibhagadhipati)\b/i.test(raw) || ((nq.intents || []).includes("departments") && /\bwho\b/i.test(raw));
+      const asksHod = /\b(hod|head of (the )?department|head\s+of\s+dept|vibhagadhipati)\b/i.test(raw) || ((nq.intents || []).includes("departments") && /\bwho\b/i.test(raw));
       const asksCount =
         /\b(how many|count|number of|strength|entha mandi)\b/i.test(raw) &&
         /\b(faculty|staff|teachers|professors|adhyapakulu)\b/i.test(raw);
@@ -1292,14 +1947,9 @@ function resolveEntities(core, nq, raw, pages, opts) {
         })
         .sort((a, b) => b.s - a.s);
       const d = scoredDepts[0] && scoredDepts[0].s > 0 ? scoredDepts[0].dd : depts[0];
-      const contactHod = (entities.contacts || []).find((c) => {
-        const rc = norm(c.role);
-        return rc.includes("hod") && (rc.includes(norm(d.key)) || (d.key === "bsh" && rc.includes("bsh")));
-      });
-      // Prefer the official contacts-page HOD (has email/phone) over the
-      // faculty-page designation parse, which can be stale or misaligned.
-      const hodName =
-        contactHod && contactHod.email ? contactHod.name : d.hod || (contactHod ? contactHod.name : "");
+      const hodInfo = hodForDepartment(entities, d);
+      const contactHod = hodInfo ? hodInfo.contact : null;
+      const hodName = hodInfo && hodInfo.name ? hodInfo.name : "";
       if (asksHod && hodName && !asksSeats) {
         addSource(d.sourceId, d.sourceUrl, `${deptLabel(d.key)} department`);
         if (d.facultyPageId) addSource(d.facultyPageId, d.sourceUrl, `${deptLabel(d.key)} faculty`);
@@ -1309,7 +1959,7 @@ function resolveEntities(core, nq, raw, pages, opts) {
           confidence: 0.9,
           reply:
             `HOD of ${deptLabel(d.key)}: **${hodName}**` +
-            (d.hodDesignation ? ` (${d.hodDesignation})` : "") +
+            (d.hodDesignation || (contactHod && contactHod.role) ? ` (${d.hodDesignation || contactHod.role})` : "") +
             (contactHod && contactHod.email ? ` — ${contactHod.email}` : "") +
             (contactHod && contactHod.phone ? `, phone ${fmtPhone(contactHod.phone)}` : "") +
             `.\n\nSource: ${contactHod ? contactHod.sourceUrl : d.sourceUrl}`,
@@ -1337,18 +1987,31 @@ function resolveEntities(core, nq, raw, pages, opts) {
         }
       }
       if (
-        ((nq.concepts || []).includes("departments") || /\bdepartment\b/i.test(raw)) &&
+        !asksFeesNow &&
+        ((nq.concepts || []).includes("departments") || /\bdepartment\b/i.test(raw) || /\bdetails?\b/i.test(raw)) &&
         !(nq.concepts || []).includes("placements")
       ) {
         addSource(d.sourceId, d.sourceUrl, `${deptLabel(d.key)} department`);
+        const canonicalDeptPrograms = normalizedProgrammes(entities)
+          .filter((r) => programmeDeptKey(r) === d.key)
+          .map((r) => {
+            const base = r.branch && String(r.branch).toLowerCase() !== String(r.program).toLowerCase()
+              ? `${r.program} ${r.branch}`
+              : r.program;
+            return /working/i.test(r.category || "") ? `${base} (Working Professionals)` : base;
+          });
+        const deptProgramsShown = canonicalDeptPrograms.length
+          ? canonicalDeptPrograms
+          : (d.programs || []);
+        const deptHodName = hodName || d.hod || "";
         return {
           type: "department",
           confidence: 0.82,
           reply:
             `${deptLabel(d.key)} department` +
-            (d.hod ? ` — HOD **${d.hod}**` : "") +
+            (deptHodName ? ` — HOD **${deptHodName}**` : "") +
             (/^\d+$/.test(String(d.intake || "").trim()) ? `, intake ${d.intake}` : "") +
-            (d.programs && d.programs.length ? `, programmes: ${d.programs.join(", ")}` : "") +
+            (deptProgramsShown.length ? `, programmes: ${deptProgramsShown.join(", ")}` : "") +
             `.\n\nSource: ${d.sourceUrl}`,
           sources,
           facts: d,
@@ -1501,7 +2164,7 @@ function resolveEntities(core, nq, raw, pages, opts) {
   const asksSyllabusLike =
     (nq.intents || []).includes("syllabus") ||
     (nq.regulations || []).length > 0 ||
-    /\b(syllabus|curriculum|regulation|subjects|semester)\b/i.test(raw);
+    /\b(syllabus|curriculum|course\s+structure|regulation|subjects|semester)\b/i.test(raw);
   const asksContactQ = (nq.concepts || []).includes("contact") || /\b(contact|phone|email|address)\b/i.test(raw);
   const asksPrograms =
     !asksDocument &&
@@ -1515,56 +2178,16 @@ function resolveEntities(core, nq, raw, pages, opts) {
     // named departments are handled by section 3 above.
     ((nq.concepts || []).some((c) => ["btech", "mtech", "mba", "mca", "bba", "bca", "diploma", "branches"].includes(c)) ||
       /\b(programs?|programmes?|courses?|branches|intake|seats)\b/i.test(raw));
-  if (asksPrograms && entities.programs && entities.programs.length) {
-    let rows = entities.programs;
-    const progRe = /b\.?\s*tech|m\.?\s*tech|mba|mca|bba|bca|diploma|polytechnic/i;
-    const prog = (String(raw).match(progRe) || [])[0];
-    if (prog) {
-      const p = norm(prog).replace(/\s+/g, "");
-      const filtered = rows.filter((r) => norm(r.program).replace(/\s+/g, "").includes(p));
-      if (filtered.length) rows = filtered;
-    }
-    // Branch-code substring filtering would wrongly drop full-name rows
-    // ("Computer Science and Engineering (Artificial Intelligence...)") when
-    // the query branch code is "csm"; exact-match scoring below decides.
-    if (rows.length) {
-      // Prefer the programme whose branch name matches the question best
-      // (e.g. "CSE (AI & ML)" over plain CSE), instead of the first filtered row.
-      const rawNorm = ` ${norm(raw)} `;
-      const progNorm = prog ? norm(prog).replace(/\s+/g, "") : "";
-      const scored = rows.map((r) => {
-        let s = 0;
-        const branchWords = [...new Set(norm(r.branch).split(/\s+/).filter((w) => w.length > 2 && !["and", "the", "of", "eng", "engg"].includes(w)))];
-        let unmatched = 0;
-        for (const w of branchWords) {
-          if (rawNorm.includes(` ${w} `) || rawNorm.includes(w)) s += 2;
-          else unmatched += 1;
-        }
-        // Penalize branch qualifiers the user did not ask for ("Data Science"
-        // in a plain CSE question, "Computer Science" in an AIML question).
-        s -= unmatched * 1.5;
-        if (progNorm && norm(r.program).replace(/\s+/g, "").includes(progNorm)) s += 3;
-        if (nq.branches && nq.branches.some((b) => norm(r.branch).includes(b) || norm(r.program).includes(b))) s += 2;
-        return { r, s };
-      });
-      scored.sort((a, b) => b.s - a.s);
-      const best = scored[0] && scored[0].s >= 4 ? [scored[0].r] : rows;
-      const lines = best.slice(0, 12).map((r) => `• ${r.program} — ${r.branch}${r.intake ? `: ${r.intake} seats` : ""}${r.duration ? ` (${r.duration})` : ""}`);
-      if (scored[0] && scored[0].s < 4 && rows.length <= 12) {
-        // Generic programmes question: list all intake rows.
-      }
-      const source = best[0];
-      addSource(source.sourceId, source.sourceUrl, "Programs");
-      // B.Tech/M.Tech intake also appears on the degree-level pages.
-      if (/b\.?\s*tech/i.test(source.program)) addSource("web:btech", "https://adityatekkali.edu.in/btech.php", "B.Tech programmes");
-      if (/m\.?\s*tech/i.test(source.program)) addSource("web:mtech", "https://adityatekkali.edu.in/mtech.php", "M.Tech programmes");
-      return {
-        type: "programs",
-        confidence: 0.86,
-        reply: `AITAM programmes and intake:\n${lines.join("\n")}\n\nSource: ${source.sourceUrl}`,
-        sources,
-        facts: rows,
-      };
+  if (
+    asksPrograms &&
+    !(nq.concepts || []).includes("research") &&
+    entities.programs &&
+    entities.programs.length
+  ) {
+    const pOut = programmeListing(core, entities, nq, raw, addSource);
+    if (pOut) {
+      pOut.sources = sources.slice();
+      return pOut;
     }
   }
 
@@ -1878,7 +2501,7 @@ function suggestionsFrom(results, nq, limit = 3) {
     if (out.length >= limit) break;
     push(f);
   }
-  return out.slice(0, limit);
+  return S.list(out.slice(0, limit), { kind: "new-topic", targetCategory: "general" }, limit);
 }
 
 function clarifyFor(nq, results) {
@@ -1889,36 +2512,51 @@ function clarifyFor(nq, results) {
   const asksFaculty = concepts.has("faculty") || intents.has("faculty");
   const asksFees = concepts.has("fees");
   if ((asksSyllabus || asksFaculty) && !(nq.branches || []).length) {
-    return {
+    return S.clarify({
       question: asksSyllabus
         ? "Which branch and regulation do you need? (e.g., CSE, CSD, CSC, ECE — AR25/AR23)"
         : "Which department's faculty list do you need?",
       buttons: branchButtons.map((b) => ({ label: b, value: b })),
-    };
+      intentId: asksSyllabus ? "syllabus" : "faculty",
+      context: asksSyllabus ? "syllabus" : "faculty",
+      targetCategory: asksSyllabus ? "syllabus" : "faculty",
+    }, { intentId: asksSyllabus ? "syllabus" : "faculty", context: asksSyllabus ? "syllabus" : "faculty" });
   }
   if (asksFees && !/\b(b\.?\s*tech|m\.?\s*tech|mba|mca|bba|bca|diploma|hostel|transport)\b/i.test(nq.text)) {
-    return {
+    return S.clarify({
       question: "Which programme's fee do you want to see?",
       buttons: ["B.Tech", "M.Tech", "MBA", "MCA", "BBA", "BCA", "Diploma", "Hostel", "Transport"].map((b) => ({ label: b, value: b })),
-    };
+      intentId: "fees",
+      context: "fees",
+      targetCategory: "fees",
+    }, { intentId: "fees", context: "fees", targetCategory: "fees" });
   }
   if (intents.has("examinations") && !(nq.branches || []).length && /\b(timetable|exam schedule|exam dates)\b/i.test(nq.text)) {
-    return {
+    return S.clarify({
       question: "Which branch and year/semester do you need the exam schedule for?",
       buttons: branchButtons.slice(0, 6).map((b) => ({ label: b, value: b })),
-    };
+      intentId: "examinations",
+      context: "exam timetable",
+      targetCategory: "examinations",
+    }, { intentId: "examinations", context: "exam timetable" });
   }
   return null;
 }
 
 function stats() {
   const core = CORE;
+  const ent = core && core.entities ? core.entities : {};
   return {
     loaded: Boolean(core),
     error: LOAD_ERROR,
     cards: core ? core.cards.length : 0,
     sitemapChars: core ? core.sitemap.length : 0,
-    faculty: core && core.entities.faculty ? core.entities.faculty.length : 0,
+    faculty: ent.faculty ? ent.faculty.length : 0,
+    programmes: ent.programs ? ent.programs.length : 0,
+    departments: ent.departments ? ent.departments.length : 0,
+    leadership: ent.leadership ? ent.leadership.length : 0,
+    contacts: ent.contacts ? ent.contacts.length : 0,
+    research: Boolean(ent.research && ent.research.unitName),
     source: core ? core.source || null : null,
     dbDown: SNAPSHOT_FAILED.size > 0,
     snapshotFailures: [...SNAPSHOT_FAILED],
@@ -1944,6 +2582,11 @@ module.exports = {
   scoreNameVariant,
   nameParts,
   queryNameTokens,
+  hodForDepartment,
+  officialHodFor,
+  normalizedProgrammes,
+  requestedProgrammeCode,
+  findContactForRole,
   stats,
   getSitemap: () => (CORE ? CORE.sitemap : ""),
   getCore: () => CORE,

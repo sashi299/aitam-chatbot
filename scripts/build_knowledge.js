@@ -15,6 +15,7 @@ const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
 const T = require("../netlify/functions/lib/text.js");
+const { validateKb } = require("./lib/kb_quality");
 
 const ROOT = path.resolve(__dirname, "..");
 const CRAWL = path.join(ROOT, "data", "crawl");
@@ -959,58 +960,235 @@ function cleanDesignation(d) {
     .trim();
 }
 
+function programmeDepartment(program, branch) {
+  const prog = String(program || "").toLowerCase();
+  const s = `${program} ${branch}`.toLowerCase();
+  if (/diploma|polytechnic/.test(prog)) return "diploma";
+  if (/bba|business administration/.test(s)) return "bba";
+  if (/bca|bachelor of computer applications/.test(s)) return "bca";
+  if (/\bmba\b|management studies/.test(s)) return "mba";
+  if (/\bmca\b|computer applications/.test(s)) return "mca";
+  if (/data science|\bcsd\b|\(ds\)/.test(s)) return "csd";
+  if (/ai\s*&\s*ml|aiml|artificial intelligence|machine learning|\bcsm\b/.test(s)) return "csm";
+  if (/cyber security|\bcsc\b/.test(s)) return "csc";
+  if (/information technology/.test(s)) return "it";
+  if (/electronics\s*(?:&|and)\s*communication|\bece\b/.test(s)) return "ece";
+  if (/electrical|\beee\b/.test(s)) return "eee";
+  if (/mechanical|\bmech\b/.test(s)) return "mech";
+  if (/civil/.test(s)) return "civil";
+  if (/computer science|computer engineering|\bcse\b/.test(s)) return "cse";
+  return "";
+}
+
+function cleanProgrammeBranch(raw) {
+  return String(raw || "")
+    .replace(/^(?:B\.?\s*Tech|M\.?\s*Tech)\s*[-–:]\s*/i, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+const BRANCH_ACRONYMS = {
+  cse: "CSE", ece: "ECE", eee: "EEE", it: "IT", csm: "CSM", csd: "CSD", csc: "CSC",
+  ai: "AI", ml: "ML", aiml: "AIML", mba: "MBA", mca: "MCA", bba: "BBA", bca: "BCA",
+  vlsi: "VLSI", ipr: "IPR", iot: "IOT", cad: "CAD", cam: "CAM", cnc: "CNC",
+};
+
+function titleCaseWords(text) {
+  const words = String(text || "").toLowerCase().split(/\s+/).filter(Boolean);
+  return words
+    .map((w, idx) => {
+      const clean = w.replace(/^[^a-z0-9]+|[^a-z0-9]+$/g, "");
+      if (BRANCH_ACRONYMS[clean]) return w.replace(new RegExp(clean, "i"), BRANCH_ACRONYMS[clean]);
+      if (idx > 0 && /^(and|of|the|for|in|&)$/.test(clean)) return w;
+      return w.charAt(0).toUpperCase() + w.slice(1);
+    })
+    .join(" ");
+}
+
+function titleCaseBranch(raw) {
+  const t = String(raw || "").replace(/\s+/g, " ").trim();
+  if (!t) return t;
+  // Parenthetical qualifiers are often published in ALL CAPS ("... (ARTIFICIAL
+  // INTELLIGENCE AND MACHINE LEARNING)"); title-case each parenthetical as a
+  // whole so multi-word groups are handled, keeping branch acronyms intact.
+  const segs = t.split(/(\([^()]*\))/g).filter((x) => x !== "");
+  return segs
+    .map((seg) => {
+      if (/^\(.*\)$/.test(seg)) return "(" + titleCaseWords(seg.slice(1, -1)) + ")";
+      const words = seg.trim().split(/\s+/).filter(Boolean);
+      if (!words.length) return "";
+      if (!/[a-z]/.test(words.join(" "))) return titleCaseWords(words.join(" "));
+      return words
+        .map((w, idx) => {
+          if (!/[a-z]/.test(w) && /[A-Z]{2,}/.test(w)) {
+            const clean = w.toLowerCase().replace(/[^a-z0-9&]/g, "");
+            if (BRANCH_ACRONYMS[clean]) return w.replace(/[A-Za-z0-9&]+/, BRANCH_ACRONYMS[clean]);
+            return titleCaseWords(w);
+          }
+          if (idx > 0 && /^And$/.test(w)) return "and";
+          return w;
+        })
+        .join(" ");
+    })
+    .join(" ")
+    .replace(/\(\s+/g, "(")
+    .replace(/\s+\)/g, ")")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function canonicalProgrammeBranch(branch) {
+  let b = cleanProgrammeBranch(branch)
+    .replace(/\s*\((?:CSE|CIVIL|CIV|ECE|EEE|MECH|ME|IT|CSM|CSD|CSC|MBA|MCA|BBA|BCA)\)\s*$/i, "")
+    .replace(/&/g, " and ")
+    .toLowerCase()
+    .replace(/\b(and|of)\b/g, " ")
+    .replace(/[^a-z0-9]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  // mtech.php / btech.php spell the same M.Tech branch "CIVIL - STRUCTURAL
+  // ENGINEERING"; programs.php (the authoritative table) says "Structural
+  // Engineering". Collapse them so intake rows are never double-counted.
+  if (/^(?:civil\s+)?structural engineering$/.test(b)) b = "structural engineering";
+  return b;
+}
+
+function programmeType(name) {
+  const s = String(name || "").trim();
+  if (/^B\.?\s*tech\b/i.test(s)) return "B.Tech";
+  if (/^M\.?\s*tech\b/i.test(s)) return "M.Tech";
+  if (/^MBA\b|master of business administration/i.test(s)) return "MBA";
+  if (/^MCA\b|master of computer applications?/i.test(s)) return "MCA";
+  if (/^BBA\b|bachelor of business administration/i.test(s)) return "BBA";
+  if (/^BCA\b|bachelor of computer applications?/i.test(s)) return "BCA";
+  if (/diploma|polytechnic/i.test(s)) return "Diploma";
+  return "";
+}
+
 function parsePrograms(pages, faculty) {
   const programs = [];
-  const pPrograms = pages.find((p) => /\/programs\.php$/i.test(p.url));
-  const pBtech = pages.find((p) => /\/btech\.php$/i.test(p.url));
-  const pMtech = pages.find((p) => /\/mtech\.php$/i.test(p.url));
-  const pDiploma = pages.find((p) => /\/diploma\.php$/i.test(p.url));
-  const pMBA = pages.find((p) => /\/mba\.php$/i.test(p.url));
-  const pMCA = pages.find((p) => /\/mca\.php$/i.test(p.url));
-  const pBBA = pages.find((p) => /\/bba\.php$/i.test(p.url));
-  const pBCA = pages.find((p) => /\/bca\.php$/i.test(p.url));
-  const add = (program, level, branch, intake, duration, source) => {
-    if (!branch) return;
-    const key = `${program}|${branch}`.toLowerCase();
-    if (programs.some((x) => `${x.program}|${x.branch}`.toLowerCase() === key)) return;
-    programs.push({ id: "program:" + sha1(key).slice(0, 10), program, level, branch, intake: intake || "", duration: duration || "", sourceId: source ? source.id : "", sourceUrl: source ? source.url : "" });
+  const seen = new Set();
+  const pAt = (re) => pages.find((p) => re.test(p.url));
+  const add = (program, level, branchRaw, intake, duration, source, category = "Regular") => {
+    if (!program || !branchRaw) return false;
+    const branch = titleCaseBranch(cleanProgrammeBranch(branchRaw));
+    if (!branch) return false;
+    const key = `${program.toLowerCase()}|${canonicalProgrammeBranch(branch)}|${/working/i.test(category) ? "wp" : "regular"}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    programs.push({
+      id: "program:" + sha1(`${program}|${branch}|${category}`).slice(0, 10),
+      name: `${program} ${branch}`.replace(/\s+/g, " ").trim(),
+      program,
+      level,
+      degreeType: program,
+      branch,
+      department: programmeDepartment(program, branch),
+      category,
+      intake: String(intake || ""),
+      duration: duration || "",
+      specializations: [],
+      eligibility: "",
+      admissionRoute: "",
+      sourceId: source ? source.id : "",
+      sourceUrl: source ? source.url : "",
+      lastVerifiedAt: NOW,
+      lastVerifiedAcademicYear: "",
+    });
+    return true;
   };
-  // Prefer the structured programs table.
+
+  // 1) Official programme table (programs.php): complete UG/PG regular and
+  // working-professional rows (B.Tech, M.Tech, MBA, MCA). Built page text has
+  // whitespace collapsed, so sections are sliced and rows matched on the
+  // "<name> <year> <duration> <intake> Permanent" structure.
+  const pPrograms = pAt(/\/programs\.php$/i);
   if (pPrograms) {
-    const t = pPrograms.text;
-    const rows = [...t.matchAll(/(B\.?\s*Tech|M\.?\s*Tech|MBA|MCA|BBA|BCA|Diploma|Polytechnic)[\s-]+([^0-9]{2,110}?)\s+(20\d{2})\s+([1-4])\s+(\d{2,4})/g)];
-    for (const m of rows) {
-      const prog = m[1].replace(/\s+/g, " ").replace(/\.\s*/g, ".").trim();
-      const branch = m[2].replace(/\s+/g, " ").trim();
-      add(prog, /B\.?\s*Tech/i.test(prog) ? "UG" : /M\.?\s*Tech/i.test(prog) ? "PG" : "PG", branch, m[5], m[4] + " years", pPrograms);
-    }
-  }
-  const parseSimple = (p, prog, level, duration) => {
-    if (!p) return;
-    const re = /(?:^|\|)\s*([A-Z][A-Z &()./-]{3,90}?)\s*\|\s*(\d{2,4})\s*(?=\||$)/g;
-    let m;
-    while ((m = re.exec(p.text)) !== null) {
-      if (/name of the branch|intake|sno/i.test(m[1])) continue;
-      add(prog, level, m[1].trim(), m[2], duration, p);
-    }
-    // Fallback: "BRANCH NAME 360" sequences after the table header.
-    if (!programs.some((x) => x.sourceId === p.id)) {
-      const re2 = /([A-Z][A-Z &()./-]{5,80}?)\s+(\d{2,4})\b/g;
-      let m2;
-      while ((m2 = re2.exec(p.text)) !== null) {
-        if (/INTAKE|PROGRAM|BRANCH|SEATS|YEAR|FEES|COUNSEL/i.test(m2[1])) continue;
-        add(prog, level, m2[1].trim(), m2[2], duration, p);
+    const cut = String(pPrograms.text || "").replace(/\s+/g, " ").split(/Sri Aditya Educational Society/i)[0];
+    const uStart = cut.search(/U\.G\s+PROGRAMS/i);
+    const pStart = cut.search(/P\.G\s+PROGRAMS/i);
+    const segments = [];
+    const splitWp = (slice, level) => {
+      const wp = slice.search(/Working Professionals/i);
+      if (wp >= 0) {
+        segments.push([slice.slice(0, wp), "Regular", level]);
+        segments.push([slice.slice(wp), "Working Professionals", level]);
+      } else {
+        segments.push([slice, "Regular", level]);
+      }
+    };
+    if (uStart >= 0) splitWp(cut.slice(uStart, pStart > uStart ? pStart : cut.length), "UG");
+    if (pStart >= 0) splitWp(cut.slice(pStart), "PG");
+    const rowRe =
+      /(B\.?\s*Tech\s*[-–]?\s*.+?|M\.?\s*Tech\s*[-–]?\s*.+?|Master of Business Administration|Master of Computer Applications?|MBA|MCA|BBA|BCA)\s+((?:19|20)\d{2})\s+([1-5])\s+(\d{2,4})\s+(?:Permanent|Temporary)/gi;
+    for (const [seg, category, level] of segments) {
+      rowRe.lastIndex = 0;
+      let m;
+      while ((m = rowRe.exec(seg)) !== null) {
+        const rawName = m[1].replace(/^\d+\.?\s*/, "").trim();
+        const type = programmeType(rawName);
+        if (!type) continue;
+        const branch = type === "MBA" || type === "MCA" || type === "BBA" || type === "BCA" ? type : cleanProgrammeBranch(rawName);
+        const inferred =
+          type === "B.Tech" || type === "BBA" || type === "BCA" ? "UG" : type === "Diploma" ? "Diploma" : type === "M.Tech" || type === "MBA" || type === "MCA" ? "PG" : level;
+        const fallbackDur =
+          type === "B.Tech" ? "4 years" : type === "M.Tech" || type === "MBA" || type === "MCA" ? "2 years" : type === "Diploma" ? "3 years" : "";
+        add(type, inferred, branch, m[4], `${m[3]} years` || fallbackDur, pPrograms, category);
       }
     }
+  }
+
+  // 2) Branch-table pages fill rows the structured table did not list
+  // (diploma streams and future additions). Duplicates are skipped by the
+  // canonical key, so programs.php values always win.
+  const parseBranchTable = (p, program, level, duration) => {
+    if (!p) return;
+    const head = String(p.text || "").replace(/\s+/g, " ").split(/Sri Aditya Educational Society/i)[0];
+    const at = head.lastIndexOf("Intake");
+    if (at < 0) return;
+    const seg = head.slice(at + "Intake".length);
+    const rowRe = /([A-Z][A-Za-z0-9 &().,/-]{3,105}?)\s+(\d{2,4})(?=\s|$)/g;
+    let m;
+    while ((m = rowRe.exec(seg)) !== null) {
+      const name = m[1].trim();
+      if (/INTAKE|SEATS|Name of the Branch|PROGRAM/i.test(name)) continue;
+      if (name.length < 4 || name.length > 110) continue;
+      add(program, level, name, m[2], duration, p, "Regular");
+    }
   };
-  parseSimple(pBtech, "B.Tech", "UG", "4 years");
-  parseSimple(pMtech, "M.Tech", "PG", "2 years");
-  parseSimple(pDiploma, "Diploma", "Diploma", "3 years");
-  // Department pages carry intake/HOD for MBA/MCA/BBA/BCA.
-  for (const [p, prog, level, dur] of [[pMBA, "MBA", "PG", "2 years"], [pMCA, "MCA", "PG", "2 years"], [pBBA, "BBA", "UG", "3 years"], [pBCA, "BCA", "UG", "3 years"]]) {
+  parseBranchTable(pAt(/\/btech\.php$/i), "B.Tech", "UG", "4 years");
+  parseBranchTable(pAt(/\/mtech\.php$/i), "M.Tech", "PG", "2 years");
+  parseBranchTable(pAt(/\/diploma\.php$/i), "Diploma", "Diploma", "3 years");
+
+  // 3) MBA/MCA/BBA/BCA department pages publish their intake (and HOD).
+  for (const [p, prog, level, dur] of [
+    [pAt(/\/mba\.php$/i), "MBA", "PG", "2 years"],
+    [pAt(/\/mca\.php$/i), "MCA", "PG", "2 years"],
+    [pAt(/\/bba\.php$/i), "BBA", "UG", "3 years"],
+    [pAt(/\/bca\.php$/i), "BCA", "UG", "3 years"],
+  ]) {
     if (!p) continue;
-    const m = p.text.match(/(?:Students\s+)?Intake\s*:?\s*(\d{2,4})/i);
-    add(prog, level, prog, m ? m[1] : "", dur, p);
+    const txt = String(p.text || "").replace(/\s+/g, " ");
+    let m = null;
+    if (prog === "MCA") {
+      m =
+        txt.match(/Students?\s+Intake\s*:?\s*(\d{2,4})/i) ||
+        txt.match(/Branch\s+Intake\s*:\s*MCA\s*:\s*(\d{2,4})/i) ||
+        txt.match(/\bMCA\s*:?\s+(\d{2,4})\s+Head of the Department/i);
+    } else if (prog === "MBA") {
+      m = txt.match(/\bMBA\s+(\d{2,4})\s+Head of the Department/i) || txt.match(/\bMBA\s+(\d{2,4})\b/);
+    } else if (prog === "BBA") {
+      m =
+        txt.match(/\bBBA\s+(\d{2,4})\s+Head of the Department/i) ||
+        txt.match(/program\s+BBA\s+has\s+an\s+intake\s+of\s+(\d{2,4})/i) ||
+        txt.match(/\bBBA\s+(\d{2,4})\b/);
+    } else if (prog === "BCA") {
+      m =
+        txt.match(/\bBCA\s+(\d{2,4})\s+Head of the Department/i) ||
+        txt.match(/Branch\s+Intake\s*:\s*BCA\s*:\s*(\d{2,4})/i) ||
+        txt.match(/\bBCA\s*:?\s+(\d{2,4})\b/);
+    }
+    add(prog, level, prog, m ? m[1] : "", dur, p, "Regular");
   }
   return programs;
 }
@@ -1040,11 +1218,10 @@ function parseDepartments(pages, faculty, programs) {
     const members = faculty.filter((f) => f.department === d);
     const hod = members.find((f) => /hod|head of department/i.test(f.designation) && isPlausiblePersonName(f.name));
     const deptPrograms = programs.filter((p) => {
+      if (p.department) return p.department === d;
       const aliases = (T.BRANCH_ALIASES[d] || []).filter((a) => a.length >= 4);
-      return aliases.some((a) => {
-        if (/^[a-z ]+$/.test(a)) return new RegExp(`\\b${a.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(p.branch);
-        return p.branch.toLowerCase().includes(a.toLowerCase());
-      }) || normKey(p.program) === d;
+      const branchLow = String(p.branch || "").toLowerCase();
+      return aliases.some((a) => branchLow.includes(String(a).toLowerCase())) || normKey(p.program) === d;
     });
     if (!mainPage && !facultyPage && !members.length) continue;
     // Flagship intake: the department's largest regular UG programme
@@ -1056,8 +1233,10 @@ function parseDepartments(pages, faculty, programs) {
       arr
         .filter((p) => p.intake)
         .sort((a, b) => parseInt(b.intake, 10) - parseInt(a.intake, 10));
+    const regularRows = deptPrograms.filter((p) => !/working/i.test(p.category || ""));
     const flagship =
-      byIntakeDesc(deptPrograms.filter((p) => p.level === "UG"))[0] ||
+      byIntakeDesc(regularRows.filter((p) => p.level === "UG"))[0] ||
+      byIntakeDesc(regularRows)[0] ||
       byIntakeDesc(deptPrograms)[0] ||
       null;
     out.push({
@@ -1067,7 +1246,12 @@ function parseDepartments(pages, faculty, programs) {
       hodDesignation: hod ? hod.designation : "",
       facultyCount: members.length,
       intake: flagship ? flagship.intake : "",
-      programs: deptPrograms.map((p) => `${p.program} ${p.branch}`),
+      programs: deptPrograms.map((p) => {
+        const base = p.branch && p.branch.toLowerCase() !== String(p.program).toLowerCase()
+          ? `${p.program} ${p.branch}`
+          : p.program;
+        return /working/i.test(p.category || "") ? `${base} (Working Professionals)` : base;
+      }),
       sourceId: (mainPage || deptPage || facultyPage || {}).id || "",
       facultyPageId: facultyPage ? facultyPage.id : "",
       sourceUrl: (mainPage || facultyPage || {}).url || "",
@@ -1360,6 +1544,162 @@ function parseAccreditation(pages) {
   return out;
 }
 
+/* ---------------- research / R&D entity ---------------- */
+
+const RESEARCH_DOC_LABELS = [
+  [/Research-Promotion-Policy/i, "R&D Policy (2024-25)"],
+  [/arpf26/i, "R&D Policy (w.e.f 2027)"],
+  [/2_patents/i, "Patents"],
+  [/3_bookpublications/i, "Books / Book Publications"],
+  [/4_bookchapters/i, "Book Chapters in Edited Volumes"],
+  [/1_consultancy/i, "Consultancy"],
+  [/5_FDP_organized/i, "FDPs Organised"],
+  [/6_FDP_attended/i, "FDPs Attended"],
+  [/code_of_ethics/i, "Research Ethics / Code of Ethics"],
+  [/7_external_grant/i, "External Funding"],
+  [/8_research_centers/i, "Research Centres"],
+  [/9_publications/i, "Research Publications"],
+  [/10_memberships/i, "Society Memberships"],
+  [/11_conference_organised/i, "Conferences Organised"],
+  [/13_List_of_PhD_Faculty/i, "List of PhD Faculty"],
+  [/Papers%20Notified|Papers Notified/i, "Papers Notified on UGC Website"],
+  [/Citation%20Index|Citation Index/i, "Citation Index"],
+  [/12_h-index/i, "H-Index"],
+  [/14_financial_support/i, "Financial Support Provided"],
+  [/15_PHD_students_data/i, "Details of PhD Students Enrolled"],
+  [/3\.7\.1_b\.pdf/i, "Collaborative Activities"],
+  [/6\.3\.1_a\.pdf/i, "Welfare Measures for Teaching & Non-Teaching Staff"],
+  [/student-projects/i, "Students Field Projects / Research Projects"],
+  [/Research_Supervisors_and_Scholars/i, "Research Supervisors and Scholars"],
+];
+
+function parseResearch(pages, contacts) {
+  const p = pages.find((x) => /\/researchanddevelopment\.php$/i.test(x.url));
+  if (!p) return null;
+  const text = String(p.text || "").replace(/\s+/g, " ");
+  const clean = text.split(/TABLES:|IMAGES:|LINKED DOCUMENTS:/)[0];
+
+  // 1) R&D Cell coordinators: name + designation/role + "View Profile".
+  const coordinators = [];
+  const coordStart = clean.search(/Research Supervisors and Scholars\s+View\s+/i);
+  const coordEnd = clean.search(/Sri Aditya Educational Society/i);
+  if (coordStart >= 0) {
+    let seg = clean.slice(coordStart).replace(/^Research Supervisors and Scholars\s+View\s+/i, "");
+    if (coordEnd > coordStart) seg = seg.split(/Sri Aditya Educational Society/i)[0];
+    const chunks = seg.split(/View Profile/i);
+    for (const rawChunk of chunks) {
+      const chunk = rawChunk.replace(/\s+/g, " ").trim();
+      if (!chunk) continue;
+      const nameM = chunk.match(
+        /^((?:Dr|Sri|Smt|Mr|Ms|Prof)\.?\s*[A-Z][A-Za-z.]*(?:\s+[A-Z][A-Za-z.]*){0,5}?)\s+(?=(?:Professor|Assoc\.?|Associate|Assistant|In-Charge|Central|Dean)\b)/i
+      );
+      if (!nameM) continue;
+      const name = nameM[1].replace(/\s+/g, " ").trim();
+      let rest = chunk.slice(nameM[0].length).trim();
+      let designation = "";
+      const desM = rest.match(/^(Professor|Associate\s+Professor|Assoc\.?\s*Professor|Assistant\s+Professor|Asst\.?\s*Professor)\s*/i);
+      if (desM) {
+        designation = desM[1].replace(/\s+/g, " ").trim();
+        rest = rest.slice(desM[0].length).trim();
+      }
+      const role = rest.replace(/\s+/g, " ").replace(/[.\s]+$/, "").trim();
+      if (!role) continue;
+      let department = "";
+      const inM = role.match(/In-Charge\s*\(R&D\)\s*(.+)$/i);
+      if (inM) department = inM[1].replace(/[.\s]+$/, "").replace(/\s*&\s*/g, " & ").trim();
+      if (coordinators.some((c) => c.name.toLowerCase() === name.toLowerCase())) continue;
+      coordinators.push({ name, designation, role, department });
+    }
+  }
+
+  // 2) Institute leadership: official contacts-page entries are preferred
+  // (they carry email/phone); the R&D Cell page names the Dean if the
+  // contacts page has no entry.
+  const findContact = (re) =>
+    (contacts || []).find((c) => c && re.test(String(c.role || "").replace(/\s+/g, " ")));
+  const pickPerson = (c) => (c ? { name: c.name, role: c.role, email: c.email || "", phone: c.phone || "", sourceId: c.sourceId || "", sourceUrl: c.sourceUrl || "" } : null);
+  let dean = pickPerson(findContact(/^Dean\s+R\s*&\s*D$/i) || findContact(/\bDean\b.*\bR\s*&\s*D\b/i));
+  if (!dean) {
+    const c = coordinators.find((x) => /^Dean\s+R&D$/i.test(x.role));
+    if (c) dean = { name: c.name, role: "Dean R&D", email: "", phone: "", sourceId: p.id, sourceUrl: p.url };
+  }
+  let director = pickPerson(findContact(/\bDirector\s*\(?\s*R\s*&\s*D\s*\)?/i));
+  if (!director) {
+    const c = coordinators.find((x) => /director/i.test(x.role) && /r\s*&\s*d/i.test(x.role));
+    if (c) director = { name: c.name, role: c.role, email: "", phone: "", sourceId: p.id, sourceUrl: p.url };
+  }
+
+  // 3) Official R&D activity/document labels from the R&D Cell page table.
+  const activities = [];
+  const tblM = String(p.text || "").match(/TABLES:\n([\s\S]*?)(?:\n\nIMAGES:|\n\nLINKED DOCUMENTS:|$)/);
+  if (tblM) {
+    for (const rawLine of tblM[1].split(/\n+/)) {
+      const line = rawLine.replace(/\s*\|\s*View.*$/i, "").replace(/\s+View$/i, "").replace(/\s*\|\s*$/g, "").replace(/^TABLES:\s*/i, "").trim();
+      if (line.length < 3 || line.length > 90) continue;
+      if (/^(TABLES|View|R&D Cell)$/i.test(line)) continue;
+      if (!activities.some((a) => a.toLowerCase() === line.toLowerCase())) activities.push(line);
+    }
+  }
+
+  // 4) R&D documents (PDF links under /Files/RD and the R&D pages), with
+  // labels derived from their official filenames/paths.
+  const documents = [];
+  const linkView = text.match(/LINKED DOCUMENTS:\s*([\s\S]*)$/i);
+  const linkText = linkView ? linkView[1] : "";
+  const linkRe = /([^\n]+?)\s*\((https?:\/\/[^)]+)\)/g;
+  let lm;
+  while ((lm = linkRe.exec(linkText)) !== null) {
+    const url = lm[2].trim();
+    if (!/^https?:\/\/(?:[a-z0-9-]+\.)*adityatekkali\.edu\.in\//i.test(url)) continue;
+    if (!/\/Files\/RD\/|reasearch|researchanddevelopment/i.test(url)) continue;
+    let label = "";
+    for (const [re, name] of RESEARCH_DOC_LABELS) {
+      if (re.test(url)) { label = name; break; }
+    }
+    if (!label) {
+      const rawLabel = lm[1].trim();
+      if (rawLabel && !/^(View|PDF)$/i.test(rawLabel)) label = rawLabel;
+    }
+    if (!label) continue;
+    if (documents.some((d) => d.url === url)) continue;
+    documents.push({ label, url });
+  }
+
+  // 5) Research Center recognition + Research Reports pages.
+  const centre = pages.find((x) => /\/researchcenter\.php$/i.test(x.url));
+  let centreNote =
+    "The official AITAM Research Center page describes recognition as a Research Center by JNT University, Kakinada for the CSE, Mechanical and ECE departments (2014-15 & 2015-16), research facilities and research activities.";
+  if (centre) {
+    const ct = String(centre.text || "").replace(/\s+/g, " ");
+    const rec =
+      ct.match(/(?:AITAM\s+)?has\s+got\s+recognized\s+as\s+Research\s+Cent(?:er|re).{5,360}?Ph\.?\s*Ds?\.(?:\s+and\s+also[^.]{0,140}\.)?/i) ||
+      ct.match(/recognized\s+as\s+Research\s+Cent(?:er|re).{5,320}?\./i);
+    if (rec) {
+      centreNote = rec[0].trim().replace(/^has\b/i, "AITAM has");
+      if (!/[.!]$/.test(centreNote)) centreNote += ".";
+      centreNote += " The page also lists research facilities (computer labs, journals and reference books) and research activities.";
+    }
+  }
+  const reports = pages.find((x) => /\/researchreports\.php$/i.test(x.url));
+
+  return {
+    unitName: "Research and Development Cell (R&D Cell)",
+    sourceId: p.id,
+    sourceUrl: p.url,
+    dean,
+    director,
+    coordinators,
+    activities,
+    documents,
+    centreId: centre ? centre.id : "",
+    centreUrl: centre ? centre.url : "https://adityatekkali.edu.in/researchcenter.php",
+    centreNote,
+    reportsId: reports ? reports.id : "",
+    reportsUrl: reports ? reports.url : "https://adityatekkali.edu.in/researchreports.php",
+    lastVerifiedAt: NOW,
+  };
+}
+
 function parseHostel(pages) {
   const p = pages.find((x) => /\/hostels\.php$/i.test(x.url));
   if (!p) return {};
@@ -1606,7 +1946,7 @@ function buildSitemap(cards) {
   return lines.join("\n");
 }
 
-function main() {
+async function main() {
   fs.mkdirSync(OUT, { recursive: true });
   let pagesIn = readJson(path.join(CRAWL, "pages.json"), null);
   let pdfsIn = readJson(path.join(CRAWL, "pdfs.json"), null);
@@ -1628,7 +1968,6 @@ function main() {
   }
   const { pages, cards: pageCards } = buildPages(pagesIn);
   // Attach page ids to faculty entries before entity extraction.
-  const pageById = new Map(pages.map((p) => [p.url, p]));
   for (const p of pages) {
     const orig = pagesIn.find((x) => x.url === p.url);
     if (orig && orig.facultyEntries) p.facultyEntries = orig.facultyEntries;
@@ -1653,6 +1992,7 @@ function main() {
   const placements = parsePlacements(pages);
   const hostel = parseHostel(pages);
   const accreditation = parseAccreditation(pages);
+  const research = parseResearch(pages, contacts);
 
   const cards = [...pageCards, ...pdfCards];
   const index = buildIndex(cards);
@@ -1692,23 +2032,41 @@ function main() {
     transport,
     placements,
     accreditation,
+    research,
   };
 
   // Source manifest evidence (docs/, not shipped in the function bundle),
   // then drop transient pageTexts so docs.json stays lean — page-aware
   // chunks already carry the text and page numbers.
   const sourceManifest = buildSourceManifest(pages, docs, docChunks, failures, excluded);
-  writeJson(path.join(ROOT, "docs", "source_manifest.json"), sourceManifest);
   for (const d of docs) delete d.pageTexts;
 
-  writeJson(path.join(OUT, "pages.json"), pages);
-  writeJson(path.join(OUT, "cards.json"), cards);
-  writeJson(path.join(OUT, "docs.json"), { documents: docs, chunks: docsIndex.chunks, index: docsIndex });
-  writeJson(path.join(OUT, "entities.json"), entities);
-  writeJson(path.join(OUT, "index.json"), index);
-  fs.writeFileSync(path.join(OUT, "sitemap.txt"), sitemap + "\n");
-  writeJson(path.join(OUT, "pdf_catalog.json"), catalog);
-  writeJson(path.join(OUT, "file_catalog.json"), (filesIn || []).map((f) => ({ url: f.url, title: f.title || "", kind: f.kind || "", skipped: Boolean(f.skipped), skipReason: f.skipReason || "", sourceParent: f.sourceParent || "", archivePath: f.archivePath || "" })));
+  // ---- Stage every output, validate hard quality gates, then publish -----
+  // A degraded/4-page/Cloudflare-challenge build MUST NOT overwrite the last
+  // valid data/kb snapshot. Writing to a staging folder and validating before
+  // any target file is replaced gives that guarantee (and makes the publish
+  // step an ordered set of file replacements with MANIFEST.json last).
+  const staging = path.join(ROOT, "data", `.kb-staging-${process.pid}-${Date.now()}`);
+  fs.mkdirSync(staging, { recursive: true });
+  const stageWrite = (name, obj) => {
+    const fp = path.join(staging, name);
+    // Compact JSON for data files: pretty-printing huge posting arrays and
+    // chunks doubles the file size (docs.json went ~90MB -> 155MB) and pushes
+    // the deploy bundle toward platform limits. JSON.parse is unaffected.
+    fs.writeFileSync(fp, JSON.stringify(obj));
+    return fp;
+  };
+  const sf = {
+    pages: stageWrite("pages.json", pages),
+    cards: stageWrite("cards.json", cards),
+    docs: stageWrite("docs.json", { documents: docs, chunks: docsIndex.chunks, index: docsIndex }),
+    entities: stageWrite("entities.json", entities),
+    index: stageWrite("index.json", index),
+    sitemap: (() => { const fp = path.join(staging, "sitemap.txt"); fs.writeFileSync(fp, sitemap + "\n"); return fp; })(),
+    pdf_catalog: stageWrite("pdf_catalog.json", catalog),
+    file_catalog: stageWrite("file_catalog.json", (filesIn || []).map((f) => ({ url: f.url, title: f.title || "", kind: f.kind || "", skipped: Boolean(f.skipped), skipReason: f.skipReason || "", sourceParent: f.sourceParent || "", archivePath: f.archivePath || "" }))),
+    source_manifest: stageWrite("source_manifest.json", sourceManifest),
+  };
 
   const manifest = {
     builtAt: NOW,
@@ -1729,10 +2087,10 @@ function main() {
     ocrPdfs: docs.filter((d) => d.ocr).length,
     sitemapChars: sitemap.length,
     sitemapTokensApprox: Math.round(sitemap.length / 4),
-    indexBytes: fs.statSync(path.join(OUT, "index.json")).size,
-    cardsBytes: fs.statSync(path.join(OUT, "cards.json")).size,
-    pagesBytes: fs.statSync(path.join(OUT, "pages.json")).size,
-    docsBytes: fs.statSync(path.join(OUT, "docs.json")).size,
+    indexBytes: fs.statSync(sf.index).size,
+    cardsBytes: fs.statSync(sf.cards).size,
+    pagesBytes: fs.statSync(sf.pages).size,
+    docsBytes: fs.statSync(sf.docs).size,
     faculty: faculty.length,
     facultyProfilesIndexed: docs.filter((d) => isProfilePdfUrl(d.url)).length,
     facultyProfilesWithText: docs.filter((d) => isProfilePdfUrl(d.url) && (d.text || "").length >= 80).length,
@@ -1742,6 +2100,9 @@ function main() {
     departments: departments.length,
     leadership: leadership.length,
     contacts: contacts.length,
+    research: Boolean(research && research.unitName),
+    researchCoordinators: research ? research.coordinators.length : 0,
+    researchDocuments: research ? research.documents.length : 0,
     crawlFailures: failures.length,
     excludedUrls: excluded.length,
     coverage: {
@@ -1752,12 +2113,66 @@ function main() {
       pdfCatalogUrls: catalog.length,
     },
   };
-  writeJson(path.join(OUT, "MANIFEST.json"), manifest);
+
+  const previousManifest = readJson(path.join(OUT, "MANIFEST.json"), null);
+  const validation = validateKb({ manifest, entities, pages, cards, previousManifest });
+  if (!validation.ok) {
+    fs.rmSync(staging, { recursive: true, force: true });
+    console.error("KB QUALITY GATE FAILED — data/kb was NOT overwritten.");
+    for (const e of validation.errors) console.error(`  ✗ ${e}`);
+    for (const w of validation.warnings) console.warn(`  ! ${w}`);
+    process.exitCode = 1;
+    return;
+  }
+  for (const w of validation.warnings) console.warn(`WARNING: ${w}`);
+
+  const stagedManifest = path.join(staging, "MANIFEST.json");
+  fs.writeFileSync(stagedManifest, JSON.stringify(manifest, null, 2));
+
+  const publish = (from, to) => {
+    fs.mkdirSync(path.dirname(to), { recursive: true });
+    try {
+      fs.renameSync(from, to);
+    } catch (_) {
+      fs.copyFileSync(from, to);
+      fs.rmSync(from, { force: true });
+    }
+  };
+  // Data files first, MANIFEST last so readers never see a new version
+  // pointer while the files behind it are still from the previous build.
+  publish(sf.pages, path.join(OUT, "pages.json"));
+  publish(sf.cards, path.join(OUT, "cards.json"));
+  publish(sf.docs, path.join(OUT, "docs.json"));
+  publish(sf.entities, path.join(OUT, "entities.json"));
+  publish(sf.index, path.join(OUT, "index.json"));
+  publish(sf.sitemap, path.join(OUT, "sitemap.txt"));
+  publish(sf.pdf_catalog, path.join(OUT, "pdf_catalog.json"));
+  publish(sf.file_catalog, path.join(OUT, "file_catalog.json"));
+  publish(sf.source_manifest, path.join(ROOT, "docs", "source_manifest.json"));
+  publish(stagedManifest, path.join(OUT, "MANIFEST.json"));
+  fs.rmSync(staging, { recursive: true, force: true });
+
   console.log(JSON.stringify(manifest, null, 2));
   if (manifest.faculty < 250) console.warn(`WARNING: only ${manifest.faculty} faculty parsed (expected ~336).`);
   if (manifest.sitemapTokensApprox > 14000) console.warn(`WARNING: site map is ${manifest.sitemapTokensApprox} tokens (>10k target).`);
 }
 
-if (require.main === module) main();
+if (require.main === module) {
+  Promise.resolve()
+    .then(main)
+    .catch((err) => {
+      console.error("build_knowledge failed:", err && err.stack ? err.stack : err);
+      process.exitCode = 1;
+    });
+}
 
-module.exports = { parseFacultyProfile, facultyAliases, enrichFacultyWithProfiles, isProfilePdfUrl };
+module.exports = {
+  parseFacultyProfile,
+  facultyAliases,
+  enrichFacultyWithProfiles,
+  isProfilePdfUrl,
+  parsePrograms,
+  parseResearch,
+  buildPages,
+};
+

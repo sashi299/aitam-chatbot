@@ -44,8 +44,20 @@ jobs:
         run: python scraper/crawl.py --workers 8 --max-pdfs 1500
 
       - name: Regenerate knowledge base, coverage report, generated tests
+        # build_knowledge.js stages its output, validates it with the hard
+        # quality gates (including collapse against the previously committed
+        # MANIFEST.json) and refuses to publish a degraded snapshot.
         run: |
+          mkdir -p /tmp/kb-prev
+          if git show HEAD:data/kb/MANIFEST.json > /tmp/kb-prev/MANIFEST.json 2>/dev/null; then
+            echo "previous valid manifest captured"
+          else
+            rm -f /tmp/kb-prev/MANIFEST.json
+          fi
           node scripts/build_knowledge.js
+          PREV_ARG=""
+          if [ -f /tmp/kb-prev/MANIFEST.json ]; then PREV_ARG="--previous /tmp/kb-prev/MANIFEST.json"; fi
+          node scripts/validate_kb.js $PREV_ARG
           node scripts/build_coverage_report.js
           node scripts/generate_tests.js
 

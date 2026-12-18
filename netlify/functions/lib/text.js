@@ -361,9 +361,9 @@ const STAFF_ROLE_ALIASES = {
 const SECTIONS = {
   admissions: ["admission", "admissions", "apply", "application", "eapcet", "eamcet", "cat b", "nri", "counselling", "seat", "intake", "eligibility", "fee reimbursement", "scholarship"],
   fees: ["fee", "fees", "tuition", "cost", "payment", "scholarship", "reimbursement"],
-  programs: ["program", "programs", "course", "courses", "branch", "branches", "btech", "mtech", "mba", "mca", "bba", "bca", "diploma", "degree", "specialization"],
-  departments: ["department", "departments", "dept", "branch department"],
-  faculty: ["faculty", "professor", "assistant professor", "associate professor", "teacher", "staff", "names", "qualification", "experience"],
+  programs: ["program", "programs", "programme", "programmes", "course", "courses", "branch", "branches", "btech", "mtech", "mba", "mca", "bba", "bca", "diploma", "degree", "specialization"],
+  departments: ["department", "departments", "dept", "branch department", "hod", "hods", "head of department", "heads of department", "department head"],
+  faculty: ["faculty", "professor", "assistant professor", "associate professor", "teacher", "staff", "qualification", "experience"],
   leadership: ["principal", "director", "chairman", "secretary", "dean", "leadership", "correspondent", "management"],
   placements: ["placement", "placements", "job", "jobs", "recruiter", "recruiters", "company", "companies", "package", "salary", "lpa", "internship", "training"],
   hostel: ["hostel", "hostels", "boarding", "mess", "warden", "room", "ac room", "boys hostel", "girls hostel"],
@@ -374,7 +374,7 @@ const SECTIONS = {
   examinations: ["exam", "exams", "examination", "timetable", "time table", "mid", "semester", "results", "result", "hall ticket", "malpractice", "revaluation", "supplementary"],
   circulars: ["circular", "circulars", "notice", "notices", "notification", "announcement", "latest", "news", "event", "holiday", "update"],
   accreditation: ["accreditation", "naac", "nba", "aicte", "nirf", "ranking", "approval", "autonomous", "ugc"],
-  research: ["research", "publication", "patent", "phd", "r&d", "funding", "consultancy", "innovation"],
+  research: ["research", "publication", "patent", "phd", "r&d", "r & d", "r and d", "rnd", "research and development", "research & development", "research development", "research cell", "r&d cell", "research and development cell", "research & development cell", "research centre", "research center", "research activities", "research policy", "research publications", "research reports", "funding", "consultancy", "innovation"],
   campus: ["campus", "life", "sports", "games", "nss", "ncc", "clubs", "events", "cultural", "hostel", "transport", "safety", "anti ragging", "grievance"],
   governance: ["governing body", "board", "committee", "committees", "iqac", "minutes", "policy", "policies"],
   about: ["about", "history", "vision", "mission", "motto", "founder", "established", "overview"],
@@ -406,7 +406,7 @@ const CONCEPTS = [
   { id: "chairman", section: "leadership", aliases: ["chairman", "చైర్మన్", "chairmanu"] },
   { id: "leadership", section: "leadership", aliases: ["leadership", "dean", "deans", "management", "governing body", "board of directors", "secretary"] },
   { id: "faculty", section: "faculty", aliases: ["faculty", "professor", "professors", "teachers", "staff", "అధ్యాపకులు", "faculty names", "faculty list"] },
-  { id: "departments", section: "departments", aliases: ["department", "departments", "dept", "విభాగం", "విభాగాలు", "departments list"] },
+  { id: "departments", section: "departments", aliases: ["department", "departments", "dept", "hod", "hods", "head of department", "heads of department", "విభాగం", "విభాగాలు", "departments list"] },
   { id: "library", section: "library", aliases: ["library", "books", "journals", "లైబ్రరీ", "గ్రంథాలయం"] },
   { id: "facilities", section: "facilities", aliases: ["facilities", "facility", "campus facilities", "infrastructure", "labs", "clinic", "sports", "canteen", "wifi", "సౌకర్యాలు"] },
   { id: "syllabus", section: "syllabus", aliases: ["syllabus", "curriculum", "course structure", "regulation", "subjects", "సిలబస్", "పాఠ్యప్రణాళిక", "ar25", "ar23"] },
@@ -414,7 +414,7 @@ const CONCEPTS = [
   { id: "results", section: "results", aliases: ["result", "results", "marks", "grade", "ఫలితాలు", "రిజల్ట్", "phalitalu"] },
   { id: "circulars", section: "circulars", aliases: ["circular", "circulars", "notice", "notices", "latest", "news", "announcement", "సర్క్యులర్", "నోటీసు", "kotha notice"] },
   { id: "accreditation", section: "accreditation", aliases: ["naac", "nba", "aicte", "nirf", "ranking", "accreditation", "autonomous", "approval"] },
-  { id: "research", section: "research", aliases: ["research", "publication", "patent", "phd", "r&d", "funding", "పరిశోధన"] },
+  { id: "research", section: "research", aliases: ["research", "publication", "patent", "phd", "r&d", "r & d", "r and d", "rnd", "research and development", "research & development", "research development", "research cell", "r&d cell", "research and development cell", "research & development cell", "research centre", "research center", "research activities", "research policy", "research publications", "research reports", "funding", "consultancy", "innovation", "పరిశోధన"] },
   { id: "campus", section: "campus", aliases: ["campus", "hostel", "transport", "sports", "nss", "ncc", "clubs", "safety", "anti ragging", "grievance"] },
   { id: "iqac", section: "governance", aliases: ["iqac", "quality assurance", "aqar", "naac"] },
   { id: "governance", section: "governance", aliases: ["governing body", "committees", "minutes", "policy", "board of directors"] },
@@ -527,7 +527,16 @@ function normalizeQuery(raw) {
   text = text.replace(/[\u0C00-\u0C7F]+/g, " ");
   text = applyTanglish(text);
   text = text.replace(/[^a-z0-9+&./'-]+/g, " ");
-  text = text.replace(/\s+/g, " ").trim();
+  // Dotted degree spellings ("M.Tech", "B.Tech") must hit the same intent and
+  // concept aliases as "mtech"/"btech"; otherwise "M.Tech details" lost the
+  // programmes intent while the mtech concept still matched.
+  text = text
+    .replace(/\bb\.\s*tech\b/g, "btech")
+    .replace(/\bm\.\s*tech\b/g, "mtech")
+    .replace(/\bb\.\s*sc\b/g, "bsc")
+    .replace(/\bm\.\s*sc\b/g, "msc")
+    .replace(/\s+/g, " ")
+    .trim();
   // Expand common abbreviations both before and after punctuation cleanup.
   const abbrevExpanded = expandAbbreviations(text);
   const tokens = tokenize(text);

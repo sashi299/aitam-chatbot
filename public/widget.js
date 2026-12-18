@@ -368,47 +368,131 @@
     return out;
   }
 
+  // Structured suggestions:
+  //   { label, value, kind, intentId, context, targetCategory }
+  // kind is "clarification-answer" | "contextual-followup" | "new-topic".
+  // Legacy plain strings remain supported (kind stays empty so the backend's
+  // text heuristics decide whether they are follow-ups).
+  var SUGGESTION_KINDS = { "clarification-answer": 1, "contextual-followup": 1, "new-topic": 1 };
+
+  function cleanMetaText(v, max) {
+    return String(v == null ? "" : v).replace(/\s+/g, " ").trim().slice(0, max);
+  }
+
+  function cleanMetaContext(v) {
+    if (v == null || v === "") return null;
+    if (typeof v === "string") return cleanMetaText(v, 400) || null;
+    if (typeof v === "object") {
+      try {
+        return JSON.stringify(v).length <= 600 ? v : null;
+      } catch (err) {
+        return null;
+      }
+    }
+    return null;
+  }
+
+  function normalizeSuggestionItem(item, defaults) {
+    var d = defaults || {};
+    var label = "";
+    var value = "";
+    var src = {};
+    if (typeof item === "string") {
+      label = value = item;
+    } else if (item && typeof item === "object") {
+      src = item;
+      label = item.label || item.text || item.title || item.value || item.question || "";
+      value = item.value || item.question || item.label || item.text || item.title || "";
+    } else {
+      return null;
+    }
+    label = cleanMetaText(label, 160);
+    value = cleanMetaText(value, 400);
+    if (!label && !value) return null;
+    if (!label) label = value;
+    if (!value) value = label;
+    var kindRaw = src.kind || d.kind || "";
+    var kind = "";
+    if (SUGGESTION_KINDS[kindRaw]) kind = kindRaw;
+    else if (d.kind && SUGGESTION_KINDS[d.kind]) kind = d.kind;
+    else if (typeof item !== "string") kind = "new-topic";
+    return {
+      label: label,
+      value: value,
+      kind: kind,
+      intentId: cleanMetaText(src.intentId || d.intentId || "", 80),
+      context: cleanMetaContext(src.context != null ? src.context : d.context),
+      targetCategory: cleanMetaText(src.targetCategory || d.targetCategory || "", 60)
+    };
+  }
+
+  function selectionFor(item) {
+    if (!item || !item.kind) return null;
+    return {
+      label: item.label || item.value || "",
+      value: item.value || item.label || "",
+      kind: item.kind,
+      intentId: item.intentId || "",
+      context: item.context == null ? null : item.context,
+      targetCategory: item.targetCategory || ""
+    };
+  }
+
   function normalizeSuggestions(raw) {
     if (!raw) return [];
     var list = Array.isArray(raw) ? raw : [raw];
     var out = [];
     for (var i = 0; i < list.length && out.length < 4; i++) {
-      var item = list[i];
-      var text = "";
-      if (typeof item === "string") text = item;
-      else if (item && typeof item === "object") {
-        text = item.text || item.question || item.label || item.value || "";
+      var s = normalizeSuggestionItem(list[i], null);
+      if (!s) continue;
+      var dup = false;
+      for (var j = 0; j < out.length; j++) {
+        if (out[j].value.toLowerCase() === s.value.toLowerCase() && out[j].kind === s.kind) {
+          dup = true;
+          break;
+        }
       }
-      text = String(text).trim();
-      if (text) out.push(text);
+      if (!dup) out.push(s);
     }
     return out;
   }
 
   function normalizeClarify(raw) {
     if (!raw) return null;
-    if (typeof raw === "string") return { question: raw.trim(), buttons: [] };
+    if (typeof raw === "string") {
+      var q = raw.trim();
+      return q ? { question: q, buttons: [], kind: "clarification-answer", intentId: "", context: null, targetCategory: "" } : null;
+    }
     if (typeof raw !== "object") return null;
     var question = typeof raw.question === "string" ? raw.question.trim() : "";
+    var meta = {
+      kind: "clarification-answer",
+      intentId: cleanMetaText(raw.intentId || "", 80),
+      context: cleanMetaContext(raw.context),
+      targetCategory: cleanMetaText(raw.targetCategory || "", 60)
+    };
     var buttons = [];
     if (Array.isArray(raw.buttons)) {
-      for (var i = 0; i < raw.buttons.length && buttons.length < 6; i++) {
-        var item = raw.buttons[i];
-        var label = "";
-        var value = "";
-        if (typeof item === "string") {
-          label = value = item;
-        } else if (item && typeof item === "object") {
-          label = item.label || item.text || item.title || item.value || "";
-          value = item.value || item.label || item.text || item.title || "";
-        }
-        label = String(label).trim();
-        value = String(value).trim();
-        if (label) buttons.push({ label: label, value: value || label });
+      for (var i = 0; i < raw.buttons.length && buttons.length < 8; i++) {
+        var option = normalizeSuggestionItem(raw.buttons[i], meta);
+        if (!option) continue;
+        // Every option inside a clarification answers that clarification.
+        option.kind = "clarification-answer";
+        if (!option.intentId) option.intentId = meta.intentId;
+        if (!option.context) option.context = meta.context;
+        if (!option.targetCategory) option.targetCategory = meta.targetCategory;
+        buttons.push(option);
       }
     }
     if (!question && !buttons.length) return null;
-    return { question: question, buttons: buttons };
+    return {
+      question: question,
+      buttons: buttons,
+      kind: "clarification-answer",
+      intentId: meta.intentId,
+      context: meta.context,
+      targetCategory: meta.targetCategory
+    };
   }
 
   /* ---------- message rendering ---------- */
@@ -465,13 +549,16 @@
     wrap.setAttribute("role", "group");
     wrap.setAttribute("aria-label", "Suggested follow-ups");
     for (var i = 0; i < suggestions.length; i++) {
-      (function (question) {
+      (function (item) {
         var button = el("button", "chip");
         button.type = "button";
-        button.textContent = question;
+        button.textContent = item.label || item.value;
         button.addEventListener("click", function () {
-          if (pending) return;
-          if (sendMessage(question)) wrap.remove();
+          if (pending || button.disabled) return;
+          // Disable ONLY the used button; siblings stay available.
+          button.disabled = true;
+          var sent = sendMessage(item.value, selectionFor(item));
+          if (!sent) button.disabled = false;
         });
         wrap.appendChild(button);
       })(suggestions[i]);
@@ -498,10 +585,18 @@
           button.type = "button";
           button.textContent = option.label;
           button.addEventListener("click", function () {
-            if (pending) return;
-            var all = buttons.querySelectorAll("button");
-            for (var j = 0; j < all.length; j++) all[j].disabled = true;
-            sendMessage(option.value);
+            if (pending || button.disabled) return;
+            // Disable ONLY the used option; siblings remain clickable.
+            button.disabled = true;
+            var selection = selectionFor(option) || {
+              label: option.label,
+              value: option.value,
+              kind: "clarification-answer",
+              intentId: clarify.intentId || "",
+              context: clarify.context == null ? null : clarify.context,
+              targetCategory: clarify.targetCategory || ""
+            };
+            if (!sendMessage(option.value, selection)) button.disabled = false;
           });
           buttons.appendChild(button);
         })(clarify.buttons[i]);
@@ -847,7 +942,7 @@
     return false;
   }
 
-  function renderAssistant(bubble, data, userText, messages) {
+  function renderAssistant(bubble, data, userText, messages, selection) {
     var reply = pickReply(data);
     var clarify = normalizeClarify(data && data.clarify);
     var sources = normalizeSources(data && (data.sources || data.citations));
@@ -858,7 +953,7 @@
     if (!reply && sources.length) reply = "Here are some sources that may help:";
 
     if (!reply) {
-      finishError(bubble, messages || [], userText, "I didn't get an answer that time. Please try again.");
+      finishError(bubble, messages || [], userText, "I didn't get an answer that time. Please try again.", selection);
       return;
     }
 
@@ -895,7 +990,7 @@
     return wrap;
   }
 
-  function finishError(bubble, messages, userText, message) {
+  function finishError(bubble, messages, userText, message, selection) {
     pending = false;
     updateComposer();
     log.removeAttribute("aria-busy");
@@ -915,7 +1010,7 @@
     retry.addEventListener("click", function () {
       if (pending) return;
       row.remove();
-      performRequest(messages || [], userText, bubble);
+      performRequest(messages || [], userText, bubble, selection);
     });
     row.appendChild(retry);
     bubble.appendChild(row);
@@ -942,7 +1037,7 @@
     });
   }
 
-  function performRequest(messages, userText, bubble) {
+  function performRequest(messages, userText, bubble, selection) {
     if (!bubble) {
       bubble = el("div", "msg bot");
       log.appendChild(bubble);
@@ -969,10 +1064,13 @@
       }, 30000);
     }
 
+    var selectionMeta = selection && selection.kind ? selection : null;
+    var payload = { messages: messages };
+    if (selectionMeta) payload.selection = selectionMeta;
     var options = {
       method: "POST",
       headers: { "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify({ messages: messages })
+      body: JSON.stringify(payload)
     };
     if (controller) options.signal = controller.signal;
 
@@ -983,17 +1081,17 @@
         if (!result.ok) {
           var errorReply = result.data && typeof result.data.reply === "string" ? result.data.reply.trim() : "";
           if (errorReply) {
-            renderAssistant(bubble, result.data, userText, messages);
+            renderAssistant(bubble, result.data, userText, messages, selectionMeta);
             return;
           }
-          finishError(bubble, messages, userText, friendlyError(result.status));
+          finishError(bubble, messages, userText, friendlyError(result.status), selectionMeta);
           return;
         }
         if (!result.data || typeof result.data !== "object") {
-          finishError(bubble, messages, userText, "I couldn't read the answer. Please try again.");
+          finishError(bubble, messages, userText, "I couldn't read the answer. Please try again.", selectionMeta);
           return;
         }
-        renderAssistant(bubble, result.data, userText, messages);
+        renderAssistant(bubble, result.data, userText, messages, selectionMeta);
       })
       .catch(function (err) {
         if (timer) clearTimeout(timer);
@@ -1003,7 +1101,7 @@
         } else if (typeof navigator !== "undefined" && navigator.onLine === false) {
           message = "You appear to be offline. Check your connection and try again.";
         }
-        finishError(bubble, messages, userText, message);
+        finishError(bubble, messages, userText, message, selectionMeta);
       });
   }
 
@@ -1054,9 +1152,10 @@
     if (starters) starters.remove();
   }
 
-  function sendMessage(raw) {
+  function sendMessage(raw, selection) {
     var text = String(raw == null ? "" : raw).trim();
     if (!text || pending) return false;
+    var selectionMeta = selection && selection.kind ? selection : null;
 
     open();
     hideStarters();
@@ -1072,7 +1171,7 @@
       updateComposer();
       return true;
     }
-    performRequest(history.slice(-MAX_HISTORY), text, null);
+    performRequest(history.slice(-MAX_HISTORY), text, null, selectionMeta);
     return true;
   }
 

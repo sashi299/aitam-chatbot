@@ -22,6 +22,7 @@ const { hasStaticCatalogue, loadCatalogue, searchStaticPhotoMatch } = require(".
 const KB = require("./lib/knowledge");
 const T = require("./lib/text");
 const { answer: pipelineAnswer } = require("./lib/pipeline");
+const C = require("./lib/conversation");
 const llm = require("./lib/llm");
 
 const MAX_HISTORY = 8;
@@ -51,6 +52,11 @@ const EXTRA_ORIGINS = (process.env.ALLOWED_ORIGIN || "")
   .split(",")
   .map((s) => s.trim())
   .filter((s) => s && s !== "*");
+
+function lastRequestText(messages) {
+  const last = Array.isArray(messages) && messages.length ? messages[messages.length - 1] : null;
+  return String((last && last.content) || "").trim();
+}
 
 const FALLBACK_CONTACT =
   "AITAM admissions: 92466 57908 / 92466 57913 · https://adityatekkali.edu.in/contact.php";
@@ -1013,6 +1019,18 @@ exports.handler = async (event) => {
     .filter((m) => m.content.length > 0)
     .slice(-MAX_HISTORY);
 
+  // Optional structured selection metadata from the widget. Older clients
+  // simply omit it (plain strings remain valid), in which case the turn
+  // analyzer falls back to text heuristics.
+  let selection = null;
+  try {
+    selection = C.cleanSelection(payload.selection || payload.selectedSuggestion || payload.suggestion || null);
+  } catch (_) {
+    selection = null;
+  }
+  const turn = C.analyzeTurn({ messages, selection });
+  const turnQuery = turn.queryText || lastRequestText(messages);
+
   const last = messages[messages.length - 1];
   if (!last || last.role !== "user") {
     return json(400, { error: "Last message must be a non-empty user message" }, cors.headers);
@@ -1048,6 +1066,11 @@ exports.handler = async (event) => {
       // configured, otherwise catalog-metadata documents + archive links
       // (shared helper, also used by the independent evaluator).
       const prevContent = prevUser ? prevUser.content : "";
+      // Effective context for this turn: structured selection metadata (plus
+      // the standalone/follow-up analyzer) decides whether the previous user
+      // turn is carried forward. A new-topic selection/query NEVER inherits
+      // pending clarification filters or the old branch/programme context.
+      const turnPrev = turn.turnKind === "new-topic" ? "" : prevContent;
       // Clarification preflight: a broad paper ask that still lacks branch
       // ("papers", "2-1 sem old questions") is answered from catalogue
       // counts alone. Searching papers first would fetch and hydrate a
@@ -1055,11 +1078,11 @@ exports.handler = async (event) => {
       // clarification — a pure latency cost on the slowest path.
       let preflightClarify = null;
       try {
-        preflightClarify = buildQpClarificationIfNeeded(last.content, prevContent);
+        preflightClarify = buildQpClarificationIfNeeded(turnQuery, turnPrev);
       } catch (_) {}
       const examCtx = preflightClarify
-        ? { extraContext: "", papers: [], filters: extractQpFilters(last.content, prevContent) }
-        : await buildExamContext(last.content, prevContent);
+        ? { extraContext: "", papers: [], filters: extractQpFilters(turnQuery, turnPrev) }
+        : await buildExamContext(turnQuery, turnPrev);
       if (examCtx.extraContext) {
         extraContext = examCtx.extraContext;
         papers = examCtx.papers || [];
@@ -1071,7 +1094,7 @@ exports.handler = async (event) => {
       // ask ONE clarification with branch options counted from the catalogue.
       if (examCtx.filters) {
         try {
-          clarifyOverride = preflightClarify || buildQpClarification(last.content, prevContent, examCtx);
+          clarifyOverride = preflightClarify || buildQpClarification(turnQuery, turnPrev, examCtx);
         } catch (_) {}
       }
 
@@ -1082,10 +1105,10 @@ exports.handler = async (event) => {
       let subjectCodeDirect = null;
       if (!clarifyOverride) {
         try {
-          const cc = await buildSubjectCodeContext(last.content, prevContent);
+          const cc = await buildSubjectCodeContext(turnQuery, turnPrev);
           if (cc && cc.extraContext && !extraContext) extraContext = cc.extraContext;
           const isCodeQuestion =
-            /\b(subject\s*code|codes?)\b/i.test(last.content) && !/\bpapers?\b/i.test(last.content);
+            /\b(subject\s*code|codes?)\b/i.test(turnQuery) && !/\bpapers?\b/i.test(turnQuery);
           if (cc && (cc.lines || cc.notFound) && isCodeQuestion && !papers.length) {
             subjectCodeDirect = cc;
           }
@@ -1095,12 +1118,12 @@ exports.handler = async (event) => {
       // Syllabus / subject-list requests: clarify genuinely missing
       // dimensions one at a time, else ground in matching syllabus cards.
       const syllabusLikely =
-        /\b(syllabus|syllabi|curriculum)\b/i.test(last.content) ||
-        (/\b(subjects?|units?)\b/i.test(last.content) && !/\b(?:question\s*)?papers?\b/i.test(last.content));
+        /\b(syllabus|syllabi|curriculum)\b/i.test(turnQuery) ||
+        (/\b(subjects?|units?)\b/i.test(turnQuery) && !/\b(?:question\s*)?papers?\b/i.test(turnQuery));
       if (!clarifyOverride) {
         if (syllabusLikely) await warmKb();
         try {
-          const syl = await handleSyllabusIntent(last.content, prevContent);
+          const syl = await handleSyllabusIntent(turnQuery, turnPrev);
           if (syl) {
             if (syl.clarify) clarifyOverride = syl.clarify;
             else if (syl.extraContext) {
@@ -1114,7 +1137,7 @@ exports.handler = async (event) => {
 
       // Quick-links intent matched the site's portal/quick-link pages:
       // source them from the static catalogue when no Postgres is configured.
-      if ((hasDatabase() || hasStaticCatalogue()) && /\b(portal|opac|library|anti-?ragging|grievance|career|verif|alumni|aicte|fee\s*payment|quick\s*link)\b/i.test(last.content)) {
+      if ((hasDatabase() || hasStaticCatalogue()) && /\b(portal|opac|library|anti-?ragging|grievance|career|verif|alumni|aicte|fee\s*payment|quick\s*link)\b/i.test(turnQuery)) {
         try {
           const qlinks = await searchQuickLinks("");
           if (qlinks.length) {
@@ -1164,8 +1187,8 @@ exports.handler = async (event) => {
             };
       } else if (
         syllabusDirectReply &&
-        !/\b(?:question\s*)?papers?\b/i.test(last.content) &&
-        T.normalizeQuery(last.content).language === "en"
+        !/\b(?:question\s*)?papers?\b/i.test(turnQuery) &&
+        T.normalizeQuery(turnQuery).language === "en"
       ) {
         // English syllabus/subject-list asks with a verified deterministic
         // reply (verbatim course rows parsed from the official syllabus
@@ -1194,7 +1217,7 @@ exports.handler = async (event) => {
         papers[0].matchType !== "catalog" &&
         !syllabusDirectReply &&
         !syllabusSources &&
-        isPurePaperListing(last.content, prevContent)
+        isPurePaperListing(turnQuery, turnPrev)
       ) {
         // Deterministic verified listing — no LLM call (see isPurePaperListing).
         result = {
@@ -1209,16 +1232,16 @@ exports.handler = async (event) => {
         };
       } else {
         await warmKb();
-        result = await pipelineAnswer({ messages, extraContext });
+        result = await pipelineAnswer({ messages, extraContext, selection });
       }
 
       // Bare page/PDF follow-ups with no prior paper in this conversation
       // ("show page 2" as the first message) have nothing to act on: say so
       // and offer real paper searches instead of returning an unrelated page.
       const barePaperFollowUp =
-        /^\s*(?:show|open|inka|inkoka|next\s+)?\s*(?:page\s*\d+|\d+\s*(?:st|nd|rd|th)?\s*page|download\s+pdf|pdf\s+download|download\s+chey|pdf\s+ivvu)\b/i.test(last.content || "") ||
-        /^\s*(?:show|open|chupinchu|inka)[\s\S]{0,24}\bpage\s*\d+\b/i.test(last.content || "");
-      const prevIsPaperAsk = prevContent && (isQuestionPaperQuery(prevContent) || /\bpapers?\b/i.test(prevContent));
+        /^\s*(?:show|open|inka|inkoka|next\s+)?\s*(?:page\s*\d+|\d+\s*(?:st|nd|rd|th)?\s*page|download\s+pdf|pdf\s+download|download\s+chey|pdf\s+ivvu)\b/i.test(turn.text || "") ||
+        /^\s*(?:show|open|chupinchu|inka)[\s\S]{0,24}\bpage\s*\d+\b/i.test(turn.text || "");
+      const prevIsPaperAsk = turnPrev && (isQuestionPaperQuery(turnPrev) || /\bpapers?\b/i.test(turnPrev));
       if (barePaperFollowUp && !papers.length && !prevIsPaperAsk && !clarifyOverride && !subjectCodeDirect) {
         result = {
           reply:
@@ -1331,7 +1354,21 @@ exports.handler = async (event) => {
         confidence: Number(result.confidence || 0),
         lowConfidence: Boolean(result.lowConfidence),
         answerMode: result.answerMode || "unknown",
-        meta: { questionId, ...(result.meta || {}) },
+        meta: {
+          questionId,
+          ...(result.meta || {}),
+          ...(selection
+            ? {
+                selection: {
+                  kind: selection.kind || "new-topic",
+                  intentId: selection.intentId || "",
+                  context: selection.context || null,
+                  targetCategory: selection.targetCategory || "",
+                },
+                turnKind: turn.turnKind,
+              }
+            : {}),
+        },
         ...(result.papers ? { papers: result.papers } : {}),
         ...(result.extracted ? { extracted: result.extracted } : {}),
       },

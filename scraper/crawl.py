@@ -44,6 +44,32 @@ OUTDIR = os.path.join(ROOT, "data", "crawl")
 RAWDIR = os.path.join(OUTDIR, "raw")
 CACHE_JSON = os.path.join(OUTDIR, "cache.json")
 ROOT_HOSTS = {"adityatekkali.edu.in", "www.adityatekkali.edu.in", "exams.adityatekkali.edu.in"}
+# Cloudflare / anti-bot verification shells ("One moment, please...",
+# "Please wait while your request is being verified...") must never be cached
+# or indexed as college content, regardless of HTTP status (many are served
+# with HTTP 200).
+CHALLENGE_RE = re.compile(
+    r"one moment,?\s*please|just a moment|checking your browser|"
+    r"please wait while your request is being verified|verify you are human|"
+    r"cf-browser-verification|challenge-platform|attention required!?\s*\|\s*cloudflare|"
+    r"ray id:\s*[a-f0-9]{8,}",
+    re.I,
+)
+
+
+def is_challenge_html(html: str) -> bool:
+    return bool(CHALLENGE_RE.search(str(html or "")[:200000]))
+
+
+def challenge_page(url: str, status=None) -> dict:
+    out = {
+        "url": url,
+        "error": "Cloudflare verification page detected — blocked from indexing",
+        "failed": True,
+    }
+    if status is not None:
+        out["status"] = status
+    return out
 ALLOWED_HOSTS = {"adityatekkali.edu.in", "exams.adityatekkali.edu.in"}
 SITEMAP_URLS = [
     "https://adityatekkali.edu.in/sitemap.xml",
@@ -535,10 +561,14 @@ def playwright_render(url: str, timeout_ms: int = 20000) -> str:
 
 def fetch_html(url: str, force: bool = False, js: bool = False, offline: bool = False) -> dict:
     cached = read_cache(url)
+    if cached is not None and is_challenge_html(cached):
+        cached = None
     if offline and cached is not None:
         page = extract_page(cached, url)
         page["source"] = "cache"
         return page
+    if offline and cached is None:
+        return challenge_page(url) if read_cache(url) is not None else {"url": url, "error": "no cached copy (offline)", "failed": True}
     if not force and cached is not None:
         page = extract_page(cached, url)
         page["source"] = "cache"
@@ -550,8 +580,8 @@ def fetch_html(url: str, force: bool = False, js: bool = False, offline: bool = 
         if r.status_code >= 400:
             # Detect Cloudflare/verification challenge pages ("One moment, please...").
             content = decode_html(r.content, r)
-            if re.search(r"one moment|please wait while your request", content, re.I):
-                return {"url": url, "status": r.status_code, "error": "Cloudflare verification page detected — blocked from indexing", "failed": True}
+            if is_challenge_html(content):
+                return challenge_page(url, r.status_code)
             return {"url": url, "status": r.status_code, "error": f"HTTP {r.status_code}", "failed": True}
         final = canonical(r.url) or url
         ctype = (r.headers.get("content-type") or "").lower()
@@ -560,6 +590,10 @@ def fetch_html(url: str, force: bool = False, js: bool = False, offline: bool = 
         if len(r.content) > MAX_HTML_BYTES:
             return {"url": url, "status": r.status_code, "error": "html too large", "failed": True}
         html = decode_html(r.content, r)
+        # HTTP 200 challenge/interstitial pages are common with Cloudflare;
+        # never cache or index them as college content.
+        if is_challenge_html(html):
+            return challenge_page(url, r.status_code)
         write_cache(final, html)
         page = extract_page(html, final)
         page["status"] = r.status_code

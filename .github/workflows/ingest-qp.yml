@@ -98,6 +98,14 @@ jobs:
             --data-copy "${{ github.workspace }}/main/data/catalogue.json" \
             --summary "${{ github.workspace }}/data-repo/summary.json"
 
+      - name: Audit catalogue data quality
+        # Fails the run on duplicate documents or missing provenance instead of
+        # silently publishing a degraded catalogue. Runs BEFORE any catalogue
+        # or database publish step.
+        run: |
+          cd main
+          node scripts/audit_catalogue.js
+
       - name: Push updated data repo
         run: |
           cd data-repo
@@ -125,13 +133,6 @@ jobs:
             git push
             echo "Main repo catalogue updated"
           fi
-
-      - name: Audit catalogue data quality
-        # Fails the run on duplicate documents or missing provenance instead of
-        # silently publishing a degraded catalogue.
-        run: |
-          cd main
-          node scripts/audit_catalogue.js
 
       - name: Synchronize question-paper catalogue to PostgreSQL
         # The catalogue push alone leaves the API reading stale rows; every
